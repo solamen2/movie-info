@@ -11,7 +11,7 @@ public record TmdbProductionCountryDataModel
 
     public override string ToString()
     {
-        return $"Iso31661: {Iso31661}\nName: {Name}\n";
+        return $"Iso31661: {Iso31661}\nName: {Name}";
     }
 
 }

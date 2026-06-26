@@ -13,7 +13,7 @@ public record TmdbSpokenLanguageDataModel
 
     public override string ToString()
     {
-        return $"EnglishName: {EnglishName}\nIso6391: {Iso6391}\nName: {Name}\n";
+        return $"EnglishName: {EnglishName}\nIso6391: {Iso6391}\nName: {Name}";
     }
 
 }
