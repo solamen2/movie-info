@@ -4,6 +4,12 @@ namespace MovieInfoBackend.DataModels;
 
 public record TmdbTvEpisodeCrewDataModel
 {
+    [JsonPropertyName("department")]
+    public required string Department { get; init; }
+    [JsonPropertyName("job")]
+    public required string Job { get; init; }
+    [JsonPropertyName("credit_id")]
+    public required string CreditId { get; init; }
     [JsonPropertyName("adult")]
     public required bool Adult { get; init; }
     [JsonPropertyName("gender")]
@@ -20,15 +26,9 @@ public record TmdbTvEpisodeCrewDataModel
     public required double Popularity { get; init; }
     [JsonPropertyName("profile_path")]
     public string? ProfilePath { get; init; }
-    [JsonPropertyName("credit_id")]
-    public required string CreditId { get; init; }
-    [JsonPropertyName("department")]
-    public required string Department { get; init; }
-    [JsonPropertyName("job")]
-    public required string Job { get; init; }
 
     public override string ToString()
     {
-        return $"Adult: {Adult}\nGender: {Gender}\nId: {Id}\nKnownForDepartment: {KnownForDepartment}\nName: {Name}\nOriginalName: {OriginalName}\nPopularity: {Popularity}\nProfilePath: {ProfilePath}\nCreditId: {CreditId}\nDepartment: {Department}\nJob: {Job}";
+        return $"Department: {Department}\nJob: {Job}\nCreditId: {CreditId}\nAdult: {Adult}\nGender: {Gender}\nId: {Id}\nKnownForDepartment: {KnownForDepartment}\nName: {Name}\nOriginalName: {OriginalName}\nPopularity: {Popularity}\nProfilePath: {ProfilePath}";
     }
 }
