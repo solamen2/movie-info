@@ -1,0 +1,20 @@
+meta {
+  name: TV Series
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{base-url}}/api/tvseries?imdbId=tt0118276
+  body: none
+  auth: inherit
+}
+
+params:query {
+  imdbId: tt0118276
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
