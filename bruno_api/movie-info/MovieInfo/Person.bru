@@ -1,0 +1,20 @@
+meta {
+  name: Person
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{base-url}}/api/person?imdbId=nm0001264
+  body: none
+  auth: inherit
+}
+
+params:query {
+  imdbId: nm0001264
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
