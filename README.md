@@ -2,6 +2,8 @@
 
 Small movie information app using info mainly from the [TMDB](https://www.themoviedb.org/), [OMDB](https://www.omdbapi.com/), and [IMDB](https://www.imdb.com/) APIs. Made by Ed Younskevicius (solamen2 AT gmail).
 
+**NOTE:** I did not use AI to write any of the text in this document (though AI helped some with the formatting).
+
 ## Using The App
 
 If you'd like to see how the app works, please go to [movieinfo.dev](https://movieinfo.dev) (it may take up to 30 seconds to spin up if no one has used it for a bit) and use these credentials:
@@ -11,7 +13,81 @@ If you'd like to see how the app works, please go to [movieinfo.dev](https://mov
 
 This account is heavily rate-limited (60 requests / minute) to prevent abuse. But if the app isn't working after retrying for a couple of minutes, feel free to send me an email and I'll investigate.
 
-TODO: Display some screenshots of the app
+## Screenshots
+
+Click screenshots to see them in full size.
+
+### Desktop
+
+<table>
+  <tr>
+    <td align="center"><p></p><p><b>Search results</b></p><p><a href="docs/screenshots/01_shawshank_search.webp"><img src="docs/screenshots/01_shawshank_search.webp" alt="Desktop: search results" width="800"></a></p><p></p></td>
+  </tr>
+</table>
+
+<p></p>
+
+<details>
+  <summary><b>10 more desktop screenshots</b></summary>
+  <p></p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><p></p><p><b>Movie</b></p><p><a href="docs/screenshots/02_shawshank_main.webp"><img src="docs/screenshots/02_shawshank_main.webp" alt="Desktop: Movie panel" width="400"></a></p><p></p></td>
+    <td align="center" width="50%"><p></p><p><b>Movie (details)</b></p><p><a href="docs/screenshots/03_shawshank_detail.webp"><img src="docs/screenshots/03_shawshank_detail.webp" alt="Desktop: Movie panel, details" width="400"></a></p><p></p></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><p></p><p><b>Person</b></p><p><a href="docs/screenshots/04_tim_robbins_main.webp"><img src="docs/screenshots/04_tim_robbins_main.webp" alt="Desktop: Person panel" width="400"></a></p><p></p></td>
+    <td align="center" width="50%"><p></p><p><b>Person (details)</b></p><p><a href="docs/screenshots/05_tim_robbins_detail.webp"><img src="docs/screenshots/05_tim_robbins_detail.webp" alt="Desktop: Person panel, details" width="400"></a></p><p></p></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><p></p><p><b>TV series</b></p><p><a href="docs/screenshots/06_buffy_series_main.webp"><img src="docs/screenshots/06_buffy_series_main.webp" alt="Desktop: TV series panel" width="400"></a></p><p></p></td>
+    <td align="center" width="50%"><p></p><p><b>TV series (details)</b></p><p><a href="docs/screenshots/07_buffy_series_detail.webp"><img src="docs/screenshots/07_buffy_series_detail.webp" alt="Desktop: TV series panel, details" width="400"></a></p><p></p></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><p></p><p><b>TV season</b></p><p><a href="docs/screenshots/08_buffy_season_6_main.webp"><img src="docs/screenshots/08_buffy_season_6_main.webp" alt="Desktop: TV season panel" width="400"></a></p><p></p></td>
+    <td align="center" width="50%"><p></p><p><b>TV season (details)</b></p><p><a href="docs/screenshots/09_buffy_season_6_detail.webp"><img src="docs/screenshots/09_buffy_season_6_detail.webp" alt="Desktop: TV season panel, details" width="400"></a></p><p></p></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><p></p><p><b>TV episode</b></p><p><a href="docs/screenshots/10_buffy_once_more_main.webp"><img src="docs/screenshots/10_buffy_once_more_main.webp" alt="Desktop: TV episode panel" width="400"></a></p><p></p></td>
+    <td align="center" width="50%"><p></p><p><b>TV episode (details)</b></p><p><a href="docs/screenshots/11_buffy_once_more_detail.webp"><img src="docs/screenshots/11_buffy_once_more_detail.webp" alt="Desktop: TV episode panel, details" width="400"></a></p><p></p></td>
+  </tr>
+</table>
+
+<hr>
+
+</details>
+
+### Mobile
+
+<table>
+  <tr>
+    <td align="center"><p></p><p><b>Search results</b></p><p><a href="docs/screenshots/13_shawshank_search_mobile.webp"><img src="docs/screenshots/13_shawshank_search_mobile.webp" alt="Mobile: Search results" width="300"></a></p><p></p></td>
+  </tr>
+</table>
+
+<p></p>
+
+<details>
+  <summary><b>6 more mobile screenshots</b></summary>
+  <p></p>
+
+<table>
+  <tr>
+    <td align="center"><p></p><p><b>Search</b></p><p><a href="docs/screenshots/12_search_mobile.webp"><img src="docs/screenshots/12_search_mobile.webp" alt="Mobile: Search" width="240"></a></p><p></p></td>
+    <td align="center"><p></p><p><b>Movie</b></p><p><a href="docs/screenshots/14_shawshank_main_mobile.webp"><img src="docs/screenshots/14_shawshank_main_mobile.webp" alt="Mobile: Movie panel" width="240"></a></p><p></p></td>
+    <td align="center"><p></p><p><b>Person</b></p><p><a href="docs/screenshots/15_tim_robbins_main_mobile.webp"><img src="docs/screenshots/15_tim_robbins_main_mobile.webp" alt="Mobile: Person panel" width="240"></a></p><p></p></td>
+  </tr>
+  <tr>
+    <td align="center"><p></p><p><b>TV series</b></p><p><a href="docs/screenshots/16_buffy_series_main_mobile.webp"><img src="docs/screenshots/16_buffy_series_main_mobile.webp" alt="Mobile: TV series panel" width="240"></a></p><p></p></td>
+    <td align="center"><p></p><p><b>TV season</b></p><p><a href="docs/screenshots/17_buffy_season_6_main_mobile.webp"><img src="docs/screenshots/17_buffy_season_6_main_mobile.webp" alt="Mobile: TV season panel" width="240"></a></p><p></p></td>
+    <td align="center"><p></p><p><b>TV episode</b></p><p><a href="docs/screenshots/18_buffy_once_more_main_mobile.webp"><img src="docs/screenshots/18_buffy_once_more_main_mobile.webp" alt="Mobile: TV episode panel" width="240"></a></p><p></p></td>
+  </tr>
+</table>
+
+<hr>
+
+</details>
 
 ## AI Usage During Development
 
@@ -19,7 +95,7 @@ TODO: Display some screenshots of the app
 - After setting up the basic skeleton and fleshing out the backend, I have been using Claude Code to help me code the frontend React pages quickly, since I have some experience with React already. (I personally review every change it makes, and sometimes re-prompt or make small changes myself.) Commits and PRs that are totally (or even mostly) AI-created I have labeled with the prefix "AI-GENERATED:".
 - I also used AI to generate some test cases after I had set up some test cases myself, in order to test new features, increase test coverage of similar cases, and to catch scenarios I had not considered.
 - All Git commit messages and PR descriptions were written by hand, without AI.
-- I did not use AI to write any of the text in this document.
+- As mentioned at the top, I did not use AI to write any of the text in this document. AI did help me format it some, though.
 
 ## Architecture: Backend
 
