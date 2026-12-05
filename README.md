@@ -103,6 +103,10 @@ Click screenshots to see them in full size.
   <summary><b>Show diagram</b></summary>
 
 ```mermaid
+---
+config:
+  layout: dagre
+---
 flowchart TB
     browser["<b>Browser</b>"]
 
@@ -228,6 +232,10 @@ The app has four environments: local, dev, stage, and prod. Local is run on my l
   <summary><b>Show diagram</b></summary>
 
 ```mermaid
+---
+config:
+  layout: dagre
+---
 flowchart TB
     pr["<b>Pull request</b><br/>opened or updated"]
     tests["<b>GitHub Actions: tests</b><br/>• xUnit (backend)<br/>• Vitest + React Testing Library (frontend)<br/>• After running tests: code coverage report, on PR and on merge"]
