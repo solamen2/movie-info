@@ -2,7 +2,7 @@
 
 Small movie information app using info mainly from the [TMDB](https://www.themoviedb.org/), [OMDB](https://www.omdbapi.com/), and [IMDB](https://www.imdb.com/) APIs. Made by Ed Younskevicius (solamen2 AT gmail).
 
-**NOTE:** I did not use AI to write any of the text in this document (though AI helped some with the formatting).
+**NOTE:** I did not use AI to write any of the text in this document (though AI generated the architecture diagrams (which I vetted and suggested many changes to) and helped some with the formatting).
 
 ## Using The App
 
@@ -95,13 +95,46 @@ Click screenshots to see them in full size.
 - After setting up the basic skeleton and fleshing out the backend, I have been using Claude Code to help me code the frontend React pages quickly, since I have some experience with React already. (I personally review every change it makes, and sometimes re-prompt or make small changes myself.) Commits and PRs that are totally (or even mostly) AI-created I have labeled with the prefix "AI-GENERATED:".
 - I also used AI to generate some test cases after I had set up some test cases myself, in order to test new features, increase test coverage of similar cases, and to catch scenarios I had not considered.
 - All Git commit messages and PR descriptions were written by hand, without AI.
-- As mentioned at the top, I did not use AI to write any of the text in this document. AI did help me format it some, though.
+- As mentioned at the top, I did not use AI to write any of the text in this document. AI did generate the architecture diagrams (which I vetted myself afterwards and suggested many changes for) and helped me format this document some, though.
 
 ## Architecture: Backend
 
-### Architecture Diagram
+<details>
+  <summary><b>Show diagram</b></summary>
 
-TODO
+```mermaid
+flowchart TB
+    browser["<b>Browser</b>"]
+
+    subgraph image["Single Docker image · Azure Container Apps (stage, prod) / Fly.io (dev)"]
+        subgraph app["ASP.NET Core 10 app (Kestrel)"]
+            static["<b>Static files</b><br/>React + TypeScript SPA<br/>served from wwwroot"]
+            endpoints["<b>Endpoint classes</b><br/>Minimal APIs under /api"]
+            clients["<b>HttpClient classes</b>"]
+            auth["<b>Auth + rate limiting</b><br/>ASP.NET Core Identity cookies<br/>Claims-based policies"]
+            cache[("<b>IMemoryCache</b>")]
+            ef["<b>EF Core</b><br/>User / auth info"]
+        end
+    end
+
+    sources["<b>External data sources</b><br/>• TMDB (+ JustWatch)<br/>• OMDB<br/>• IMDB<br/>• Wikipedia<br/>• Wikidata<br/>• DLu/oscar_data<br/>• U.S. Bureau of Labor Statistics"]
+    db[("<b>SQL Server</b><br/>Users, claims,<br/>data protection keys")]
+
+    browser -- "HTTPS: page load" --> static
+    endpoints -.- auth
+    auth --> ef
+    ef --> db
+    static -- "1. /api call<br/>(HttpOnly cookie)" --> endpoints
+    endpoints -- "2. method call" --> clients
+    clients -- "3. HTTPS request" --> sources
+    sources -- "4. JSON" --> clients
+    clients -- "5. data models" --> endpoints
+    endpoints -- "6. view models<br/>(as JSON)" --> static
+    cache <-.-> endpoints
+    cache <-.-> clients
+```
+
+</details>
 
 ### API
 
@@ -190,6 +223,35 @@ Linting is performed by [ESLint](https://eslint.org/) using "strictTypeChecked" 
 ## Architecture: Environments
 
 The app has four environments: local, dev, stage, and prod. Local is run on my local machine and features hot-reloading on both the backend and frontend. Dev is automatically built (as a Docker container) and deployed to fly.io after a PR is merged. (The fly.io version has its own Azure SQL Server database, too.) Stage and prod reuse the built container from fly.io, but are released semi-manually by me as separate Azure Container Apps with their own Azure SQL Server databases. ("Semi-manually" means I click a button to run the GitHub Actions Workflow to either deploy to stage (by promoting the dev image) or to prod (by promoting the stage image).) The container used for dev, stage, and prod can also be run locally if required.
+
+<details>
+  <summary><b>Show diagram</b></summary>
+
+```mermaid
+flowchart TB
+    pr["<b>Pull request</b><br/>opened or updated"]
+    tests["<b>GitHub Actions: tests</b><br/>• xUnit (backend)<br/>• Vitest + React Testing Library (frontend)<br/>• After running tests: code coverage report, on PR and on merge"]
+    build["<b>GitHub Actions: build</b><br/>Multi-platform Docker image:<br/>linux/amd64 + linux/arm64"]
+    flyreg[("<b>Fly.io registry</b><br/>dev image")]
+    hubstage[("<b>Docker Hub</b><br/>stage image")]
+    hubprod[("<b>Docker Hub</b><br/>prod image")]
+    dev["<b>dev</b><br/>Fly.io<br/>+ separate Azure SQL db"]
+    stage["<b>stage</b><br/>Azure Container App<br/>+ separate Azure SQL db"]
+    prod["<b>prod</b><br/>Azure Container App<br/>+ separate Azure SQL db"]
+    e2e["<b>GitHub Actions: end-to-end tests</b><br/>Playwright, run against dev"]
+
+    pr --> tests
+    pr -- "merged to main" --> build
+    build -- "push" --> flyreg
+    flyreg -- "automatic deploy" --> dev
+    dev --> e2e
+    flyreg -- "manual: promote<br/>dev image" --> hubstage
+    hubstage -- "deploy" --> stage
+    hubstage -- "manual: promote<br/>stage image" --> hubprod
+    hubprod -- "deploy" --> prod
+```
+
+</details>
 
 ## Architecture: CI/CD
 
