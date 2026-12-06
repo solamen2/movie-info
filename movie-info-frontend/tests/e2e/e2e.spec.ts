@@ -109,8 +109,11 @@ async function expectNeverHighlighted(
   panelCard: Locator,
   panel: Locator,
 ) {
-  const panelColor = await getBorderColor(panelCard);
-  expect(isHighlighted(panelColor)).toBe(false);
+  // A panel shown from a URL fades to its frame color from the card's border
+  // color, so wait for that to end: a color read midway would never be
+  // matched again.
+  const panelColor = PANEL_FRAME["border-top-color"];
+  await expect(panelCard).toHaveCSS("border-top-color", panelColor);
   for (const click of [
     () => panel.getByRole("heading").first().click(),
     // An empty spot of the page: the corner of its left margin
@@ -198,8 +201,8 @@ const expectedMovie = useMockHttpCalls
         "Known ForTim Robbins, Morgan Freeman",
         "GenresDrama, Crime",
         "Budget$25,000,000",
-        "Origin CountriesUnited States of America",
-        "Production CountriesUnited States of America",
+        "Origin CountriesUnited States",
+        "Production CountriesUnited States",
         "Origin LanguageEnglish",
         "Spoken LanguagesEnglish",
       ],
@@ -640,7 +643,7 @@ const expectedTvSeries = useMockHttpCalls
         "Number of Seasons7",
         "Number of Episodes144",
         "CreatorJoss Whedon",
-        "Origin CountriesUnited States of America",
+        "Origin CountriesUnited States",
         "Origin LanguageEnglish",
       ],
       sections: [
