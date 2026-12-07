@@ -28,8 +28,6 @@ try
     Log.Information("Building app...");
     app = builder.Build();
 
-    Log.Information("Migrating database...");
-    MigrateDatabase();
     Log.Information("Setting up app...");
     SetUpApp();
 
@@ -44,6 +42,10 @@ try
     TvEpisodeEndpoint.Map(app);
     TvSeasonEndpoint.Map(app);
     TvSeriesEndpoint.Map(app);
+
+    // Migrates once the app is listening, not before: connecting to the database takes a few seconds, which
+    // every cold start would otherwise spend unable to serve even the static pages.
+    app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(MigrateDatabase));
 
     Log.Information("Starting app...");
     app.Run();
@@ -230,9 +232,18 @@ void ConfigLogging()
 
 void MigrateDatabase()
 {
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<MovieInfoDbContext>();
-    db.Database.Migrate();
+    // Runs in the background (see the call), so a failure is logged here: nothing else would report it
+    try
+    {
+        Log.Information("Migrating database...");
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MovieInfoDbContext>();
+        db.Database.Migrate();
+    }
+    catch (Exception ex)
+    {
+        Log.Error(ex, "Database migration failed");
+    }
 }
 
 void SetUpApp()
@@ -255,6 +266,9 @@ void SetUpApp()
     // Map authN routes
     RouteGroupBuilder apiGroup = app.MapGroup(ProgramConstants.ApiRoutePrefix);
     apiGroup.MapIdentityApi<ApplicationUser>();
+
+    // Tells the host (the health check in fly.toml) that the app is listening, without touching the database
+    app.MapGet(ProgramConstants.HealthCheckRoute, () => Results.Ok());
 
     // Compress responses for clients that accept it (must come before the static files and endpoints it compresses)
     app.UseResponseCompression();
