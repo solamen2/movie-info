@@ -1,6 +1,7 @@
 import AspectRatioText from "./AspectRatioText";
 import InfoPopup from "./InfoPopup";
 import type { AspectRatio } from "./sharedTypes";
+
 import "./shared.css";
 
 interface AspectRatiosProps {

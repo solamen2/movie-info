@@ -6,13 +6,14 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { type AppRouter, renderApp } from "../../tests/renderApp";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { mockClipboard } from "../../tests/mockClipboard";
-import { server } from "../../tests/mocks/node.ts";
 import tvEpisodeDataJson1 from "../../tests/mocks/data/tvEpisodeData1.json" with { type: "json" };
+import { server } from "../../tests/mocks/node.ts";
+import { type AppRouter, renderApp } from "../../tests/renderApp";
 import TvEpisodePanel from "./TvEpisodePanel";
 
 const SEASON_URL =
@@ -569,12 +570,11 @@ describe("TvEpisodePanel", () => {
         expect(card.closest("details")).toHaveClass("has-child-selection");
         expect(episodePanel).toHaveClass("has-child-selection");
         const tvSeriesPanel = screen.getByTestId("tv-series-panel");
-        for (const otherCard of within(tvSeriesPanel).queryAllByTestId(
-          testId,
-        )) {
-          if (!episodePanel.contains(otherCard)) {
-            expect(otherCard).not.toHaveClass("selected");
-          }
+        const otherCards = within(tvSeriesPanel)
+          .queryAllByTestId(testId)
+          .filter((otherCard) => !episodePanel.contains(otherCard));
+        for (const otherCard of otherCards) {
+          expect(otherCard).not.toHaveClass("selected");
         }
         expect(screen.queryByTestId("person-panel")).not.toBeInTheDocument();
 

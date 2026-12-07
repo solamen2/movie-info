@@ -1,10 +1,11 @@
 import { screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+
+import aspectRatiosDataJson1 from "../../tests/mocks/data/aspectRatiosData1.json" with { type: "json" };
 import { server } from "../../tests/mocks/node.ts";
 import { renderApp } from "../../tests/renderApp";
 import { clearDetailDataCache } from "../shared/useDetailData";
-import aspectRatiosDataJson1 from "../../tests/mocks/data/aspectRatiosData1.json" with { type: "json" };
 
 async function renderPage() {
   renderApp("/aspect-ratios");

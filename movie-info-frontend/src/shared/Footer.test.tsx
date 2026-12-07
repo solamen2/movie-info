@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+
 import { server } from "../../tests/mocks/node.ts";
 import { renderApp } from "../../tests/renderApp";
 

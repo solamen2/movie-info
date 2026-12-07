@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+
 import ThemeToggle from "./ThemeToggle";
+
 import "./footer.css";
 
 // Shown at the bottom of every page once logged in: links to the app's

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+
 import "./shared.css";
 
 interface ExpandableCardProps {
@@ -120,6 +121,9 @@ function ExpandableCard({
     (highlighted ? " highlighted" : "");
 
   return (
+    // The card is a button whenever it has a click handler (see isButton),
+    // which the rule can't tell
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       ref={cardRef}
       id={id}

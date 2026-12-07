@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import type { Inflation } from "./inflationTypes";
+
 import { describeFailedResponse } from "../utilities/utilities";
+import type { Inflation } from "./inflationTypes";
 
 export const INFLATION_URL = "/api/inflation";
 

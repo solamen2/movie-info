@@ -1,5 +1,6 @@
-import ExternalLinkRow from "./ExternalLinkRow";
 import { displayText } from "../utilities/utilities";
+import ExternalLinkRow from "./ExternalLinkRow";
+
 import "./shared.css";
 
 interface ImdbLinkRowProps {

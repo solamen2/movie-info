@@ -1,9 +1,11 @@
 import { type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { detailPath, type PanelKind } from "../utilities/utilities";
+
 import InfoPopup from "../shared/InfoPopup";
-import { splitNameIntoNominees, stripWritingCredit } from "./oscarUtils";
+import { detailPath, type PanelKind } from "../utilities/utilities";
 import type { OscarAward } from "./oscarTypes";
+import { splitNameIntoNominees, stripWritingCredit } from "./oscarUtils";
+
 import "./oscars.css";
 
 interface OscarItemLinkProps {

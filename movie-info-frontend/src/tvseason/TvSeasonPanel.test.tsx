@@ -6,12 +6,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { type AppRouter, renderApp } from "../../tests/renderApp";
-import { server } from "../../tests/mocks/node.ts";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
 import tvSeasonDataJson1 from "../../tests/mocks/data/tvSeasonData1.json" with { type: "json" };
+import { server } from "../../tests/mocks/node.ts";
+import { type AppRouter, renderApp } from "../../tests/renderApp";
 import TvSeasonPanel from "./TvSeasonPanel";
 
 const SERIES_URL = "/tvseries/tt10000002?q=1";

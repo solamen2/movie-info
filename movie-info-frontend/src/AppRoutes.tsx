@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import LoginUser from "./user/LoginUser";
-import RegisterUser from "./user/RegisterUser";
-import SuggestionSearch from "./suggestion/SuggestionSearch";
-import OscarsByYear from "./oscars/OscarsByYear";
-import ImdbLists from "./imdb/ImdbLists";
+
 import AspectRatioReference from "./aspectratio/AspectRatioReference";
+import ImdbLists from "./imdb/ImdbLists";
+import OscarsByYear from "./oscars/OscarsByYear";
 import Footer from "./shared/Footer";
 import HistoryNav from "./shared/HistoryNav";
+import SuggestionSearch from "./suggestion/SuggestionSearch";
+import LoginUser from "./user/LoginUser";
+import RegisterUser from "./user/RegisterUser";
 
 // Which of the app's pages a URL shows. The search page's panels have URLs
 // of their own, but open within the search page.

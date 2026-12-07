@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { findResultCards, renderApp } from "../../tests/renderApp";
 import { SEARCH_AUTO_SUBMIT_MS } from "../utilities/constants";
 

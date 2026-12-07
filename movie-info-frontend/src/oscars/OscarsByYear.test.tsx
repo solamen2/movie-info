@@ -1,12 +1,13 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { server } from "../../tests/mocks/node.ts";
 import { renderApp } from "../../tests/renderApp";
 
 // jsdom doesn't implement scrolling; the "Jump To" dropdown scrolls to a
 // year's section.
-const scrollIntoView = vi.fn();
+const scrollIntoView = vi.fn<Element["scrollIntoView"]>();
 
 // Renders the page with every year expanded (they start collapsed)
 async function renderOscarsPage() {
