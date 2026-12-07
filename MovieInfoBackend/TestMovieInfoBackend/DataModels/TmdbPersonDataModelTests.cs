@@ -84,6 +84,7 @@ public class TmdbPersonDataModelTests
         Assert.NotEmpty(personMovieCreditsResponse.Cast);
         TmdbPersonMovieCastDataModel firstMovieCast = personMovieCreditsResponse.Cast[0];
         Assert.False(String.IsNullOrWhiteSpace(firstMovieCast.BackdropPath), "Person movie cast BackdropPath must not be empty");
+        Assert.NotNull(firstMovieCast.GenreIds);
         Assert.NotEmpty(firstMovieCast.GenreIds);
         Assert.True(firstMovieCast.Id > 0, "Person movie cast Id must be a positive number");
         Assert.False(String.IsNullOrWhiteSpace(firstMovieCast.Title), "Person movie cast Title must not be empty");
@@ -101,6 +102,7 @@ public class TmdbPersonDataModelTests
         Assert.NotEmpty(personMovieCreditsResponse.Crew);
         TmdbPersonMovieCrewDataModel firstMovieCrew = personMovieCreditsResponse.Crew[0];
         Assert.False(String.IsNullOrWhiteSpace(firstMovieCrew.BackdropPath), "Person movie crew BackdropPath must not be empty");
+        Assert.NotNull(firstMovieCrew.GenreIds);
         Assert.NotEmpty(firstMovieCrew.GenreIds);
         Assert.True(firstMovieCrew.Id > 0, "Person movie crew Id must be a positive number");
         Assert.False(String.IsNullOrWhiteSpace(firstMovieCrew.Title), "Person movie crew Title must not be empty");

@@ -7,17 +7,17 @@ public record TmdbTvEpisodeExternalIdsResponseDataModel
     [JsonPropertyName("id")]
     public required int TmdbId { get; init; }
     [JsonPropertyName("imdb_id")]
-    public required string ImdbId { get; init; }
+    public required string? ImdbId { get; init; }
     [JsonPropertyName("freebase_mid")]
-    public required string FreebaseMid { get; init; }
+    public required string? FreebaseMid { get; init; }
     [JsonPropertyName("freebase_id")]
-    public required string FreebaseId { get; init; }
+    public required string? FreebaseId { get; init; }
     [JsonPropertyName("tvdb_id")]
     public int? TvdbId { get; init; }
     [JsonPropertyName("tvrage_id")]
     public int? TvRageId { get; init; }
     [JsonPropertyName("wikidata_id")]
-    public required string WikidataId { get; init; }
+    public required string? WikidataId { get; init; }
 
     public override string ToString()
     {

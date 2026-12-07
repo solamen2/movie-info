@@ -4,17 +4,15 @@ namespace MovieInfoBackend.ViewModels;
 
 public record SuggestionViewModel
 {
-    public SuggestionViewModel(SuggestionDataModel suggestionDataModel,
-                               Guid? testGuid = null)
+    public SuggestionViewModel(SuggestionDataModel suggestionDataModel)
     {
-        this.ID = testGuid ?? Guid.NewGuid();
         if (suggestionDataModel.Image == null)
         {
             this.Image = null;
         }
         else
         {
-            this.Image = new SuggestionImageViewModel(suggestionDataModel.Image, testGuid);
+            this.Image = new SuggestionImageViewModel(suggestionDataModel.Image);
         }
         this.ItemID = suggestionDataModel.ItemID;
         this.Name = suggestionDataModel.Name;
@@ -33,7 +31,6 @@ public record SuggestionViewModel
         this.Years = suggestionDataModel.Years;
     }
 
-    public Guid ID { get; }
     public SuggestionImageViewModel? Image { get; }
     public string ItemID { get; }
     public string Name { get; }
@@ -46,6 +43,6 @@ public record SuggestionViewModel
 
     public override string ToString()
     {
-        return $"ID: {ID}\nImage:\n*****\n{Image}\n*****\nItemID: {ItemID}\nName: {Name}\nSearchType: {SearchType}\nMediaType: {MediaType}\nRank: {Rank}\nKnownFor: {KnownFor}\nYear: {Year}\nYears: {Years}";
+        return $"Image:\n*****\n{Image}\n*****\nItemID: {ItemID}\nName: {Name}\nSearchType: {SearchType}\nMediaType: {MediaType}\nRank: {Rank}\nKnownFor: {KnownFor}\nYear: {Year}\nYears: {Years}";
     }
 }

@@ -5,15 +5,15 @@ namespace MovieInfoBackend.DataModels;
 public record TmdbIdResponseDataModel
 {
     [JsonPropertyName("movie_results")]
-    public TmdbMovieIdDataModel[]? MovieResults { get; init; }
+    public required TmdbMovieIdDataModel[] MovieResults { get; init; }
     [JsonPropertyName("person_results")]
-    public TmdbPersonIdDataModel[]? PersonResults { get; init; }
+    public required TmdbPersonIdDataModel[] PersonResults { get; init; }
     [JsonPropertyName("tv_results")]
-    public TmdbTvSeriesIdDataModel[]? TvResults { get; init; }
+    public required TmdbTvSeriesIdDataModel[] TvResults { get; init; }
     [JsonPropertyName("tv_episode_results")]
-    public TmdbIndividualTvEpisodeIdDataModel[]? TvEpisodeResults { get; init; }
+    public required TmdbIndividualTvEpisodeIdDataModel[] TvEpisodeResults { get; init; }
     [JsonPropertyName("tv_season_results")]
-    public TmdbTvSeasonIdDataModel[]? TvSeasonResults { get; init; }
+    public required TmdbTvSeasonIdDataModel[] TvSeasonResults { get; init; }
 
     public override string ToString()
     {

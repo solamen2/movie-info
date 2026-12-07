@@ -88,64 +88,6 @@ public class TmdbHttpClient
         return languagesDictionary;
     }
 
-    public async Task<TmdbGenresResponseDataModel?> GetMovieGenres()
-    {
-        string movieGenresCacheKey = CachePrefix + "movie_genres";
-        TmdbGenresResponseDataModel? movieGenresResponseDataModel;
-        
-        if (!_cache.TryGetValue(movieGenresCacheKey, out movieGenresResponseDataModel))
-        {
-            using HttpResponseMessage response = await _httpClient.GetAsync($"genre/movie/list");
-            if (response.StatusCode != System.Net.HttpStatusCode.OK)
-            {
-                return null;
-            }
-            string responseJsonString = await response.Content.ReadAsStringAsync();
-
-            movieGenresResponseDataModel = GetGenresModelFromResponse(responseJsonString);
-            if (movieGenresResponseDataModel == null)
-            {
-                return null;
-            }
-
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(AbsoluteExpirationTime)
-                .SetSlidingExpiration(SlidingExpirationTime);
-            _cache.Set(movieGenresCacheKey, movieGenresResponseDataModel, cacheEntryOptions);
-        }
-        
-        return movieGenresResponseDataModel;
-    }
-
-    public async Task<TmdbGenresResponseDataModel?> GetTvSeriesGenres()
-    {
-        string tvGenresCacheKey = CachePrefix + "tv_genres";
-        TmdbGenresResponseDataModel? tvGenresResponseDataModel;
-        
-        if (!_cache.TryGetValue(tvGenresCacheKey, out tvGenresResponseDataModel))
-        {
-            using HttpResponseMessage response = await _httpClient.GetAsync($"genre/tv/list");
-            if (response.StatusCode != System.Net.HttpStatusCode.OK)
-            {
-                return null;
-            }
-            string responseJsonString = await response.Content.ReadAsStringAsync();
-
-            tvGenresResponseDataModel = GetGenresModelFromResponse(responseJsonString);
-            if (tvGenresResponseDataModel == null)
-            {
-                return null;
-            }
-
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(AbsoluteExpirationTime)
-                .SetSlidingExpiration(SlidingExpirationTime);
-            _cache.Set(tvGenresCacheKey, tvGenresResponseDataModel, cacheEntryOptions);
-        }
-        
-        return tvGenresResponseDataModel;
-    }
-
     public async Task<TmdbIdResponseDataModel?> GetFindByImdbIdResults(string imdbId)
     {
         using HttpResponseMessage response = await _httpClient.GetAsync($"find/{Uri.EscapeDataString(imdbId)}?external_source=imdb_id");
@@ -414,10 +356,6 @@ public class TmdbHttpClient
         TmdbConfigurationLanguagesResponseDataModel languagesResponse = new TmdbConfigurationLanguagesResponseDataModel { Languages = configurationLanguages };
 
         return languagesResponse;
-    }
-    public static TmdbGenresResponseDataModel? GetGenresModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbGenresResponseDataModel>(responseJsonString);
     }
     public static TmdbIdResponseDataModel? GetIdModelFromResponse(string responseJsonString)
     {

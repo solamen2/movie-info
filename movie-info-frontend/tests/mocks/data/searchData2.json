@@ -1,6 +1,5 @@
 [
   {
-    "id": "40b4d3f8-2ecb-4a77-b786-b9643816e7f1",
     "image": {
       "height": 4096,
       "imageURL": "https://example.com/images/m/example9.v1.jpg",
@@ -18,7 +17,6 @@
     "years": null
   },
   {
-    "id": "768ffd09-658d-4931-8d01-f0d8324e6621",
     "image": {
       "height": 2222,
       "imageURL": "https://example.com/example10.jpg",
@@ -36,7 +34,6 @@
     "years": null
   },
   {
-    "id": "f1b55c4e-d1db-490a-93a8-5406fa0872b0",
     "image": {
       "height": 987,
       "imageURL": "https://example.com/example11.jpg",
@@ -54,7 +51,6 @@
     "years": null
   },
   {
-    "id": "1ae2ae48-6c64-4cea-bea9-177e1cb4c2c2",
     "image": {
       "height": 1562,
       "imageURL": "https://example.com/example12.jpg",
@@ -72,7 +68,6 @@
     "years": null
   },
   {
-    "id": "011b9091-9006-4bd7-96b6-b860490f5766",
     "image": {
       "height": 890,
       "imageURL": "https://example.com/example13.jpg",

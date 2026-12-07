@@ -17,14 +17,13 @@ export interface SuggestionImage {
 }
 
 export interface Suggestion {
-  id: string;
   image: SuggestionImage | null;
   itemID: string;
   name: string;
   searchType: number | null;
   mediaType: MediaResultType | null;
   rank: number | null;
-  knownFor: string;
+  knownFor: string | null;
   year: number | null;
   years: string | null;
 }

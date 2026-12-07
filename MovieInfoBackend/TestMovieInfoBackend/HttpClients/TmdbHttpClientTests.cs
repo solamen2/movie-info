@@ -52,7 +52,6 @@ public class TmdbHttpClientTests
         // Act & Assert
         Assert.Throws<System.Text.Json.JsonException>(() => TmdbHttpClient.GetConfigurationCountriesModelFromResponse(invalidJson));
         Assert.Throws<System.Text.Json.JsonException>(() => TmdbHttpClient.GetConfigurationLanguagesModelFromResponse(invalidJson));
-        Assert.Throws<System.Text.Json.JsonException>(() => TmdbHttpClient.GetGenresModelFromResponse(invalidJson));
         Assert.Throws<System.Text.Json.JsonException>(() => TmdbHttpClient.GetIdModelFromResponse(invalidJson));
         Assert.Throws<System.Text.Json.JsonException>(() => TmdbHttpClient.GetMovieModelFromResponse(invalidJson));
         Assert.Throws<System.Text.Json.JsonException>(() => TmdbHttpClient.GetMovieCreditsModelFromResponse(invalidJson));
@@ -356,16 +355,6 @@ public class TmdbHttpClientTests
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbGenresResponseDataModel? movieGenresResponse = await tmdbHttpClient.GetMovieGenres();
-        
-        httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
-        httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbGenresResponseDataModel? tvGenresResponse = await tmdbHttpClient.GetTvSeriesGenres();
-        
-        httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
-        httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbIdResponseDataModel? idResponse = await tmdbHttpClient.GetFindByImdbIdResults("test");
         
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
@@ -461,8 +450,6 @@ public class TmdbHttpClientTests
         // Assert
         Assert.Null(configurationCountriesDictionary);
         Assert.Null(configurationLanguagesDictionary);
-        Assert.Null(movieGenresResponse);
-        Assert.Null(tvGenresResponse);
         Assert.Null(idResponse);
         Assert.Null(movieResponse);
         Assert.Null(movieCreditsResponse);
@@ -506,8 +493,6 @@ public class TmdbHttpClientTests
 
         await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetCountries());
         await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetLanguages());
-        await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetMovieGenres());
-        await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetTvSeriesGenres());
         await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetFindByImdbIdResults("test"));
         await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetMovie(1));
         await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetMovieCredits(1));

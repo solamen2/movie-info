@@ -4,10 +4,8 @@ namespace MovieInfoBackend.ViewModels;
 
 public record SuggestionImageViewModel
 {
-    public SuggestionImageViewModel(SuggestionImageDataModel suggestionImageDataModel,
-                                    Guid? testGuid = null)
+    public SuggestionImageViewModel(SuggestionImageDataModel suggestionImageDataModel)
     {
-        this.ID = testGuid ?? Guid.NewGuid();
         if (suggestionImageDataModel.Height < 0)
         {
             throw new ArgumentException("Image height must be a number greater than 0!");
@@ -21,13 +19,12 @@ public record SuggestionImageViewModel
         }
     }
     
-    public Guid ID { get; }
     public int Height { get; }
     public string ImageURL { get; }
     public int Width { get; }
 
     public override string ToString()
     {
-        return $"ID: {ID}\nHeight: {Height}\nImageURL: {ImageURL}\nWidth: {Width}";
+        return $"Height: {Height}\nImageURL: {ImageURL}\nWidth: {Width}";
     }
 }

@@ -23,15 +23,15 @@ public record TmdbIndividualTvEpisodeIdDataModel
     [JsonPropertyName("episode_type")]
     public required string EpisodeType { get; init; }
     [JsonPropertyName("production_code")]
-    public required string ProductionCode { get; init; }
+    public required string? ProductionCode { get; init; }
     [JsonPropertyName("runtime")]
     public int? Runtime { get; init; }
     [JsonPropertyName("season_number")]
     public required int SeasonNumber { get; init; }
     [JsonPropertyName("show_id")]
-    public required int ShowId { get; init; }
+    public int? ShowId { get; init; }
     [JsonPropertyName("still_path")]
-    public required string StillPath { get; init; }
+    public required string? StillPath { get; init; }
 
     public override string ToString()
     {

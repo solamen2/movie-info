@@ -126,14 +126,9 @@ describe("TvSeasonPanel", () => {
       const text = panel.textContent;
 
       for (const hidden of [
-        "a1b2c3d4-0000-4000-8000-000000000001",
-        "59473",
-        "Tmdb",
         "Poster",
         "/exampleSeason1.jpg",
         "2001-03-10",
-        "Example Producer",
-        "Producer",
         "Copy",
       ]) {
         expect(text).not.toContain(hidden);

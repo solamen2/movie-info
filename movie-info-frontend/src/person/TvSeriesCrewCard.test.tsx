@@ -6,10 +6,8 @@ import TvSeriesCrewCard from "./TvSeriesCrewCard";
 
 const credit: PersonTvSeriesCrew = {
   id: "c1",
-  backdropPath: null,
   tmdbId: 90002,
   originalName: "Example Show",
-  popularity: 1,
   posterPath: null,
   firstAirDate: "1997-03-10",
   name: "Example Show",

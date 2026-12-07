@@ -77,7 +77,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel1);
                 SuggestionViewModel suggestionViewModel1 = new(suggestionDataModel1);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel1.ID);
                 Assert.NotNull(suggestionViewModel1.Image);
                 Assert.True(suggestionViewModel1.Image.Height > 0, "Person image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel1.Image.ImageURL), "Person ImageURL must not be empty");
@@ -95,7 +94,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel2);
                 SuggestionViewModel suggestionViewModel2 = new(suggestionDataModel2);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel2.ID);
                 Assert.NotNull(suggestionViewModel2.Image);
                 Assert.True(suggestionViewModel2.Image.Height > 0, "Movie image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel2.Image.ImageURL), "Movie ImageURL must not be empty");
@@ -116,7 +114,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel3);
                 SuggestionViewModel suggestionViewModel3 = new(suggestionDataModel3);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel3.ID);
                 Assert.NotNull(suggestionViewModel3.Image);
                 Assert.True(suggestionViewModel3.Image.Height > 0, "TV series image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel3.Image.ImageURL), "TV series ImageURL must not be empty");
@@ -138,7 +135,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel4);
                 SuggestionViewModel suggestionViewModel4 = new(suggestionDataModel4);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel4.ID);
                 Assert.NotNull(suggestionViewModel4.Image);
                 Assert.True(suggestionViewModel4.Image.Height > 0, "TV mini series image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel4.Image.ImageURL), "TV mini series ImageURL must not be empty");
@@ -160,7 +156,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel5);
                 SuggestionViewModel suggestionViewModel5 = new(suggestionDataModel5);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel5.ID);
                 Assert.Null(suggestionViewModel5.Image);
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel5.ItemID), "TV movie ID must not be empty");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel5.Name), "TV movie Name must not be empty");
@@ -178,7 +173,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel6);
                 SuggestionViewModel suggestionViewModel6 = new(suggestionDataModel6);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel6.ID);
                 Assert.NotNull(suggestionViewModel6.Image);
                 Assert.True(suggestionViewModel6.Image.Height > 0, "TV special image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel6.Image.ImageURL), "TV special ImageURL must not be empty");
@@ -199,7 +193,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel7);
                 SuggestionViewModel suggestionViewModel7 = new(suggestionDataModel7);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel7.ID);
                 Assert.NotNull(suggestionViewModel7.Image);
                 Assert.True(suggestionViewModel7.Image.Height > 0, "TV short image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel7.Image.ImageURL), "TV short ImageURL must not be empty");
@@ -220,7 +213,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel8);
                 SuggestionViewModel suggestionViewModel8 = new(suggestionDataModel8);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel8.ID);
                 Assert.NotNull(suggestionViewModel8.Image);
                 Assert.True(suggestionViewModel8.Image.Height > 0, "Short image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel8.Image.ImageURL), "Short ImageURL must not be empty");
@@ -246,7 +238,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel9);
                 SuggestionViewModel suggestionViewModel9 = new(suggestionDataModel9);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel9.ID);
                 Assert.NotNull(suggestionViewModel9.Image);
                 Assert.True(suggestionViewModel9.Image.Height > 0, "Video game image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel9.Image.ImageURL), "Video game ImageURL must not be empty");
@@ -267,7 +258,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel10);
                 SuggestionViewModel suggestionViewModel10 = new(suggestionDataModel10);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel10.ID);
                 Assert.NotNull(suggestionViewModel10.Image);
                 Assert.True(suggestionViewModel10.Image.Height > 0, "Video 1 image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel10.Image.ImageURL), "Video 1 ImageURL must not be empty");
@@ -288,7 +278,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel11);
                 SuggestionViewModel suggestionViewModel11 = new(suggestionDataModel11);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel11.ID);
                 Assert.NotNull(suggestionViewModel11.Image);
                 Assert.True(suggestionViewModel11.Image.Height > 0, "Music video image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel11.Image.ImageURL), "Music video ImageURL must not be empty");
@@ -309,7 +298,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel12);
                 SuggestionViewModel suggestionViewModel12 = new(suggestionDataModel12);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel12.ID);
                 Assert.NotNull(suggestionViewModel12.Image);
                 Assert.True(suggestionViewModel12.Image.Height > 0, "Podcast series image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel12.Image.ImageURL), "Podcast series ImageURL must not be empty");
@@ -330,7 +318,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel13);
                 SuggestionViewModel suggestionViewModel13 = new(suggestionDataModel13);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel13.ID);
                 Assert.NotNull(suggestionViewModel13.Image);
                 Assert.True(suggestionViewModel13.Image.Height > 0, "Video 2 image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel13.Image.ImageURL), "Video 2 ImageURL must not be empty");
@@ -351,7 +338,6 @@ public class SuggestionViewModelTests
                 Assert.NotNull(suggestionDataModel14);
                 SuggestionViewModel suggestionViewModel14 = new(suggestionDataModel14);
 
-                Assert.NotEqual(Guid.Empty, suggestionViewModel14.ID);
                 Assert.NotNull(suggestionViewModel14.Image);
                 Assert.True(suggestionViewModel14.Image.Height > 0, "Spotlight image Height must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel14.Image.ImageURL), "Spotlight ImageURL must not be empty");
@@ -376,35 +362,13 @@ public class SuggestionViewModelTests
         SuggestionDataModel[]? suggestions1 = actual1?.Suggestions;
         Assert.NotNull(suggestions1);
         Assert.NotEmpty(suggestions1);
-        SuggestionViewModel tvMiniSeriesViewModel = new(suggestions1[3], default(Guid));
+        SuggestionViewModel tvMiniSeriesViewModel = new(suggestions1[3]);
         string tvMiniSeriesViewModelString = tvMiniSeriesViewModel.ToString();
 
         // Assert
 
-        Assert.Contains("ID: 00000000-0000-0000-0000-000000000000\nImage:\n*****\nID: 00000000-0000-0000-0000-000000000000\nHeight: 300\nImageURL: https://example.com/example4.jpg\nWidth: 209\n*****\nItemID: tt0100005\nName: Example TV Mini Series\nSearchType: Media\nMediaType: TV Mini Series\nRank: 4444\nKnownFor: Maria Garcia, James Smith\nYear: 1982\nYears: 1982-1982"
+        Assert.Contains("Image:\n*****\nHeight: 300\nImageURL: https://example.com/example4.jpg\nWidth: 209\n*****\nItemID: tt0100005\nName: Example TV Mini Series\nSearchType: Media\nMediaType: TV Mini Series\nRank: 4444\nKnownFor: Maria Garcia, James Smith\nYear: 1982\nYears: 1982-1982"
             , tvMiniSeriesViewModelString);
-    }
-
-    [Fact]
-    public void SuggestionViewModel_ValidViewModelCreation_GeneratesUniqueGuids()
-    {
-        // Arrange
-        
-        SuggestionsResponseDataModel? actual1 = SuggestionHttpClient.GetModelFromResponse(suggestionHttpClientResponse1);
-        SuggestionDataModel[]? suggestions1 = actual1?.Suggestions;
-        Assert.NotNull(suggestions1);
-        Assert.NotEmpty(suggestions1);
-
-        // Act
-
-        SuggestionViewModel suggestionViewModel1 = new(suggestions1[1]);
-        SuggestionViewModel suggestionViewModel2 = new(suggestions1[1]);
-
-        // Assert
-
-        Assert.NotEqual(Guid.Empty, suggestionViewModel1.ID);
-        Assert.NotEqual(Guid.Empty, suggestionViewModel2.ID);
-        Assert.NotEqual(suggestionViewModel1.ID, suggestionViewModel2.ID);
     }
 
     [Fact]
@@ -530,11 +494,11 @@ public class SuggestionViewModelTests
         Assert.NotNull(suggestionTvSeriesDataModel);
 
         // Act
-        SuggestionViewModel suggestionTvSeriesViewModel = new(suggestionTvSeriesDataModel, default(Guid));
+        SuggestionViewModel suggestionTvSeriesViewModel = new(suggestionTvSeriesDataModel);
 
         // Assert
         Assert.Equal(
-            "ID: 00000000-0000-0000-0000-000000000000\nImage:\n*****\nID: 00000000-0000-0000-0000-000000000000\nHeight: 400\nImageURL: https://example.com/example3.jpg\nWidth: 313\n*****\nItemID: tt10000002\nName: Example TV Series\nSearchType: Media\nMediaType: TV Series\nRank: 4444\nKnownFor: John Smith, James Johnson\nYear: 2001\nYears: 2001-2003"
+            "Image:\n*****\nHeight: 400\nImageURL: https://example.com/example3.jpg\nWidth: 313\n*****\nItemID: tt10000002\nName: Example TV Series\nSearchType: Media\nMediaType: TV Series\nRank: 4444\nKnownFor: John Smith, James Johnson\nYear: 2001\nYears: 2001-2003"
                 , suggestionTvSeriesViewModel.ToString());
     }
 }

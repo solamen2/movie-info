@@ -21,13 +21,13 @@ public record TmdbTvEpisodeResponseDataModel
     [JsonPropertyName("id")]
     public required int Id { get; init; }
     [JsonPropertyName("production_code")]
-    public required string ProductionCode { get; init; }
+    public required string? ProductionCode { get; init; }
     [JsonPropertyName("runtime")]
-    public required int Runtime { get; init; }
+    public required int? Runtime { get; init; }
     [JsonPropertyName("season_number")]
     public required int SeasonNumber { get; init; }
     [JsonPropertyName("still_path")]
-    public required string StillPath { get; init; }
+    public required string? StillPath { get; init; }
     [JsonPropertyName("vote_average")]
     public required double VoteAverage { get; init; }
     [JsonPropertyName("vote_count")]

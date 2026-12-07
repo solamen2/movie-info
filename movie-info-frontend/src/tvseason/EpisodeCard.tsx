@@ -11,9 +11,9 @@ import { type TvSeasonEpisode, displayEpisodeType } from "./tvSeasonTypes";
 
 interface EpisodeCardProps {
   episode: TvSeasonEpisode;
-  // The IMDB id and name of the series, needed by the episode panel the card
-  // expands into. (The TMDB series id and season number come with the
-  // episode.)
+  // The TMDB id, IMDB id and name of the series, needed by the episode panel
+  // the card expands into. (The season number comes with the episode.)
+  tmdbTvSeriesId: number;
   tvSeriesImdbId: string;
   tvSeriesName: string;
   selected: boolean;
@@ -30,6 +30,7 @@ function displayNames(people: { name: string }[]): string {
 
 function EpisodeCard({
   episode,
+  tmdbTvSeriesId,
   tvSeriesImdbId,
   tvSeriesName,
   selected,
@@ -59,7 +60,7 @@ function EpisodeCard({
     >
       {expanded ? (
         <TvEpisodePanel
-          tmdbTvSeriesId={episode.tmdbTvSeriesId}
+          tmdbTvSeriesId={tmdbTvSeriesId}
           seasonNumber={episode.seasonNumber}
           episodeNumber={episode.episodeNumber}
           tvSeriesImdbId={tvSeriesImdbId}
