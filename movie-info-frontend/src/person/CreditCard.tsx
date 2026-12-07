@@ -12,7 +12,7 @@ interface CreditCardProps extends PanelCardProps {
   role: string;
   date: string | null;
   dateLabel?: string;
-  episodeCount?: number;
+  episodeCount?: number | null;
 }
 
 // Shared layout for the movie / TV series cast / crew credit cards. The card

@@ -7,7 +7,7 @@ public record TmdbTvSeriesResponseDataModel
     [JsonPropertyName("adult")]
     public required bool Adult { get; init; }
     [JsonPropertyName("backdrop_path")]
-    public required string BackdropPath { get; init; }
+    public required string? BackdropPath { get; init; }
     [JsonPropertyName("created_by")]
     public required TmdbCreatorDataModel[] CreatedBy { get; init; }
     [JsonPropertyName("episode_run_time")]
@@ -35,7 +35,7 @@ public record TmdbTvSeriesResponseDataModel
     [JsonPropertyName("networks")]
     public required TmdbNetworkDataModel[] Networks { get; init; }
     [JsonPropertyName("number_of_episodes")]
-    public required int NumberOfEpisodes { get; init; }
+    public required int? NumberOfEpisodes { get; init; }
     [JsonPropertyName("number_of_seasons")]
     public required int NumberOfSeasons { get; init; }
     [JsonPropertyName("origin_country")]
@@ -49,7 +49,7 @@ public record TmdbTvSeriesResponseDataModel
     [JsonPropertyName("popularity")]
     public required double Popularity { get; init; }
     [JsonPropertyName("poster_path")]
-    public required string PosterPath { get; init; }
+    public required string? PosterPath { get; init; }
     [JsonPropertyName("production_companies")]
     public required TmdbProductionCompanyDataModel[] ProductionCompanies { get; init; }
     [JsonPropertyName("production_countries")]

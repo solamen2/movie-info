@@ -1,9 +1,5 @@
 import type { OscarAward } from "../oscars/oscarTypes";
-import type {
-  AspectRatio,
-  TmdbGender,
-  WatchProvider,
-} from "../shared/sharedTypes";
+import type { AspectRatio, WatchProvider } from "../shared/sharedTypes";
 import type { SuggestionImage } from "../suggestion/SuggestionSearchCard";
 
 // Mirrors MovieInfoBackend's MovieViewModel (and child view models) as
@@ -11,45 +7,31 @@ import type { SuggestionImage } from "../suggestion/SuggestionSearchCard";
 
 export interface MovieCast {
   id: string;
-  gender: TmdbGender;
   tmdbId: number;
   name: string;
   originalName: string;
-  popularity: number;
   profilePath: string | null;
   character: string;
   billedOrder: number;
 }
 
 export interface MovieCrew {
-  id: string;
-  gender: TmdbGender;
   tmdbId: number;
-  knownForDepartment: string;
   name: string;
-  originalName: string;
-  popularity: number;
-  profilePath: string | null;
-  department: string;
-  job: string;
 }
 
 export interface Movie {
-  id: string;
   image: SuggestionImage | null;
   imdbId: string;
   title: string;
   imdbRank: number | null;
-  knownForActors: string;
+  knownForActors: string | null;
   year: number | null;
   rated: string;
   omdbGenres: string;
   omdbPlot: string;
-  awards: string;
   imdbRating: string;
   imdbVotes: string;
-  boxOfficeString: string | null;
-  boxOfficeNumber: number;
   budget: number;
   tmdbGenres: string;
   homepage: string | null;
@@ -71,12 +53,10 @@ export interface Movie {
   // From Wikidata: empty when it lists none for the movie, null when the
   // lookup failed
   aspectRatios: AspectRatio[] | null;
-  tmdbId: number;
   originCountries: string;
   originLanguage: string;
   originalTitle: string;
   tmdbPlot: string;
-  productionCompanies: string | null;
   productionCountries: string;
   releaseDate: string;
   revenue: number;
@@ -87,7 +67,6 @@ export interface Movie {
   cast: MovieCast[];
   directors: MovieCrew[];
   writers: MovieCrew[];
-  producers: MovieCrew[];
   watchProvidersBuy: WatchProvider[];
   watchProvidersFlatrate: WatchProvider[];
   watchProvidersRent: WatchProvider[];

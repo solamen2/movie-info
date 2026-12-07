@@ -105,12 +105,8 @@ describe("PersonPanel", () => {
       const text = panel.textContent;
 
       for (const hidden of [
-        "7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
         "nm9000000",
         "Imdb Id",
-        "80001",
-        "Tmdb Id",
-        "Profile Path",
         "/exampleSmithProfile.jpg",
       ]) {
         expect(text).not.toContain(hidden);
@@ -792,10 +788,8 @@ describe("PersonPanel", () => {
         job: string,
       ) => ({
         id: `tw${String(tmdbId)}`,
-        backdropPath: null,
         tmdbId,
         originalName: name,
-        popularity: 1,
         posterPath: null,
         firstAirDate: "2001-01-01",
         name,

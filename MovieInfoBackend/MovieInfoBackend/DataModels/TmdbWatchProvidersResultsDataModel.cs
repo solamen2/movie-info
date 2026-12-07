@@ -2,6 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace MovieInfoBackend.DataModels;
 
+// The TMDB keys its watch providers by country code. The app purposely reads only the US entry (see MovieViewModel,
+// TvSeriesViewModel and TvSeasonViewModel), so the other countries here are not kept up to date with the TMDB's list:
+// any country the TMDB sends that is not listed is simply ignored when deserializing.
 public record TmdbWatchProvidersResultsDataModel
 {
     [JsonPropertyName("AD")]

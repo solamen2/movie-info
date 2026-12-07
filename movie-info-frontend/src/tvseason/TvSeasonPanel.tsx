@@ -131,6 +131,7 @@ function TvSeasonPanel({
                 <EpisodeCard
                   key={e.id}
                   episode={e}
+                  tmdbTvSeriesId={tmdbTvSeriesId}
                   tvSeriesImdbId={tvSeriesImdbId}
                   tvSeriesName={tvSeriesName}
                   selected={episodeSelection.selectedId === episodeId}

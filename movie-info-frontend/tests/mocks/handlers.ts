@@ -57,8 +57,6 @@ const peopleByTmdbId = namesByTmdbId([
   movieDataJson1.writers,
   tvSeriesDataJson1.cast,
   tvSeriesDataJson1.creators,
-  tvSeriesDataJson1.directors,
-  tvSeriesDataJson1.writers,
   tvEpisodeDataJson1.cast,
   tvEpisodeDataJson1.directors,
   tvEpisodeDataJson1.writers,
@@ -156,19 +154,13 @@ export const handlers = [
     const imdbId = url.searchParams.get("imdbId");
     const tmdbId = url.searchParams.get("tmdbId");
 
-    if (
-      imdbId === movieDataJson1.imdbId ||
-      tmdbId === String(movieDataJson1.tmdbId)
-    ) {
+    if (imdbId === movieDataJson1.imdbId) {
       return HttpResponse.json(movieDataJson1, { status: 200 });
     }
     const title =
       tmdbId === null ? undefined : movieTitlesByTmdbId.get(Number(tmdbId));
     if (title !== undefined) {
-      return HttpResponse.json(
-        { ...movieDataJson1, tmdbId: Number(tmdbId), title },
-        { status: 200 },
-      );
+      return HttpResponse.json({ ...movieDataJson1, title }, { status: 200 });
     }
     return invalidIdResponse(tmdbId);
   }),
@@ -252,19 +244,13 @@ export const handlers = [
     const imdbId = url.searchParams.get("imdbId");
     const tmdbId = url.searchParams.get("tmdbId");
 
-    if (
-      imdbId === personDataJson1.imdbId ||
-      tmdbId === String(personDataJson1.tmdbId)
-    ) {
+    if (imdbId === personDataJson1.imdbId) {
       return HttpResponse.json(personDataJson1, { status: 200 });
     }
     const name =
       tmdbId === null ? undefined : peopleByTmdbId.get(Number(tmdbId));
     if (name !== undefined) {
-      return HttpResponse.json(
-        { ...personDataJson1, tmdbId: Number(tmdbId), name },
-        { status: 200 },
-      );
+      return HttpResponse.json({ ...personDataJson1, name }, { status: 200 });
     }
     return invalidIdResponse(tmdbId);
   }),

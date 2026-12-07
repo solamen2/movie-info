@@ -57,8 +57,9 @@ export function displayMoney(value: number): string {
     : "—";
 }
 
-export function displayRuntime(minutes: number): string {
-  if (minutes <= 0) return "—";
+// TMDB has no runtime (null) for many TV episodes
+export function displayRuntime(minutes: number | null): string {
+  if (minutes === null || minutes <= 0) return "—";
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   return hours > 0 ? `${String(hours)}h ${String(mins)}m` : `${String(mins)}m`;
