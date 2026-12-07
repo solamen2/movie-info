@@ -13,6 +13,7 @@ import {
   displayEpisodeType,
   displaySeasonEpisode,
 } from "../tvseason/tvSeasonTypes";
+import { usePageTitle } from "../utilities/pageTitle";
 import {
   displayDate,
   displayGenres,
@@ -22,9 +23,9 @@ import {
 } from "../utilities/utilities";
 import CastCard from "./CastCard";
 import GuestStarCard from "./GuestStarCard";
-import { tvEpisodeGoogleSearchUrl } from "./tvEpisodeTypes";
+
 import "../shared/shared.css";
-import { usePageTitle } from "../utilities/pageTitle";
+import { tvEpisodeGoogleSearchUrl } from "./tvEpisodeTypes";
 
 interface TvEpisodePanelProps {
   tmdbTvSeriesId: number;

@@ -1,15 +1,19 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+
 import RegisterUser from "./RegisterUser";
 
 // screen.logTestingPlaygroundURL();
 describe("RegisterUser", () => {
   describe("When using good registration info", () => {
-    it("Should register user successfully", () => {
+    it("Should register user successfully", async () => {
       render(
-        <MemoryRouter>
-          <RegisterUser />
+        <MemoryRouter initialEntries={["/register"]}>
+          <Routes>
+            <Route path="/register" element={<RegisterUser />} />
+            <Route path="/login" element={<p>Next page</p>} />
+          </Routes>
         </MemoryRouter>,
       ); // MemoryRouter required to use navigate()
       const email = screen.getByLabelText("Email");
@@ -18,6 +22,9 @@ describe("RegisterUser", () => {
       fireEvent.change(password, { target: { value: "Pass123!@#" } });
       const registerButton = screen.getByRole("button", { name: "Register" });
       fireEvent.click(registerButton);
+
+      // Success sends the user on to /login
+      expect(await screen.findByText("Next page")).toBeInTheDocument();
     });
   });
   describe("When using a bad email for registration", () => {

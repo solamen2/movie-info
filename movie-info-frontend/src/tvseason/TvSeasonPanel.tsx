@@ -1,14 +1,16 @@
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+
 import { imdbTitleUrl } from "../movie/movieTypes";
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
-import HorizontalList from "../shared/HorizontalList";
 import ExternalLinkRow from "../shared/ExternalLinkRow";
+import HorizontalList from "../shared/HorizontalList";
 import PlotSection from "../shared/PlotSection";
-import WatchProviderSection from "../shared/WatchProviderSection";
 import { useCardSelection } from "../shared/useCardSelection";
 import { useDetailData } from "../shared/useDetailData";
+import WatchProviderSection from "../shared/WatchProviderSection";
 import NetworkCard from "../tvseries/NetworkCard";
+import { usePageTitle } from "../utilities/pageTitle";
 import {
   displayDate,
   displayText,
@@ -16,10 +18,10 @@ import {
   getTmdbImageUrl,
   withQueryParams,
 } from "../utilities/utilities";
-import EpisodeCard from "./EpisodeCard";
+
 import "../shared/shared.css";
 import "./tvseason.css";
-import { usePageTitle } from "../utilities/pageTitle";
+import EpisodeCard from "./EpisodeCard";
 
 interface TvSeasonPanelProps {
   tmdbTvSeriesId: number;

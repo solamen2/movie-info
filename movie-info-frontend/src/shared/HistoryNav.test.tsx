@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, test } from "vitest";
+
 import HistoryNav from "./HistoryNav";
 
 function CurrentPath() {

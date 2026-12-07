@@ -1,5 +1,6 @@
 import AspectRatioText from "../shared/AspectRatioText";
 import { useDetailData } from "../shared/useDetailData";
+
 import "../shared/shared.css";
 import { usePageTitle } from "../utilities/pageTitle";
 

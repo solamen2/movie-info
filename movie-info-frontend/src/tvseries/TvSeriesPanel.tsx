@@ -1,4 +1,5 @@
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+
 import { imdbTitleUrl } from "../movie/movieTypes";
 import AspectRatios from "../shared/AspectRatios";
 import {
@@ -7,17 +8,18 @@ import {
 } from "../shared/aspectRatioUtils";
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
-import HorizontalList from "../shared/HorizontalList";
 import ExternalLinkRow from "../shared/ExternalLinkRow";
+import HorizontalList from "../shared/HorizontalList";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
 import { knownForActorsFact, peopleFact } from "../shared/linkFacts";
 import PlotSection from "../shared/PlotSection";
 import { separatedValues } from "../shared/separatedValues";
 import TitleStatus from "../shared/TitleStatus";
-import WatchProviderSection from "../shared/WatchProviderSection";
 import { useCardSelection } from "../shared/useCardSelection";
 import { useDetailData } from "../shared/useDetailData";
 import { usePanelCards } from "../shared/usePanelCards";
+import WatchProviderSection from "../shared/WatchProviderSection";
+import { usePageTitle } from "../utilities/pageTitle";
 import {
   detailIdQuery,
   displayDate,
@@ -32,10 +34,10 @@ import SeasonCard from "./SeasonCard";
 import TvSeriesCastCollapsible, {
   TV_SERIES_CAST_CARD_TYPE,
 } from "./TvSeriesCastCollapsible";
-import { sortSeasons } from "./tvSeriesTypes";
+
 import "../shared/shared.css";
 import "./tvseries.css";
-import { usePageTitle } from "../utilities/pageTitle";
+import { sortSeasons } from "./tvSeriesTypes";
 
 // TMDB lists every distinct episode runtime a series has had
 function displayEpisodeRunTimes(minutes: number[]): string {
@@ -122,6 +124,7 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
     [
       aspectRatiosLabel(tvSeries.aspectRatios),
       <AspectRatios
+        key="aspect-ratios"
         aspectRatios={tvSeries.aspectRatios}
         searchUrl={aspectRatioGoogleSearchUrl(tvSeries.name, "TV series")}
       />,

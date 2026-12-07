@@ -1,5 +1,5 @@
-import CreditCard from "./CreditCard";
 import { type PanelCardProps } from "../shared/usePanelCards";
+import CreditCard from "./CreditCard";
 import { type PersonTvSeriesCrew } from "./personTypes";
 
 interface TvSeriesCrewCardProps extends PanelCardProps {

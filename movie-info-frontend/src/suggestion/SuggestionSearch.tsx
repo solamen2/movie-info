@@ -7,8 +7,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import SuggestionSearchCard, { type Suggestion } from "./SuggestionSearchCard";
+
 import { type ReplaceMode, useCardSelection } from "../shared/useCardSelection";
+import { MediaTypes, SEARCH_AUTO_SUBMIT_MS } from "../utilities/constants";
+import { APP_TITLE, usePageTitle } from "../utilities/pageTitle";
 import {
   describeFailedLoad,
   detailPath,
@@ -17,8 +19,7 @@ import {
   selectedCardPath,
   type PanelKind,
 } from "../utilities/utilities";
-import { MediaTypes, SEARCH_AUTO_SUBMIT_MS } from "../utilities/constants";
-import { APP_TITLE, usePageTitle } from "../utilities/pageTitle";
+import SuggestionSearchCard, { type Suggestion } from "./SuggestionSearchCard";
 
 function panelKindOf(item: Suggestion): PanelKind | null {
   return getPanelKind(item.searchType, item.mediaType?.value ?? null);

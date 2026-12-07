@@ -1,6 +1,8 @@
-import { expect, type Locator, type Page } from "@playwright/test";
-import { test } from "./e2ebase.ts";
 import process from "node:process";
+
+import { expect, type Locator, type Page } from "@playwright/test";
+
+import { test } from "./e2ebase.ts";
 
 test.beforeEach(async ({ page }) => {
   console.log("Logging in...");

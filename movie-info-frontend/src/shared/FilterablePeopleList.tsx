@@ -1,7 +1,9 @@
 import { type ReactNode, useState } from "react";
+
 import { fuzzyMatches } from "./fuzzyMatch";
 import HorizontalList from "./HorizontalList";
 import { type PanelCardProps, type PanelCards } from "./usePanelCards";
+
 import "./shared.css";
 
 interface FilterablePerson {

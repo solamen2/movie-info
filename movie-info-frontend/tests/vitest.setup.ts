@@ -1,7 +1,8 @@
 import { beforeAll, afterEach, afterAll } from "vitest";
-import { server } from "./mocks/node.ts";
-import { clearDetailDataCache } from "../src/shared/useDetailData.ts";
+
 import { clearInflationDataCache } from "../src/movie/useInflationData.ts";
+import { clearDetailDataCache } from "../src/shared/useDetailData.ts";
+import { server } from "./mocks/node.ts";
 import "@testing-library/jest-dom/vitest";
 
 beforeAll(() => {

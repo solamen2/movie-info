@@ -1,7 +1,8 @@
 import { type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { type PanelCards } from "./usePanelCards";
+
 import { detailPath, type PanelKind } from "../utilities/utilities";
+import { type PanelCards } from "./usePanelCards";
 
 interface CardLinkProps {
   // The panel's cards, the card's section, and the panel and item the card

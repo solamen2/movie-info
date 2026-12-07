@@ -1,5 +1,6 @@
-import { type WatchProvider } from "./sharedTypes";
 import { getTmdbImageUrl } from "../utilities/utilities";
+import { type WatchProvider } from "./sharedTypes";
+
 import "./shared.css";
 
 interface WatchProviderCardProps {

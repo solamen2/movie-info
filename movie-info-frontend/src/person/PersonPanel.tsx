@@ -1,14 +1,16 @@
 import { useState } from "react";
-import type { TmdbGender } from "../shared/sharedTypes";
+
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
-import HorizontalList from "../shared/HorizontalList";
 import ExternalLinkRow from "../shared/ExternalLinkRow";
+import HorizontalList from "../shared/HorizontalList";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
 import { knownForCreditFact } from "../shared/linkFacts";
 import OptionToggle from "../shared/OptionToggle";
+import type { TmdbGender } from "../shared/sharedTypes";
 import { useDetailData } from "../shared/useDetailData";
 import { type PanelCardProps, usePanelCards } from "../shared/usePanelCards";
+import { usePageTitle } from "../utilities/pageTitle";
 import {
   detailIdQuery,
   displayAge,
@@ -16,12 +18,6 @@ import {
   displayText,
   getAge,
 } from "../utilities/utilities";
-import MovieCastCard from "./MovieCastCard";
-import MovieCrewCard from "./MovieCrewCard";
-import PersonOscars from "./PersonOscars";
-import ProfileImagesList from "./ProfileImagesList";
-import TvSeriesCastCard from "./TvSeriesCastCard";
-import TvSeriesCrewCard from "./TvSeriesCrewCard";
 import {
   crewFilterLabel,
   matchesCrewFilter,
@@ -29,10 +25,16 @@ import {
   NO_CREW_FILTER,
   TV_SERIES_CREW_FILTERS,
 } from "./crewFilters";
+import MovieCastCard from "./MovieCastCard";
+import MovieCrewCard from "./MovieCrewCard";
+import PersonOscars from "./PersonOscars";
 import { imdbNameUrl, sortByDateDescending } from "./personTypes";
+import ProfileImagesList from "./ProfileImagesList";
+import TvSeriesCastCard from "./TvSeriesCastCard";
+
 import "../shared/shared.css";
 import "./person.css";
-import { usePageTitle } from "../utilities/pageTitle";
+import TvSeriesCrewCard from "./TvSeriesCrewCard";
 
 const GENDER_LABELS: Record<TmdbGender, string> = {
   NotSetNotSpecified: "Not specified",

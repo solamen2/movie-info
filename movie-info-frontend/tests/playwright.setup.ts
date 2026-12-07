@@ -1,6 +1,7 @@
+import { defineNetworkFixture, type NetworkFixture } from "@msw/playwright";
 import { test as testBase } from "@playwright/test";
 import { type AnyHandler } from "msw";
-import { defineNetworkFixture, type NetworkFixture } from "@msw/playwright";
+
 import { handlers } from "./mocks/handlers.ts";
 
 interface Fixtures {

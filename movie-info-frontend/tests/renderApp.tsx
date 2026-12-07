@@ -1,6 +1,7 @@
 import { act, render, waitFor } from "@testing-library/react";
-import { expect } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { expect } from "vitest";
+
 import AppRoutes from "../src/AppRoutes";
 
 export type AppRouter = ReturnType<typeof createMemoryRouter>;

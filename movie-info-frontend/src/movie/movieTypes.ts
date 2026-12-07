@@ -1,10 +1,10 @@
+import type { OscarAward } from "../oscars/oscarTypes";
 import type {
   AspectRatio,
   TmdbGender,
   WatchProvider,
 } from "../shared/sharedTypes";
 import type { SuggestionImage } from "../suggestion/SuggestionSearchCard";
-import type { OscarAward } from "../oscars/oscarTypes";
 
 // Mirrors MovieInfoBackend's MovieViewModel (and child view models) as
 // serialized by System.Text.Json: camelCase properties, enums as strings.
