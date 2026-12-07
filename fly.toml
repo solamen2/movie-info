@@ -21,6 +21,15 @@ primary_region = 'sjc'
   min_machines_running = 0
   processes = ['app']
 
+  # Without a check, the proxy sends requests to a machine as soon as it boots, several seconds before the app
+  # is listening. The path is ProgramConstants.HealthCheckRoute in the backend.
+  [[http_service.checks]]
+    method = 'GET'
+    path = '/healthz'
+    grace_period = '10s'
+    interval = '30s'
+    timeout = '5s'
+
 [[vm]]
   memory = '1gb'
   cpu_kind = 'shared'
