@@ -21,7 +21,7 @@ function substringDistance(word: string, text: string): number {
   // Row i holds, per end position in the text, the distance from the first i
   // characters of the word to the nearest substring ending there
   let beforePrevious: number[] = [];
-  let previous = new Array<number>(text.length + 1).fill(0);
+  let previous = Array.from({ length: text.length + 1 }, () => 0);
   for (let i = 1; i <= word.length; i++) {
     const current = [i];
     for (let j = 1; j <= text.length; j++) {

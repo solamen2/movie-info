@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { fuzzyMatches } from "./fuzzyMatch";
 
 describe("fuzzyMatches", () => {

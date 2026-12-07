@@ -1,7 +1,8 @@
+import { getTmdbImageUrl } from "../utilities/utilities";
 import DeferredImage from "./DeferredImage";
 import ExpandableCard from "./ExpandableCard";
 import { type PanelCardProps } from "./usePanelCards";
-import { getTmdbImageUrl } from "../utilities/utilities";
+
 import "./shared.css";
 
 interface PersonCardProps extends PanelCardProps {

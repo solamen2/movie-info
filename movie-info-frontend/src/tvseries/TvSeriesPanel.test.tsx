@@ -6,14 +6,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { type AppRouter, renderApp } from "../../tests/renderApp";
-import { mockClipboard } from "../../tests/mockClipboard";
-import { CARD_FLY_MS } from "../shared/useCardSelection";
-import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
-import { server } from "../../tests/mocks/node.ts";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { mockClipboard } from "../../tests/mockClipboard";
 import tvSeriesDataJson1 from "../../tests/mocks/data/tvSeriesData1.json" with { type: "json" };
+import { server } from "../../tests/mocks/node.ts";
+import { type AppRouter, renderApp } from "../../tests/renderApp";
+import { CARD_FLY_MS } from "../shared/useCardSelection";
 import TvSeriesPanel from "./TvSeriesPanel";
 
 async function searchAndSelectExampleTvSeries() {

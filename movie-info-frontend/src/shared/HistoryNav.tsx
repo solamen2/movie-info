@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+
 import "./history-nav.css";
 
 // The part of the browser's Navigation API used here (not yet in

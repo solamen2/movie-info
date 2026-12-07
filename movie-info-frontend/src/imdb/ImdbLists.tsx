@@ -1,4 +1,5 @@
 import { usePageTitle } from "../utilities/pageTitle";
+
 import "../shared/shared.css";
 
 // IMDB's own pages for its ranked lists (not user-made lists). The top and

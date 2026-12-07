@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+
 import { ExternalLinkRowSeparator } from "./ExternalLinkRow";
 
 // Several values for one fact (e.g. OMDB's and TMDB's runtime), with a

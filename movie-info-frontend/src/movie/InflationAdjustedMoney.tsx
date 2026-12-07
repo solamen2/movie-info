@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import { displayMoney } from "../utilities/utilities";
 import {
   EARLIEST_INFLATION_DATE,
@@ -13,6 +14,7 @@ import {
   toYearMonth,
 } from "./inflationUtils";
 import { useInflationData } from "./useInflationData";
+
 import "./movie.css";
 
 const SEASONAL_ADJUSTMENT_URL =
@@ -62,6 +64,8 @@ function InflationAdjustedMoney({
   const { data: inflation, error } = useInflationData();
   // The month and year picked, null while the release month and year stand
   const [selected, setSelected] = useState<YearMonth | null>(null);
+  // Read once, when the component mounts: reading the clock while rendering would not be pure
+  const [today] = useState(() => new Date());
   // The name, as the start of a control's: "Budget"
   const label = name.charAt(0).toUpperCase() + name.slice(1);
 
@@ -91,7 +95,7 @@ function InflationAdjustedMoney({
   const adjusted = changed
     ? adjustForInflation(inflation, amount, release, target)
     : null;
-  const now = clampYearMonth(toYearMonth(new Date()), earliest, latest);
+  const now = clampYearMonth(toYearMonth(today), earliest, latest);
   const nowAdjusted = adjustForInflation(inflation, amount, release, now);
 
   const years: number[] = [];

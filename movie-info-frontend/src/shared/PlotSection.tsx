@@ -1,7 +1,9 @@
 import { useState } from "react";
+
+import { displayText } from "../utilities/utilities";
 import Collapsible from "./Collapsible";
 import OptionToggle from "./OptionToggle";
-import { displayText } from "../utilities/utilities";
+
 import "./shared.css";
 
 export interface PlotSource {

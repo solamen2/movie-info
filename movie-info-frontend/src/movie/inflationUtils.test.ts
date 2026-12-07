@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import inflationDataJson1 from "../../tests/mocks/data/inflationData1.json" with { type: "json" };
 import type { BlsTimeSeries, Inflation } from "./inflationTypes";
 import {

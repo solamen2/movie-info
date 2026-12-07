@@ -1,7 +1,7 @@
-import Collapsible from "../shared/Collapsible";
-import OscarWinsAndNominations from "../oscars/OscarWinsAndNominations";
 import type { OscarAward } from "../oscars/oscarTypes";
 import { oscarCountLabel } from "../oscars/oscarUtils";
+import OscarWinsAndNominations from "../oscars/OscarWinsAndNominations";
+import Collapsible from "../shared/Collapsible";
 
 interface PersonOscarsProps {
   // The person's Academy Award wins and nominations: empty when there are

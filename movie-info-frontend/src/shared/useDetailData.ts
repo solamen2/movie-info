@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
+
 import type { Movie } from "../movie/movieTypes";
+import type { OscarYear } from "../oscars/oscarTypes";
 import type { Person } from "../person/personTypes";
 import type { TvEpisode } from "../tvepisode/tvEpisodeTypes";
 import type { TvSeason } from "../tvseason/tvSeasonTypes";
 import type { TvSeries } from "../tvseries/tvSeriesTypes";
-import type { OscarYear } from "../oscars/oscarTypes";
-import type { AspectRatio } from "./sharedTypes";
 import { describeFailedLoad } from "../utilities/utilities";
+import type { AspectRatio } from "./sharedTypes";
 
 // The kinds of detail a panel can load, by the name used for them in messages
 // (e.g. "Loading TV season failed…"). The name picks the response's type.

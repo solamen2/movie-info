@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import OptionToggle from "./OptionToggle";
+
 import {
   applyTheme,
   getStoredTheme,
@@ -8,6 +8,7 @@ import {
   THEMES,
   type Theme,
 } from "../utilities/theme";
+import OptionToggle from "./OptionToggle";
 
 const THEME_LABELS: Record<Theme, string> = {
   auto: "Auto",

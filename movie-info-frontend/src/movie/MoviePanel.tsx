@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+
 import AspectRatios from "../shared/AspectRatios";
 import {
   aspectRatioGoogleSearchUrl,
@@ -12,9 +13,10 @@ import ImdbLinkRow from "../shared/ImdbLinkRow";
 import { knownForActorsFact, peopleFact } from "../shared/linkFacts";
 import PlotSection from "../shared/PlotSection";
 import TitleStatus from "../shared/TitleStatus";
-import WatchProviderSection from "../shared/WatchProviderSection";
 import { useDetailData } from "../shared/useDetailData";
 import { usePanelCards } from "../shared/usePanelCards";
+import WatchProviderSection from "../shared/WatchProviderSection";
+import { usePageTitle } from "../utilities/pageTitle";
 import {
   detailIdQuery,
   displayDate,
@@ -27,10 +29,10 @@ import CastCard from "./CastCard";
 import InflationAdjustedMoney from "./InflationAdjustedMoney";
 import { parseYearMonth } from "./inflationUtils";
 import MovieOscars from "./MovieOscars";
-import RtCriticsConsensus from "./RtCriticsConsensus";
 import { imdbTitleUrl } from "./movieTypes";
+
 import "../shared/shared.css";
-import { usePageTitle } from "../utilities/pageTitle";
+import RtCriticsConsensus from "./RtCriticsConsensus";
 
 interface MoviePanelProps {
   // The movie's IMDB or TMDB id (see isTmdbId)
@@ -101,6 +103,7 @@ function MoviePanel({ itemId }: MoviePanelProps) {
     [
       aspectRatiosLabel(movie.aspectRatios),
       <AspectRatios
+        key="aspect-ratios"
         aspectRatios={movie.aspectRatios}
         searchUrl={aspectRatioGoogleSearchUrl(
           movie.title,

@@ -1,13 +1,14 @@
 import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import DetailLink from "./DetailLink";
-import { type DetailFact } from "./DetailFacts";
-import { type PanelCards } from "./usePanelCards";
+
 import {
   displayText,
   type PanelKind,
   searchPath,
 } from "../utilities/utilities";
+import { type DetailFact } from "./DetailFacts";
+import DetailLink from "./DetailLink";
+import { type PanelCards } from "./usePanelCards";
 
 interface Person {
   tmdbId: number;
@@ -38,7 +39,11 @@ export function peopleFact(role: string, people: Person[]): DetailFact {
     unique.length > 1 ? `${role}s` : role,
     commaSeparated(
       unique.map((person) => (
-        <DetailLink panelKind="person" tmdbId={person.tmdbId}>
+        <DetailLink
+          key={person.tmdbId}
+          panelKind="person"
+          tmdbId={person.tmdbId}
+        >
           {person.name}
         </DetailLink>
       )),
@@ -69,6 +74,7 @@ export function knownForActorsFact(
           if (person) {
             return (
               <DetailLink
+                key={name}
                 panelKind="person"
                 tmdbId={person.tmdbId}
                 card={{ cards, cardType }}
@@ -78,7 +84,11 @@ export function knownForActorsFact(
             );
           }
         }
-        return <Link to={searchPath(name)}>{name}</Link>;
+        return (
+          <Link key={name} to={searchPath(name)}>
+            {name}
+          </Link>
+        );
       }),
     ),
   ];

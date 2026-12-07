@@ -1,6 +1,8 @@
 import { useState } from "react";
+
 import Collapsible from "../shared/Collapsible";
 import { useDetailData } from "../shared/useDetailData";
+import { usePageTitle } from "../utilities/pageTitle";
 import OscarAwardLine, { CategoryAsterisk } from "./OscarAwardLine";
 import type {
   OscarAward,
@@ -9,7 +11,7 @@ import type {
   OscarYear,
 } from "./oscarTypes";
 import { ordinal, oscarYearElementId } from "./oscarUtils";
-import { usePageTitle } from "../utilities/pageTitle";
+
 import "./oscars.css";
 
 function AwardList({

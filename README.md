@@ -222,7 +222,7 @@ The app was checked for accessibility (using AI) with [axe-core](https://github.
 
 ### Linting / Formatting
 
-Linting is performed by [ESLint](https://eslint.org/) using "strictTypeChecked" and "stylisticTypeChecked", and also [Prettier](https://prettier.io/).
+Linting is performed by [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) and also has type-aware rules, and formatting is performed by [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html). The project used to use Prettier and ESLint, but switching these dependencies saved about five seconds on every lint / format run currently.
 
 ## Architecture: Environments
 

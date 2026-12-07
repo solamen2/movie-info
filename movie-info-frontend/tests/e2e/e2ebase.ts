@@ -8,7 +8,7 @@ const ancestorEngine = () => ({
   },
   queryAll(root: Element, selector: string) {
     const closest = root.closest(selector);
-    return closest ? new Array(closest) : [];
+    return closest ? [closest] : [];
   },
 });
 
