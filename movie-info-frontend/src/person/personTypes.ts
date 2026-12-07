@@ -4,43 +4,32 @@ import type { SuggestionImage } from "../suggestion/SuggestionSearchCard";
 
 // Mirrors MovieInfoBackend's PersonViewModel (and child view models) as
 // serialized by System.Text.Json: camelCase properties, enums as strings.
-// TMDB returns null for many of the image paths and dates even where the
-// backend declares them non-nullable, so they are nullable here.
-// TODO: Fix the backend's non-nullable dates / image paths
 
 export interface PersonMovieCast {
   id: string;
-  stillPath: string | null;
   tmdbId: number;
   title: string;
   originalTitle: string;
-  popularity: number;
   posterPath: string | null;
   releaseDate: string | null;
-  isVideo: boolean;
   character: string;
 }
 
 export interface PersonMovieCrew {
   id: string;
-  stillPath: string | null;
   tmdbId: number;
   title: string;
   originalTitle: string;
-  popularity: number;
   posterPath: string | null;
   releaseDate: string | null;
-  isVideo: boolean;
   department: string;
   job: string;
 }
 
 export interface PersonTvSeriesCast {
   id: string;
-  backdropPath: string | null;
   tmdbId: number;
   originalName: string;
-  popularity: number;
   posterPath: string | null;
   firstAirDate: string | null;
   name: string;
@@ -51,15 +40,13 @@ export interface PersonTvSeriesCast {
 
 export interface PersonTvSeriesCrew {
   id: string;
-  backdropPath: string | null;
   tmdbId: number;
   originalName: string;
-  popularity: number;
   posterPath: string | null;
   firstAirDate: string | null;
   name: string;
   department: string;
-  episodeCount: number;
+  episodeCount: number | null;
   firstCreditAirDate: string | null;
   job: string;
 }
@@ -72,7 +59,6 @@ export interface PersonProfileImage {
 }
 
 export interface Person {
-  id: string;
   image: SuggestionImage | null;
   imdbId: string;
   name: string;
@@ -89,10 +75,8 @@ export interface Person {
   // Empty when the person has none; null only when the Oscars data could not
   // be loaded
   oscars: OscarAward[] | null;
-  tmdbId: number;
-  knownForDepartment: string;
+  knownForDepartment: string | null;
   placeOfBirth: string | null;
-  profilePath: string | null;
   movieCastCredits: PersonMovieCast[];
   movieCrewCredits: PersonMovieCrew[];
   tvSeriesCastCredits: PersonTvSeriesCast[];

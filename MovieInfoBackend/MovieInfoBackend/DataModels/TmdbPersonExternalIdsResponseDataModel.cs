@@ -7,11 +7,11 @@ public record TmdbPersonExternalIdsResponseDataModel
     [JsonPropertyName("id")]
     public required int TmdbId { get; init; }
     [JsonPropertyName("freebase_mid")]
-    public required string FreebaseMid { get; init; }
+    public required string? FreebaseMid { get; init; }
     [JsonPropertyName("freebase_id")]
-    public required string FreebaseId { get; init; }
+    public required string? FreebaseId { get; init; }
     [JsonPropertyName("imdb_id")]
-    public required string ImdbId { get; init; }
+    public required string? ImdbId { get; init; }
     [JsonPropertyName("tvrage_id")]
     public int? TvRageId { get; init; }
     [JsonPropertyName("wikidata_id")]

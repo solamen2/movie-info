@@ -114,29 +114,15 @@ describe("TvSeriesPanel", () => {
       const text = panel.textContent;
 
       for (const hidden of [
-        "7c3e9a1b-5d2f-4e8a-b6c1-0d9f8e7a6b5c",
         "tt10000002",
         "Imdb Id",
-        "First Year",
-        "2001Years",
-        "Awards",
-        "Won 2 Example Emmys",
-        "Backdrop",
-        "/exampleBackdrop.jpg",
         "Tmdb Id",
         "90002",
-        "44 min",
-        "true",
-        "false",
         "Sci-Fi,",
         "Genres (",
         "IMDb Rank",
         "IMDb Rating",
         "IMDb Votes",
-        "Production Companies",
-        "Example Productions",
-        "Producers",
-        "Example Producer",
       ]) {
         expect(text).not.toContain(hidden);
       }
@@ -567,7 +553,6 @@ describe("TvSeriesPanel", () => {
             nextAirDate: "2030-01-02",
             omdbAverageEpisodeRuntimeNumber: 0,
             tmdbEpisodeRunTimes: [],
-            isInProduction: true,
             knownForActors: null,
             omdbGenres: "N/A",
             tmdbGenres: "",

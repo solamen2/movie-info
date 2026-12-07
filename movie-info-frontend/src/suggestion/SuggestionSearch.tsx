@@ -34,7 +34,6 @@ function placeholderSuggestion(
   panelKind: PanelKind,
 ): Suggestion {
   return {
-    id: itemId,
     image: null,
     itemID: itemId,
     name: "",

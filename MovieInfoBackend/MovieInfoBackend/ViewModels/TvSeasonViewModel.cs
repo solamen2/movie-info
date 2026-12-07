@@ -10,15 +10,14 @@ public record TvSeasonViewModel
                              TmdbWatchProvidersResponseDataModel tmdbWatchProvidersDataModel,
                              Guid? testGuid = null)
     {
-        this.ID = testGuid ?? Guid.NewGuid();
-        this.FirstAirDateString = tmdbTvSeasonDataModel.AirDate;
-        if (String.IsNullOrWhiteSpace(FirstAirDateString) || this.FirstAirDateString == "N/A")
+        string? firstAirDateString = tmdbTvSeasonDataModel.AirDate;
+        if (String.IsNullOrWhiteSpace(firstAirDateString) || firstAirDateString == "N/A")
         {
             this.FirstAirDate = null;
         }
         else
         {
-            this.FirstAirDate = DateOnly.ParseExact(FirstAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            this.FirstAirDate = DateOnly.ParseExact(firstAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
         this.Episodes = tmdbTvSeasonDataModel.Episodes
                             .Select(ttsedm => new TvSeasonEpisodeViewModel(ttsedm, testGuid))
@@ -28,7 +27,6 @@ public record TvSeasonViewModel
                             .Select(tndm => new NetworkViewModel(tndm, testGuid))
                             .ToList();
         this.TmdbOverview = tmdbTvSeasonDataModel.Overview;
-        this.TmdbId = tmdbTvSeasonDataModel.Id2;
         this.PosterPath = tmdbTvSeasonDataModel.PosterPath;
         this.SeasonNumber = tmdbTvSeasonDataModel.SeasonNumber;
         TmdbWatchProviderCountryDataModel? tmdbWatchProviderCountryDataModel = tmdbWatchProvidersDataModel?.Results?.US;
@@ -65,15 +63,12 @@ public record TvSeasonViewModel
         this.NumberOfEpisodes = this.Episodes.Count;
     }
 
-    public Guid ID { get; }
-    public string? FirstAirDateString { get; }
     public DateOnly? FirstAirDate { get; }
     public List<TvSeasonEpisodeViewModel> Episodes { get; }
     public string Name { get; }
     public List<NetworkViewModel> Networks { get; }
     public string TmdbOverview { get; }
-    public int TmdbId { get; }
-    public string PosterPath { get; }
+    public string? PosterPath { get; }
     public int SeasonNumber { get; }
     public List<WatchProviderViewModel> WatchProvidersBuy { get; }
     public List<WatchProviderViewModel> WatchProvidersFlatrate { get; }
@@ -82,6 +77,6 @@ public record TvSeasonViewModel
 
     public override string ToString()
     {
-        return $"ID: {ID}\nFirstAirDateString: {FirstAirDateString}\nFirstAirDate: {FirstAirDate:MM/dd/yyy}\nEpisodes:\n*****\n{string.Join("\n\n", Episodes)}\n*****\nName: {Name}\nNetworks:\n*****\n{string.Join("\n\n", Networks)}\n*****\nTmdbOverview: {TmdbOverview}\nTmdbId: {TmdbId}\nPosterPath: {PosterPath}\nSeasonNumber: {SeasonNumber}\nWatchProvidersBuy:\n*****\n{string.Join("\n\n", WatchProvidersBuy)}\n*****\nWatchProvidersFlatrate:\n*****\n{string.Join("\n\n", WatchProvidersFlatrate)}\n*****\nWatchProvidersRent:\n*****\n{string.Join("\n\n", WatchProvidersRent)}\n*****\nNumberOfEpisodes: {NumberOfEpisodes}";
+        return $"FirstAirDate: {FirstAirDate:MM/dd/yyy}\nEpisodes:\n*****\n{string.Join("\n\n", Episodes)}\n*****\nName: {Name}\nNetworks:\n*****\n{string.Join("\n\n", Networks)}\n*****\nTmdbOverview: {TmdbOverview}\nPosterPath: {PosterPath}\nSeasonNumber: {SeasonNumber}\nWatchProvidersBuy:\n*****\n{string.Join("\n\n", WatchProvidersBuy)}\n*****\nWatchProvidersFlatrate:\n*****\n{string.Join("\n\n", WatchProvidersFlatrate)}\n*****\nWatchProvidersRent:\n*****\n{string.Join("\n\n", WatchProvidersRent)}\n*****\nNumberOfEpisodes: {NumberOfEpisodes}";
     }
 }

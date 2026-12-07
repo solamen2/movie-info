@@ -98,20 +98,12 @@ describe("MoviePanel", () => {
       const text = panel.textContent;
 
       for (const hidden of [
-        "90001",
-        "12345678",
         "Year",
         "Genres (",
         "Sci-Fi",
         "IMDb Rank",
         "IMDb Rating",
         "IMDb Votes",
-        "Awards",
-        "Won 2 Example Awards",
-        "Box Office",
-        "$12,345,678",
-        "Production Companies",
-        "Example Studios",
       ]) {
         expect(text).not.toContain(hidden);
       }
@@ -204,7 +196,8 @@ describe("MoviePanel", () => {
             ],
             writers: [
               writer,
-              { ...writer, job: "Story" },
+              // Credited twice (e.g. for both the story and the screenplay)
+              { ...writer },
               { ...writer, tmdbId: 40, name: "Second Writer" },
             ],
           }),

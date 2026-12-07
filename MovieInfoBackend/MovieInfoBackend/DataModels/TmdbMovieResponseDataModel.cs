@@ -7,7 +7,7 @@ public record TmdbMovieResponseDataModel
     [JsonPropertyName("adult")]
     public required bool Adult { get; init; }
     [JsonPropertyName("backdrop_path")]
-    public required string BackdropPath { get; init; }
+    public required string? BackdropPath { get; init; }
     [JsonPropertyName("belongs_to_collection")]
     public TmdbMovieBelongsToCollectionDataModel? BelongsToCollection { get; init; }
     [JsonPropertyName("budget")]
@@ -19,7 +19,7 @@ public record TmdbMovieResponseDataModel
     [JsonPropertyName("id")]
     public required int TmdbId { get; init; }
     [JsonPropertyName("imdb_id")]
-    public required string ImdbId { get; init; }
+    public required string? ImdbId { get; init; }
     [JsonPropertyName("origin_country")]
     public required string[] OriginCountry { get; init; }
     [JsonPropertyName("original_language")]
@@ -31,9 +31,9 @@ public record TmdbMovieResponseDataModel
     [JsonPropertyName("popularity")]
     public required double Popularity { get; init; }
     [JsonPropertyName("poster_path")]
-    public required string PosterPath { get; init; }
+    public required string? PosterPath { get; init; }
     [JsonPropertyName("production_companies")]
-    public TmdbProductionCompanyDataModel[]? ProductionCompanies { get; init; }
+    public required TmdbProductionCompanyDataModel[] ProductionCompanies { get; init; }
     [JsonPropertyName("production_countries")]
     public required TmdbProductionCountryDataModel[] ProductionCountries { get; init; }
     [JsonPropertyName("release_date")]
