@@ -32,6 +32,12 @@ test.afterEach(async ({ page }) => {
 
 const useMockHttpCalls = process.env.VITE_USE_MOCK_HTTP_CALLS === "true";
 
+// How long to wait for a detail panel to appear. A panel is only shown once
+// the backend has answered, and with real data the backend waits on several
+// outside APIs: the slowest, Wikidata, is given 8 seconds before the backend
+// gives up on it, which is longer than Playwright's default 5 second wait.
+const DETAIL_LOAD = { timeout: 20_000 };
+
 // The name of a "Link" that opens in a new tab: browsers that can give the
 // link's arrow a text alternative (see index.css) add it to the name.
 const EXTERNAL_LINK_NAME = /^Link\s*(\(opens in new tab\))?$/;
@@ -262,7 +268,7 @@ test("Basic happy path: search, check results are valid, select a movie search c
   await expect(page).toHaveURL(detailUrl);
 
   const moviePanel = page.getByTestId("movie-panel");
-  await expect(moviePanel).toBeVisible();
+  await expect(moviePanel).toBeVisible(DETAIL_LOAD);
   const selectedCard = page.locator(
     '[data-testid="search-card"].selected.expanded',
   );
@@ -486,7 +492,7 @@ test("Person happy path: search, check results are valid, select a person search
   await expect(resultsWithSelection).toHaveCount(1);
 
   const personPanel = page.getByTestId("person-panel");
-  await expect(personPanel).toBeVisible();
+  await expect(personPanel).toBeVisible(DETAIL_LOAD);
   const selectedCard = page.locator(
     '[data-testid="search-card"].selected.expanded',
   );
@@ -694,7 +700,7 @@ test("TV series happy path: search, check results are valid, select a TV series 
   await expect(resultsWithSelection).toHaveCount(1);
 
   const tvSeriesPanel = page.getByTestId("tv-series-panel");
-  await expect(tvSeriesPanel).toBeVisible();
+  await expect(tvSeriesPanel).toBeVisible(DETAIL_LOAD);
   const selectedCard = page.locator(
     '[data-testid="search-card"].selected.expanded',
   );
@@ -919,7 +925,7 @@ async function openSeason(page: Page) {
     .locator('ancestor=[data-testid="search-card"]');
   await tvSeriesCard.click();
   const tvSeriesPanel = page.getByTestId("tv-series-panel");
-  await expect(tvSeriesPanel).toBeVisible();
+  await expect(tvSeriesPanel).toBeVisible(DETAIL_LOAD);
 
   await tvSeriesPanel
     .locator(".detail-sections > details")
@@ -939,7 +945,7 @@ async function openSeason(page: Page) {
   );
   await expect(page).toHaveURL(seasonUrl);
   const tvSeasonPanel = page.getByTestId("tv-season-panel");
-  await expect(tvSeasonPanel).toBeVisible();
+  await expect(tvSeasonPanel).toBeVisible(DETAIL_LOAD);
   await expect(seasonCard).toHaveClass(/selected/);
   await expect(seasonCard).toHaveClass(/expanded/);
 
@@ -1119,7 +1125,7 @@ test("TV episode happy path: open a TV season, expand an episode card, check the
   );
   await expect(page).toHaveURL(episodeUrl);
   const tvEpisodePanel = page.getByTestId("tv-episode-panel");
-  await expect(tvEpisodePanel).toBeVisible();
+  await expect(tvEpisodePanel).toBeVisible(DETAIL_LOAD);
   await expect(episodeCard).toHaveClass(/selected/);
   await expect(episodeCard).toHaveClass(/expanded/);
   await expect(
@@ -1188,8 +1194,8 @@ test("TV episode happy path: open a TV season, expand an episode card, check the
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByTestId("tv-season-panel")).toBeVisible();
-  await expect(page.getByTestId("tv-series-panel")).toBeVisible();
+  await expect(page.getByTestId("tv-season-panel")).toBeVisible(DETAIL_LOAD);
+  await expect(page.getByTestId("tv-series-panel")).toBeVisible(DETAIL_LOAD);
 
   console.log("Checking the panels shown from a URL are not highlighted...");
   const expandedCards = page.locator(".expandable-card.expanded");
@@ -1265,7 +1271,7 @@ test("Panel to panel: open a movie, open a cast member's person panel from it, o
   await expect(resultsWithSelection).toHaveCount(0);
   await movieCard.click();
   const moviePanel = page.getByTestId("movie-panel");
-  await expect(moviePanel).toBeVisible();
+  await expect(moviePanel).toBeVisible(DETAIL_LOAD);
   const movieUrl = new RegExp(`/movie/${expectedMovie.imdbId}\\?q=[^/&]+$`);
   await expect(page).toHaveURL(movieUrl);
   const expandedCard = page.locator(
@@ -1295,7 +1301,7 @@ test("Panel to panel: open a movie, open a cast member's person panel from it, o
   await expect(page).toHaveURL(personUrl);
   await expect(moviePanel).toBeHidden();
   const personPanel = page.getByTestId("person-panel");
-  await expect(personPanel).toBeVisible();
+  await expect(personPanel).toBeVisible(DETAIL_LOAD);
   await expect(expandedCard).toHaveCount(1);
   await expect(
     personPanel.getByRole("heading", {
@@ -2207,7 +2213,7 @@ test("Oscars By Year interactions: expand and collapse all years, jump to a year
   await movieLinkElement.click();
   await expect(page).toHaveURL(new RegExp(`/movie/${movieLink.imdbId}$`));
   const moviePanel = page.getByTestId("movie-panel");
-  await expect(moviePanel).toBeVisible();
+  await expect(moviePanel).toBeVisible(DETAIL_LOAD);
   await expect(
     moviePanel.getByRole("heading", { name: movieLink.title, exact: true }),
   ).toBeVisible();
@@ -2350,7 +2356,7 @@ test("Keyboard: tab to a result card, open its panel with Enter, and close it wi
   console.log("Opening the panel with Enter...");
   await page.keyboard.press("Enter");
   const moviePanel = page.getByTestId("movie-panel");
-  await expect(moviePanel).toBeVisible();
+  await expect(moviePanel).toBeVisible(DETAIL_LOAD);
   await expect(page).toHaveTitle(`${expectedMovie.title} – Movie Search`);
   const panelCard = page.locator('[data-testid="search-card"].expanded');
   await expect(panelCard).toBeFocused();
