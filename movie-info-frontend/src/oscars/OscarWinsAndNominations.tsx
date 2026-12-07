@@ -1,5 +1,6 @@
 import OscarAwardLine from "./OscarAwardLine";
 import type { OscarAward } from "./oscarTypes";
+
 import "./oscars.css";
 
 interface OscarWinsAndNominationsProps {

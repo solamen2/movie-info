@@ -1,9 +1,10 @@
 import { useState } from "react";
+
 import Collapsible from "./Collapsible";
 import HorizontalList from "./HorizontalList";
 import OptionToggle from "./OptionToggle";
-import WatchProviderCard from "./WatchProviderCard";
 import { type WatchProvider } from "./sharedTypes";
+import WatchProviderCard from "./WatchProviderCard";
 
 interface WatchProviderSectionProps {
   flatrate: WatchProvider[];

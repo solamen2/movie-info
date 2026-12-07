@@ -1,9 +1,11 @@
 import { useId, useState } from "react";
+
 import Collapsible from "../shared/Collapsible";
 import FilterablePeopleList from "../shared/FilterablePeopleList";
 import { type PanelCards } from "../shared/usePanelCards";
 import CastCard from "./CastCard";
 import { type TvSeriesCast } from "./tvSeriesTypes";
+
 import "./tvseries.css";
 
 // The section's card type in the URL (see usePanelCards)

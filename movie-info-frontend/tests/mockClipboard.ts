@@ -13,18 +13,20 @@ export function mockClipboard({ reject = false } = {}) {
     }
   }
 
-  const write = vi.fn((items: FakeClipboardItem[]) => {
-    if (reject) return Promise.reject(new Error("denied"));
-    written.push(...items.map((item) => item.items));
-    return Promise.resolve();
-  });
+  const write = vi.fn<(items: FakeClipboardItem[]) => Promise<void>>(
+    (items) => {
+      if (reject) return Promise.reject(new Error("denied"));
+      written.push(...items.map((item) => item.items));
+      return Promise.resolve();
+    },
+  );
 
   Object.defineProperty(globalThis, "ClipboardItem", {
     value: FakeClipboardItem,
     configurable: true,
   });
   Object.defineProperty(navigator, "clipboard", {
-    value: { write, writeText: vi.fn() },
+    value: { write, writeText: vi.fn<Clipboard["writeText"]>() },
     configurable: true,
   });
 

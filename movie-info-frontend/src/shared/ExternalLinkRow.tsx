@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+
 import "./shared.css";
 
 const COPY_FEEDBACK_MS = 1500;
@@ -26,6 +27,9 @@ async function copyLink(url: string): Promise<void> {
 
 export function ExternalLinkRowSeparator() {
   return (
+    // A separator that can't take the focus is a divider, not a control, so
+    // it has no label
+    // oxlint-disable-next-line jsx-a11y/control-has-associated-label
     <span
       className="external-link-row-separator"
       role="separator"

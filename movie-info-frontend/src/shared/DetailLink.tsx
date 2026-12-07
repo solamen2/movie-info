@@ -1,7 +1,8 @@
 import { type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { type PanelCards } from "./usePanelCards";
+
 import { detailPath, type PanelKind } from "../utilities/utilities";
+import { type PanelCards } from "./usePanelCards";
 
 interface DetailLinkProps {
   // The panel and item the link opens

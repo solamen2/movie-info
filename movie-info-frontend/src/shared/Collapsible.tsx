@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+
 import "./shared.css";
 
 interface CollapsibleProps {

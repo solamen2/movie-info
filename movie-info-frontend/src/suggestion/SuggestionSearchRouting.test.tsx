@@ -6,6 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
 import { findResultCards, renderApp } from "../../tests/renderApp";
 
 function search(text: string) {

@@ -6,14 +6,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
-import { type AppRouter, renderApp } from "../../tests/renderApp";
-import { mockClipboard } from "../../tests/mockClipboard";
-import { CARD_FLY_MS } from "../shared/useCardSelection";
 import { http, HttpResponse } from "msw";
-import { server } from "../../tests/mocks/node.ts";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { mockClipboard } from "../../tests/mockClipboard";
 import personDataJson1 from "../../tests/mocks/data/personData1.json" with { type: "json" };
+import { server } from "../../tests/mocks/node.ts";
+import { type AppRouter, renderApp } from "../../tests/renderApp";
+import { CARD_FLY_MS } from "../shared/useCardSelection";
 import PersonPanel from "./PersonPanel";
 
 async function searchAndSelectExamplePerson() {
@@ -839,8 +840,8 @@ describe("PersonPanel", () => {
     function cardTitles(testId: string) {
       return screen
         .queryAllByTestId(testId)
-        .map((c) => c.querySelector(".credit-card-name")?.textContent)
-        .sort();
+        .map((c) => c.querySelector(".credit-card-name")?.textContent ?? "")
+        .sort((a, b) => a.localeCompare(b));
     }
 
     function filterGroup(sectionTitle: string) {

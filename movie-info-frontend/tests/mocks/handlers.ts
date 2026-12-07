@@ -1,14 +1,15 @@
 import { http, HttpResponse } from "msw";
-import searchDataJson1 from "./data/searchData1.json" with { type: "json" };
-import searchDataJson2 from "./data/searchData2.json" with { type: "json" };
-import movieDataJson1 from "./data/movieData1.json" with { type: "json" };
-import personDataJson1 from "./data/personData1.json" with { type: "json" };
-import tvSeriesDataJson1 from "./data/tvSeriesData1.json" with { type: "json" };
-import tvSeasonDataJson1 from "./data/tvSeasonData1.json" with { type: "json" };
-import tvEpisodeDataJson1 from "./data/tvEpisodeData1.json" with { type: "json" };
-import oscarsDataJson1 from "./data/oscarsData1.json" with { type: "json" };
+
 import aspectRatiosDataJson1 from "./data/aspectRatiosData1.json" with { type: "json" };
 import inflationDataJson1 from "./data/inflationData1.json" with { type: "json" };
+import movieDataJson1 from "./data/movieData1.json" with { type: "json" };
+import oscarsDataJson1 from "./data/oscarsData1.json" with { type: "json" };
+import personDataJson1 from "./data/personData1.json" with { type: "json" };
+import searchDataJson1 from "./data/searchData1.json" with { type: "json" };
+import searchDataJson2 from "./data/searchData2.json" with { type: "json" };
+import tvEpisodeDataJson1 from "./data/tvEpisodeData1.json" with { type: "json" };
+import tvSeasonDataJson1 from "./data/tvSeasonData1.json" with { type: "json" };
+import tvSeriesDataJson1 from "./data/tvSeriesData1.json" with { type: "json" };
 
 type LoginPathParams = object;
 

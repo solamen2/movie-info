@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+
 import "./shared.css";
 
 // A label and its value. A value of "—" (what displayText and its relatives

@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import DeferredImage from "./DeferredImage";
 
 describe("DeferredImage", () => {
@@ -22,7 +23,7 @@ describe("DeferredImage", () => {
 
   it("holds the image's place until it comes near the screen", () => {
     let notify: IntersectionObserverCallback = () => undefined;
-    const unobserve = vi.fn();
+    const unobserve = vi.fn<IntersectionObserver["unobserve"]>();
     vi.stubGlobal(
       "IntersectionObserver",
       class {
