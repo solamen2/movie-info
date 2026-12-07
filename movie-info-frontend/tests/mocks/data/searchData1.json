@@ -1,6 +1,5 @@
 [
   {
-    "id": "1756076b-4873-44a9-81aa-7ac6acca11e6",
     "image": {
       "height": 2048,
       "imageURL": "https://example.com/example1.jpg",
@@ -16,7 +15,6 @@
     "years": null
   },
   {
-    "id": "e168101d-5964-4ffc-804c-8f16544c1a93",
     "image": {
       "height": 3000,
       "imageURL": "https://example.com/example2.jpg",
@@ -34,7 +32,6 @@
     "years": null
   },
   {
-    "id": "ad25e79d-e8fe-46cf-9bbd-f5b47f57d153",
     "image": {
       "height": 400,
       "imageURL": "https://example.com/example3.jpg",
@@ -52,7 +49,6 @@
     "years": "2001-2003"
   },
   {
-    "id": "2dfba46b-4c4d-48e9-b3fd-d7f0fd5f9177",
     "image": {
       "height": 300,
       "imageURL": "https://example.com/example4.jpg",
@@ -70,7 +66,6 @@
     "years": "1982-1982"
   },
   {
-    "id": "cfb5cc17-45b7-4c36-b292-fd24c6696b90",
     "image": null,
     "itemID": "tt0012345",
     "name": "Example TV Movie",
@@ -84,7 +79,6 @@
     "years": null
   },
   {
-    "id": "44ff6bbe-95bf-4f3c-a438-de12405ca785",
     "image": {
       "height": 1200,
       "imageURL": "https://example.com/example6.jpg",
@@ -102,7 +96,6 @@
     "years": null
   },
   {
-    "id": "13884a0c-5bf2-4ffb-b3d0-7e2e07e275da",
     "image": {
       "height": 1203,
       "imageURL": "https://example.com/example7.v1.jpg",
@@ -120,7 +113,6 @@
     "years": null
   },
   {
-    "id": "23a8ab08-f9d9-48b9-a943-d3d7ef282f39",
     "image": {
       "height": 2945,
       "imageURL": "https://example.com/example8.jpg",

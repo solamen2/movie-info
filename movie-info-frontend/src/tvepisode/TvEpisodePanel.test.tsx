@@ -164,21 +164,12 @@ describe("TvEpisodePanel", () => {
       const text = panel.textContent;
 
       for (const hidden of [
-        "b2c3d4e5-0000-4000-8000-000000000002",
-        "Awards",
-        "Won 1 Example Award",
-        "Year",
         "Imdb Id",
         "tt20000001",
-        "Tmdb",
-        "7001",
-        "44 min",
         "Sci-Fi",
         "Still",
         "/exampleStill1.jpg",
         "2001-03-10",
-        "Producer",
-        "Example Producer",
         "standard",
       ]) {
         expect(text).not.toContain(hidden);
@@ -413,7 +404,6 @@ describe("TvEpisodePanel", () => {
             imdbRating: "N/A",
             imdbVotes: "N/A",
             airDate: null,
-            year: 0,
             omdbAverageEpisodeRuntimeNumber: 0,
             runtime: 0,
             rated: "N/A",

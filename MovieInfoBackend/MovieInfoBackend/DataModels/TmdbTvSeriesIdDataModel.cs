@@ -7,7 +7,7 @@ public record TmdbTvSeriesIdDataModel
     [JsonPropertyName("adult")]
     public required bool Adult { get; init; }
     [JsonPropertyName("backdrop_path")]
-    public required string BackdropPath { get; init; }
+    public required string? BackdropPath { get; init; }
     [JsonPropertyName("id")]
     public required int TmdbId { get; init; }
     [JsonPropertyName("name")]
@@ -17,7 +17,7 @@ public record TmdbTvSeriesIdDataModel
     [JsonPropertyName("overview")]
     public required string Overview { get; init; }
     [JsonPropertyName("poster_path")]
-    public required string PosterPath { get; init; }
+    public required string? PosterPath { get; init; }
     [JsonPropertyName("media_type")]
     public required string MediaType { get; init; }
     [JsonPropertyName("original_language")]

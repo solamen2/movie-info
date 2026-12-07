@@ -1,6 +1,6 @@
 // The buttons that narrow a person's crew credits down to one role. The
 // roles are picked out the same way the backend does for a title's
-// Directors and Writers (see MovieViewModel and TvSeriesViewModel); a TV
+// Directors and Writers (see MovieViewModel and TvEpisodeViewModel); a TV
 // series' creators come from TMDB's own list there, which the person's
 // credits name with the job "Creator".
 

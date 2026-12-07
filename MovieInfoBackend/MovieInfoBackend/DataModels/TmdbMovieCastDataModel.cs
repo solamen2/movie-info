@@ -21,7 +21,7 @@ public record TmdbMovieCastDataModel  // NOTE: More of a person description than
     [JsonPropertyName("profile_path")]
     public string? ProfilePath { get; init; }
     [JsonPropertyName("cast_id")]
-    public int? CastId { get; init; }
+    public required int CastId { get; init; }
     [JsonPropertyName("character")]
     public required string Character { get; init; }
     [JsonPropertyName("credit_id")]

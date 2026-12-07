@@ -9,9 +9,9 @@ public record TmdbMovieBelongsToCollectionDataModel
     [JsonPropertyName("name")]
     public required string Name { get; init; }
     [JsonPropertyName("poster_path")]
-    public required string PosterPath { get; init; }
+    public required string? PosterPath { get; init; }
     [JsonPropertyName("backdrop_path")]
-    public required string BackdropPath { get; init; }
+    public required string? BackdropPath { get; init; }
 
     public override string ToString()
     {

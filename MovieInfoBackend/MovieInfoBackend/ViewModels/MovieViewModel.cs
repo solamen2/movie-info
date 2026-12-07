@@ -1,5 +1,4 @@
 using System.Collections.Frozen;
-using System.Globalization;
 using MovieInfoBackend.DataModels;
 using static MovieInfoBackend.DataModels.TmdbConfigurationCountriesResponseDataModel;
 using static MovieInfoBackend.DataModels.TmdbConfigurationLanguagesResponseDataModel;
@@ -22,7 +21,6 @@ public record MovieViewModel
                           List<AspectRatioViewModel>? aspectRatios,
                           Guid? testGuid = null)
     {
-        this.ID = testGuid ?? Guid.NewGuid();
         this.Image = suggestionViewModel.Image;
         this.ImdbId = suggestionViewModel.ItemID;
         this.Title = suggestionViewModel.Name;
@@ -32,18 +30,8 @@ public record MovieViewModel
         this.Rated = omdbDataModel.Rated;
         this.OmdbGenres = omdbDataModel.Genre;
         this.OmdbPlot = omdbDataModel.Plot;
-        this.Awards = omdbDataModel.Awards;
         this.ImdbRating = omdbDataModel.ImdbRating;
         this.ImdbVotes = omdbDataModel.ImdbVotes;
-        this.BoxOfficeString = omdbDataModel.BoxOffice;
-        if (String.IsNullOrWhiteSpace(omdbDataModel.BoxOffice) || omdbDataModel.BoxOffice == "N/A")
-        {
-            this.BoxOfficeNumber = 0;
-        }
-        else
-        {
-            this.BoxOfficeNumber = long.Parse(omdbDataModel.BoxOffice.TrimStart("$"), NumberStyles.AllowThousands);
-        }
         this.Budget = tmdbMovieDataModel.Budget;
         this.TmdbGenres = String.Join(", ", tmdbMovieDataModel.Genres.Select(tgdm => tgdm.Name));
         
@@ -53,7 +41,6 @@ public record MovieViewModel
         this.RtCriticsConsensus = rtCriticsConsensus;
         this.Oscars = oscars;
         this.AspectRatios = aspectRatios;
-        this.TmdbId = tmdbMovieDataModel.TmdbId;
         this.OriginCountries = "";
         FrozenDictionary<string, string>? iso31661ToEnglishCountryNameDictionary = tmdbConfigurationCountriesDictionary.iso31661ToEnglishCountryNameDictionary;
         if (iso31661ToEnglishCountryNameDictionary != null)
@@ -69,10 +56,6 @@ public record MovieViewModel
         }
         this.OriginalTitle = tmdbMovieDataModel.OriginalTitle;
         this.TmdbPlot = tmdbMovieDataModel.Overview;
-        if (tmdbMovieDataModel.ProductionCompanies != null)
-        {
-            this.ProductionCompanies = String.Join("; ", tmdbMovieDataModel.ProductionCompanies.Select(tpcdm => tpcdm.Name));
-        }
         this.ProductionCountries = String.Join(", ", tmdbMovieDataModel.ProductionCountries.Select(tpcdm => tpcdm.Name));
         this.ReleaseDate = tmdbMovieDataModel.ReleaseDate;
         this.Revenue = tmdbMovieDataModel.Revenue;
@@ -85,15 +68,11 @@ public record MovieViewModel
                         .ToList();
         this.Directors = tmdbMovieCreditsDataModel.Crew
                             .Where(tmcdm => tmcdm.Job == "Director")
-                            .Select(tmcdm => new MovieCrewViewModel(tmcdm, testGuid))
+                            .Select(tmcdm => new MovieCrewViewModel(tmcdm))
                             .ToList();
         this.Writers = tmdbMovieCreditsDataModel.Crew
                             .Where(tmcdm => tmcdm.Department == "Writing")
-                            .Select(tmcdm => new MovieCrewViewModel(tmcdm, testGuid))
-                            .ToList();
-        this.Producers = tmdbMovieCreditsDataModel.Crew
-                            .Where(tmcdm => tmcdm.Job.EndsWith("Producer"))
-                            .Select(tmcdm => new MovieCrewViewModel(tmcdm, testGuid))
+                            .Select(tmcdm => new MovieCrewViewModel(tmcdm))
                             .ToList();
         TmdbWatchProviderCountryDataModel? tmdbWatchProviderCountryDataModel = tmdbWatchProvidersDataModel?.Results?.US;
         if (tmdbWatchProviderCountryDataModel?.Buy != null)
@@ -128,7 +107,6 @@ public record MovieViewModel
         }
     }
 
-    public Guid ID { get; }
     public SuggestionImageViewModel? Image { get; }
     public string ImdbId { get; }
     public string Title { get; }
@@ -138,11 +116,8 @@ public record MovieViewModel
     public string Rated { get; }
     public string OmdbGenres { get; }
     public string OmdbPlot { get; }
-    public string Awards { get; }
     public string ImdbRating { get; }
     public string ImdbVotes { get; }
-    public string? BoxOfficeString { get; }
-    public long BoxOfficeNumber { get; }
     public long Budget { get; }
     public string TmdbGenres { get; }
     public string? Homepage { get; }
@@ -151,12 +126,10 @@ public record MovieViewModel
     public string? RtCriticsConsensus { get; }  // Rotten Tomatoes' critics consensus as quoted on the movie's English Wikipedia page: "" when there is no page or it quotes none, null when the lookup failed
     public List<OscarAwardViewModel>? Oscars { get; }  // The movie's Academy Award wins and nominations: empty when it has none, null only when the Oscars data could not be loaded
     public List<AspectRatioViewModel>? AspectRatios { get; }  // From Wikidata: empty when it lists none for the movie, null when the lookup failed
-    public int TmdbId { get; }
     public string OriginCountries { get; }
     public string OriginLanguage { get; }
     public string OriginalTitle { get; }
     public string TmdbPlot { get; }
-    public string? ProductionCompanies { get; }
     public string ProductionCountries { get; }
     public string ReleaseDate { get; }  // NOTE: Actually a date, of course
     public long Revenue { get; }
@@ -167,13 +140,12 @@ public record MovieViewModel
     public List<MovieCastViewModel> Cast { get; }
     public List<MovieCrewViewModel> Directors { get; }
     public List<MovieCrewViewModel> Writers { get; }
-    public List<MovieCrewViewModel> Producers { get; }
     public List<WatchProviderViewModel> WatchProvidersBuy { get; }
     public List<WatchProviderViewModel> WatchProvidersFlatrate { get; }
     public List<WatchProviderViewModel> WatchProvidersRent { get; }
 
     public override string ToString()
     {
-        return $"ID: {ID}\nImage:\n*****\n{Image}\n*****\nImdbId: {ImdbId}\nTitle: {Title}\nImdbRank: {ImdbRank}\nKnownForActors: {KnownForActors}\nYear: {Year}\nRated: {Rated}\nOmdbGenres: {OmdbGenres}\nOmdbPlot: {OmdbPlot}\nAwards: {Awards}\nImdbRating: {ImdbRating}\nImdbVotes: {ImdbVotes}\nBoxOfficeString: {BoxOfficeString}\nBoxOfficeNumber: {BoxOfficeNumber}\nBudget: {Budget}\nTmdbGenres: {TmdbGenres}\nHomepage: {Homepage}\nWikipediaLink: {WikipediaLink}\nWikipediaPlot: {WikipediaPlot}\nRtCriticsConsensus: {RtCriticsConsensus}\nOscars:\n*****\n{(Oscars == null ? "" : string.Join("\n\n", Oscars))}\n*****\nAspectRatios:\n*****\n{(AspectRatios == null ? "" : string.Join("\n\n", AspectRatios))}\n*****\nTmdbId: {TmdbId}\nOriginCountries: {OriginCountries}\nOriginLanguage: {OriginLanguage}\nOriginalTitle: {OriginalTitle}\nTmdbPlot: {TmdbPlot}\nProductionCompanies: {ProductionCompanies}\nProductionCountries: {ProductionCountries}\nReleaseDate: {ReleaseDate}\nRevenue: {Revenue}\nRuntime: {Runtime}\nSpokenLanguages: {SpokenLanguages}\nStatus: {Status}\nTagline: {Tagline}\nCast:\n*****\n{string.Join("\n\n", Cast)}\n*****\nDirectors:\n*****\n{string.Join("\n\n", Directors)}\n*****\nWriters:\n*****\n{string.Join("\n\n", Writers)}\n*****\nProducers:\n*****\n{string.Join("\n\n", Producers)}\n*****\nWatchProvidersBuy:\n*****\n{string.Join("\n\n", WatchProvidersBuy)}\n*****\nWatchProvidersFlatrate:\n*****\n{string.Join("\n\n", WatchProvidersFlatrate)}\n*****\nWatchProvidersRent:\n*****\n{string.Join("\n\n", WatchProvidersRent)}";
+        return $"Image:\n*****\n{Image}\n*****\nImdbId: {ImdbId}\nTitle: {Title}\nImdbRank: {ImdbRank}\nKnownForActors: {KnownForActors}\nYear: {Year}\nRated: {Rated}\nOmdbGenres: {OmdbGenres}\nOmdbPlot: {OmdbPlot}\nImdbRating: {ImdbRating}\nImdbVotes: {ImdbVotes}\nBudget: {Budget}\nTmdbGenres: {TmdbGenres}\nHomepage: {Homepage}\nWikipediaLink: {WikipediaLink}\nWikipediaPlot: {WikipediaPlot}\nRtCriticsConsensus: {RtCriticsConsensus}\nOscars:\n*****\n{(Oscars == null ? "" : string.Join("\n\n", Oscars))}\n*****\nAspectRatios:\n*****\n{(AspectRatios == null ? "" : string.Join("\n\n", AspectRatios))}\n*****\nOriginCountries: {OriginCountries}\nOriginLanguage: {OriginLanguage}\nOriginalTitle: {OriginalTitle}\nTmdbPlot: {TmdbPlot}\nProductionCountries: {ProductionCountries}\nReleaseDate: {ReleaseDate}\nRevenue: {Revenue}\nRuntime: {Runtime}\nSpokenLanguages: {SpokenLanguages}\nStatus: {Status}\nTagline: {Tagline}\nCast:\n*****\n{string.Join("\n\n", Cast)}\n*****\nDirectors:\n*****\n{string.Join("\n\n", Directors)}\n*****\nWriters:\n*****\n{string.Join("\n\n", Writers)}\n*****\n*****\nWatchProvidersBuy:\n*****\n{string.Join("\n\n", WatchProvidersBuy)}\n*****\nWatchProvidersFlatrate:\n*****\n{string.Join("\n\n", WatchProvidersFlatrate)}\n*****\nWatchProvidersRent:\n*****\n{string.Join("\n\n", WatchProvidersRent)}";
     }
 }

@@ -7,7 +7,7 @@ public record TmdbPersonTvSeriesCastDataModel  // NOTE: More of a TV series desc
     [JsonPropertyName("adult")]
     public required bool Adult { get; init; }
     [JsonPropertyName("backdrop_path")]
-    public required string BackdropPath { get; init; }
+    public required string? BackdropPath { get; init; }
     [JsonPropertyName("genre_ids")]
     public required int[] GenreIds { get; init; }
     [JsonPropertyName("id")]
@@ -23,7 +23,7 @@ public record TmdbPersonTvSeriesCastDataModel  // NOTE: More of a TV series desc
     [JsonPropertyName("popularity")]
     public required double Popularity { get; init; }
     [JsonPropertyName("poster_path")]
-    public required string PosterPath { get; init; }
+    public required string? PosterPath { get; init; }
     [JsonPropertyName("first_air_date")]
     public string? FirstAirDate { get; init; }
     [JsonPropertyName("softcore")]
@@ -41,7 +41,7 @@ public record TmdbPersonTvSeriesCastDataModel  // NOTE: More of a TV series desc
     [JsonPropertyName("episode_count")]
     public required int EpisodeCount { get; init; }
     [JsonPropertyName("first_credit_air_date")]
-    public required string FirstCreditAirDate { get; init; }
+    public required string? FirstCreditAirDate { get; init; }
 
 
     public override string ToString()

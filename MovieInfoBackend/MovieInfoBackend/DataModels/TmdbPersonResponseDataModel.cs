@@ -11,7 +11,7 @@ public record TmdbPersonResponseDataModel
     [JsonPropertyName("biography")]
     public string? Biography { get; init; }
     [JsonPropertyName("birthday")]
-    public required string Birthday { get; init; }
+    public required string? Birthday { get; init; }
     [JsonPropertyName("deathday")]
     public string? Deathday { get; init; }
     [JsonPropertyName("gender")]
@@ -21,13 +21,13 @@ public record TmdbPersonResponseDataModel
     [JsonPropertyName("id")]
     public required int TmdbId { get; init; }
     [JsonPropertyName("imdb_id")]
-    public required string ImdbId { get; init; }
+    public required string? ImdbId { get; init; }
     [JsonPropertyName("known_for_department")]
-    public required string KnownForDepartment { get; init; }
+    public required string? KnownForDepartment { get; init; }
     [JsonPropertyName("name")]
     public required string Name { get; init; }
     [JsonPropertyName("place_of_birth")]
-    public required string PlaceOfBirth { get; init; }
+    public required string? PlaceOfBirth { get; init; }
     [JsonPropertyName("popularity")]
     public required double Popularity { get; init; }
     [JsonPropertyName("profile_path")]

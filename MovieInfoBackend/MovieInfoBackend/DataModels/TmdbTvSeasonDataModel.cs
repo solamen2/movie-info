@@ -15,7 +15,7 @@ public record TmdbTvSeasonDataModel
     [JsonPropertyName("overview")]
     public required string Overview { get; init; }
     [JsonPropertyName("poster_path")]
-    public required string PosterPath { get; init; }
+    public required string? PosterPath { get; init; }
     [JsonPropertyName("season_number")]
     public required int SeasonNumber { get; init; }
     [JsonPropertyName("vote_average")]

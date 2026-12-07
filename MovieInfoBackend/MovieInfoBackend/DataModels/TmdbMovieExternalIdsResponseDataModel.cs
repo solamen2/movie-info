@@ -7,7 +7,7 @@ public record TmdbMovieExternalIdsResponseDataModel
     [JsonPropertyName("id")]
     public required int TmdbId { get; init; }
     [JsonPropertyName("imdb_id")]
-    public required string ImdbId { get; init; }
+    public required string? ImdbId { get; init; }
     [JsonPropertyName("wikidata_id")]
     public string? WikidataId { get; init; }
     [JsonPropertyName("facebook_id")]
