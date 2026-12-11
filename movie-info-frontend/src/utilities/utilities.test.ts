@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   describeFailedLoad,
+  describeFailedRequest,
   describeFailedResponse,
   detailIdQuery,
   detailPath,
@@ -33,6 +34,11 @@ describe("getErrorResponseMessage", () => {
     ],
     ['{"title":"Not Found","status":404}', "Not Found"],
     ['{"detail":"Missing id"}', "Missing id"],
+    // Problem details: the title only names the status
+    [
+      '{"title":"Bad Gateway","status":502,"detail":"The movie was found, but some of its details could not be loaded from IMDB or the TMDB."}',
+      "The movie was found, but some of its details could not be loaded from IMDB or the TMDB.",
+    ],
   ])(
     "Should pick the message out of the JSON object %s",
     async (body, expected) => {
@@ -51,8 +57,21 @@ describe("getErrorResponseMessage", () => {
     ["whitespace", "   "],
     ["JSON without a message", '{"status":404}'],
     ["an empty JSON string", '""'],
+    ["a web page", "<!doctype html><html><body>Bad Gateway</body></html>"],
+    ["plain text too long to be a message", "at lambda_method67 ".repeat(20)],
   ])("Should return null for %s", async (_, body) => {
     expect(await getErrorResponseMessage(response(body))).toBeNull();
+  });
+
+  it("Should return null for a body sent as a web page", async () => {
+    expect(
+      await getErrorResponseMessage(
+        new Response("Bad Gateway", {
+          status: 502,
+          headers: { "Content-Type": "text/html" },
+        }),
+      ),
+    ).toBeNull();
   });
 });
 
@@ -76,6 +95,49 @@ describe("describeFailedResponse", () => {
     expect(
       await describeFailedResponse("Loading movie", response(null, 500)),
     ).toBe("Loading movie failed with status 500.");
+  });
+
+  it.each([
+    [
+      401,
+      "Search failed because you are not logged in, or your login has expired. Please log in again.",
+    ],
+    [
+      403,
+      "Search failed because your account has not been enabled for this. If it has been enabled since you logged in, please log out and log in again.",
+    ],
+    [
+      429,
+      "Search failed because of too many requests in a short time. Please wait a moment and try again.",
+    ],
+  ])(
+    "Should say what a %i means and what to do about it, for a failed response and a failed load alike",
+    async (status, expected) => {
+      expect(
+        await describeFailedResponse("Search", response(null, status)),
+      ).toBe(expected);
+      expect(await describeFailedLoad("Search", response(null, status))).toBe(
+        expected,
+      );
+    },
+  );
+});
+
+describe("describeFailedRequest", () => {
+  it("Should say the server could not be reached when fetch itself failed", () => {
+    expect(
+      describeFailedRequest("Loading movie", new TypeError("Failed to fetch")),
+    ).toBe(
+      "Loading movie failed because the server could not be reached. Please check your connection and try again.",
+    );
+  });
+
+  it("Should say the answer could not be read for any other error", () => {
+    expect(
+      describeFailedRequest("Loading movie", new SyntaxError("Unexpected <")),
+    ).toBe(
+      "Loading movie failed because the server's answer could not be read. Please try again.",
+    );
   });
 });
 

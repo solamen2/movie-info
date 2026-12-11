@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { describeFailedResponse } from "../utilities/utilities";
+import {
+  describeFailedRequest,
+  describeFailedResponse,
+} from "../utilities/utilities";
 import type { Inflation } from "./inflationTypes";
 
 export const INFLATION_URL = "/api/inflation";
@@ -19,13 +22,21 @@ export function clearInflationDataCache() {
 }
 
 async function fetchInflation(): Promise<Inflation> {
-  const response = await fetch(INFLATION_URL);
+  let response: Response;
+  let data: Inflation | null = null;
+  try {
+    response = await fetch(INFLATION_URL);
+    if (response.ok) data = (await response.json()) as Inflation | null;
+  } catch (error) {
+    throw new Error(describeFailedRequest("Loading inflation data", error), {
+      cause: error,
+    });
+  }
   if (!response.ok) {
     throw new Error(
       await describeFailedResponse("Loading inflation data", response),
     );
   }
-  const data = (await response.json()) as Inflation | null;
   if (data == null) {
     throw new Error("No inflation data was found.");
   }

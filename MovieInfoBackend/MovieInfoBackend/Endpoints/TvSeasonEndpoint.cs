@@ -67,7 +67,7 @@ public class TvSeasonEndpoint
                         }
                         else
                         {
-                            return null;  // TODO: return proper HTML error codes
+                            return EndpointResultsHelper.SourceDataUnavailable("TV season", "the TMDB", $"{tmdbTvSeriesId}-{seasonNumber}");
                         }
 
                         tvSeasonViewModelJson = Results.Json(tvSeasonViewModel);
@@ -93,8 +93,8 @@ public class TvSeasonEndpoint
         )
         .WithSummary("TV Season")
         .WithDescription("Searches TMDB for detailed information on TV seasons.")
-        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
-        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
+        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
+        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 

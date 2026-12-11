@@ -1,11 +1,15 @@
 using System.Text.Json;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
+using Serilog;
 
 public class OmdbHttpClient
 {
     private readonly HttpClient _httpClient;
     private readonly string _apiKey;
+
+    // What the OMDB answers for an ID it has nothing for
+    private static readonly HashSet<string> RoutineErrors = ["Incorrect IMDb ID.", "Error getting data."];
 
     public OmdbHttpClient(HttpClient httpClient)
     {
@@ -41,9 +45,16 @@ public class OmdbHttpClient
         if (errorResponseDataModel.Response == "False")
         {
             OmdbErrorResponseWithReasonDataModel? errorResponseWithReasonDataModel = JsonSerializer.Deserialize<OmdbErrorResponseWithReasonDataModel>(responseJsonString);
-            if (errorResponseWithReasonDataModel != null)
+            // Callers make do without the OMDB's data. It lacks many titles (TV episodes above all), so those errors are
+            // routine; any other (a used up request limit, a bad API key) is worth a warning.
+            string reason = errorResponseWithReasonDataModel?.Error ?? "<no reason given>";
+            if (RoutineErrors.Contains(reason))
             {
-                // TODO: Log errors here if this happens a lot
+                Log.Debug($"OMDB has no data: {reason}");
+            }
+            else
+            {
+                Log.Warning($"OMDB returned an error: {reason}");
             }
             return null;
         }

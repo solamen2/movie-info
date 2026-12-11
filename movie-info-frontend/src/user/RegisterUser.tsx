@@ -2,6 +2,10 @@ import { type SubmitEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { usePageTitle } from "../utilities/pageTitle";
+import {
+  describeFailedRequest,
+  describeFailedResponse,
+} from "../utilities/utilities";
 
 export interface RegisterResponse {
   type: string;
@@ -33,7 +37,13 @@ function RegisterUser() {
         // TODO: Change this to say success message and add a link to go back to login
         await navigate("/login");
       } else {
-        const data = (await response.json()) as RegisterResponse | null;
+        // The backend lists what is wrong with emails or passwords; any
+        // other failure (e.g. the backend being down) has no such list, and
+        // may not even be JSON.
+        const data = (await response
+          .clone()
+          .json()
+          .catch(() => null)) as RegisterResponse | null;
         if (data?.errors) {
           const messages = Object.values(
             data.errors as Record<string, string[]>,
@@ -42,11 +52,13 @@ function RegisterUser() {
             .join(" ");
           setError(messages);
         } else {
-          setError("Registration failed. Please try again.");
+          setError(
+            `${await describeFailedResponse("Registration", response)} Please try again.`,
+          );
         }
       }
-    } catch {
-      setError("An unexpected error occurred. Please try again.");
+    } catch (error) {
+      setError(describeFailedRequest("Registration", error));
     }
   }
 

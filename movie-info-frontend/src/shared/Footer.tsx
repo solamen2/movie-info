@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { describeFailedRequest } from "../utilities/utilities";
 import ThemeToggle from "./ThemeToggle";
 
 import "./footer.css";
@@ -32,8 +33,8 @@ function Footer() {
         await new Promise((f) => setTimeout(f, 5000));
       }
       await navigate("/login");
-    } catch {
-      setError("An unexpected logout error occurred. Please try again.");
+    } catch (error) {
+      setError(describeFailedRequest("Logout", error));
     }
   }
 
