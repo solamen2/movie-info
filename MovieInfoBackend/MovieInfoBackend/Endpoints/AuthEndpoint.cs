@@ -1,9 +1,9 @@
+using MovieInfoBackend.Helpers;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MovieInfoBackend.Auth;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
 
 namespace MovieInfoBackend.Endpoints;
@@ -29,7 +29,7 @@ public class AuthEndpoint
                 {
                     string username = user.Identity?.Name ?? "<no username found>";
 
-                    Log.ForContext("Username", username)
+                    AppLog.Here().ForContext("Username", username)
                         .Error(e, $"An error occurred while logging out the user.");
 
                     throw;

@@ -1,6 +1,9 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import searchDataJson1 from "../../tests/mocks/data/searchData1.json" with { type: "json" };
+import { server } from "../../tests/mocks/node";
 import { findResultCards, renderApp } from "../../tests/renderApp";
 import { SEARCH_AUTO_SUBMIT_MS } from "../utilities/constants";
 
@@ -72,6 +75,8 @@ describe("SuggestionSearch", () => {
         "No results. Please try another search.",
       );
       expect(noSearchResults).toBeInTheDocument();
+      // Nothing is on its way any more
+      expect(noSearchResults.querySelector(".spinner")).toBeNull();
     });
   });
   describe("When using a bad search term", () => {
@@ -87,6 +92,41 @@ describe("SuggestionSearch", () => {
         "Search failed with status 404: Not a valid search query for mock. Please try another search.",
       );
       expect(errorSearchResults).toBeInTheDocument();
+    });
+  });
+  describe("When a search is still running", () => {
+    it("Should say so until the results arrive", async () => {
+      server.use(
+        http.get("/api/search", async () => {
+          await delay(100);
+          return HttpResponse.json(searchDataJson1);
+        }),
+      );
+      renderApp("/search?q=1");
+
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent("Searching…");
+      // The spinner is decoration beside that text, hidden from screen readers
+      expect(status.querySelector(".spinner")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      await findResultCards(8);
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+  });
+  describe("When the search is answered with something other than search results", () => {
+    it.each([
+      ["an item instead of a list", { itemID: "tt1" }],
+      ["a list of items without ids", [{ name: "Alien" }]],
+    ])("Should show an error for %s", async (_, answer) => {
+      server.use(http.get("/api/search", () => HttpResponse.json(answer)));
+      renderApp("/search?q=1");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Search failed because the server's answer could not be read. Please try again.",
+      );
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
   });
   describe("When a search query is typed without being submitted", () => {

@@ -8,7 +8,7 @@ namespace MovieInfoBackend.ViewModels;
 
 public record TvSeriesViewModel
 {
-    // TODO: Don't forget to only download all episodes when searching for an episode title in a TV show
+    // NOTE: If searching for an episode title in a TV show gets implemented later as a feature, don't forget to download all episodes in that case only
     public TvSeriesViewModel(SuggestionViewModel suggestionViewModel, 
                              OmdbResponseDataModel omdbDataModel,
                              TmdbTvSeriesResponseDataModel tmdbTvSeriesDataModel, 

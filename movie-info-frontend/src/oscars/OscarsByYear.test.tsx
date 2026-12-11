@@ -381,4 +381,13 @@ describe("OscarsByYear", () => {
     );
     expect(screen.queryByTestId("oscar-year")).toBeNull();
   });
+
+  it("Should show an error when the answer is not a list of years", async () => {
+    server.use(http.get("/api/oscars", () => HttpResponse.json({ years: [] })));
+    renderApp("/oscars");
+
+    expect((await screen.findByText(/Loading Oscars failed/)).textContent).toBe(
+      "Loading Oscars failed because the server's answer could not be read. Please try again.",
+    );
+  });
 });

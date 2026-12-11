@@ -16,9 +16,11 @@ import {
   describeFailedRequest,
   detailPath,
   getPanelKind,
+  isJsonObject,
   searchPath,
   selectedCardPath,
   type PanelKind,
+  UnexpectedAnswerError,
 } from "../utilities/utilities";
 import SuggestionSearchCard, { type Suggestion } from "./SuggestionSearchCard";
 
@@ -130,10 +132,14 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
 
   usePageTitle(query);
 
-  // Only a search that found nothing gets a message; otherwise the results
-  // speak for themselves.
-  const searchMessage =
-    results?.length === 0 ? "No results. Please try another search." : "";
+  // A search that is still running says so, and one that found nothing says
+  // that; otherwise the results speak for themselves.
+  const searching = query !== "" && results === null && error === "";
+  const searchMessage = searching
+    ? "Searching…"
+    : results?.length === 0
+      ? "No results. Please try another search."
+      : "";
   const hasCardForSelected =
     results?.some((r) => r.itemID === selectedId) ?? false;
   const standIn =
@@ -160,8 +166,6 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
 
     async function runSearch() {
       try {
-        // TODO: Add a pending indicator while the search is running
-
         const response = await fetch(
           `/api/search?searchQuery=${encodeURIComponent(query)}`,
           { signal: controller.signal },
@@ -172,8 +176,18 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
           return;
         }
 
-        const data: Suggestion[] = (await response.json()) as Suggestion[]; // TODO: Maybe someday make this validation more robust
-        setResults(data);
+        // Checked as far as the page needs to show the results at all: a list
+        // of items that each have the id their card is keyed and opened by
+        const data: unknown = await response.json();
+        if (
+          !Array.isArray(data) ||
+          !data.every(
+            (item) => isJsonObject(item) && typeof item.itemID === "string",
+          )
+        ) {
+          throw new UnexpectedAnswerError("a list of search results");
+        }
+        setResults(data as Suggestion[]);
       } catch (error) {
         if (!controller.signal.aborted) {
           setError(describeFailedRequest("Search", error));
@@ -297,6 +311,8 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
       )}
       {!selectedId && searchMessage && (
         <p className="search-message" role="status">
+          {/* Decoration: the text beside it says the same */}
+          {searching && <span className="spinner" aria-hidden="true" />}
           {searchMessage}
         </p>
       )}

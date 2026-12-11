@@ -1,4 +1,3 @@
-using Serilog;
 
 namespace MovieInfoBackend.Helpers;
 
@@ -9,7 +8,7 @@ public static class EndpointResultsHelper
     // message the frontend shows as it is. `what` names the item ("movie"), `request` identifies it in the log.
     public static IResult SourceDataUnavailable(string what, string sources, string request)
     {
-        Log.Warning($"The /{what.Replace(" ", "").ToLowerInvariant()} request '{request}' failed: {sources} did not return everything needed.");
+        AppLog.Here().Warning($"The /{what.Replace(" ", "").ToLowerInvariant()} request '{request}' failed: {sources} did not return everything needed.");
 
         return Results.Problem(
             detail: $"The {what} was found, but some of its details could not be loaded from {sources}.",
