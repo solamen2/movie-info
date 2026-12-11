@@ -45,8 +45,8 @@ public class SuggestionEndpoint
                         }
 
                         string username = user?.Identity?.Name ?? "<no username found>";
-                        Log.Debug($"Username: {username}");
-                        Log.Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
+                        AppLog.Here().Debug($"Username: {username}");
+                        AppLog.Here().Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
                                                                                    // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
 
                         suggestionViewModelsJson = Results.Json(suggestionViewModels);
@@ -63,7 +63,7 @@ public class SuggestionEndpoint
                 {
                     string username = user.Identity?.Name ?? "<no username found>";
 
-                    Log.ForContext("Username", username)
+                    AppLog.Here().ForContext("Username", username)
                         .Error(e, $"An error occurred while processing the /search request '{searchQuery}'.");
 
                     throw;

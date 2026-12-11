@@ -1,7 +1,7 @@
+using MovieInfoBackend.Helpers;
 using System.Text.Json;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
-using Serilog;
 
 public class OmdbHttpClient
 {
@@ -50,11 +50,11 @@ public class OmdbHttpClient
             string reason = errorResponseWithReasonDataModel?.Error ?? "<no reason given>";
             if (RoutineErrors.Contains(reason))
             {
-                Log.Debug($"OMDB has no data: {reason}");
+                AppLog.Here().Debug($"OMDB has no data: {reason}");
             }
             else
             {
-                Log.Warning($"OMDB returned an error: {reason}");
+                AppLog.Here().Warning($"OMDB returned an error: {reason}");
             }
             return null;
         }

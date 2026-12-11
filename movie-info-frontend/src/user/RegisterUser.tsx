@@ -1,5 +1,5 @@
 import { type SubmitEvent, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { usePageTitle } from "../utilities/pageTitle";
 import {
@@ -18,7 +18,8 @@ function RegisterUser() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+  // The email of the account just registered, once registering has worked
+  const [registeredEmail, setRegisteredEmail] = useState("");
 
   usePageTitle("Register");
 
@@ -34,8 +35,7 @@ function RegisterUser() {
       });
 
       if (response.ok) {
-        // TODO: Change this to say success message and add a link to go back to login
-        await navigate("/login");
+        setRegisteredEmail(email);
       } else {
         // The backend lists what is wrong with emails or passwords; any
         // other failure (e.g. the backend being down) has no such list, and
@@ -72,45 +72,57 @@ function RegisterUser() {
         in the database, it's pointless for anyone but me to make them. It's
         just a convenience page for me, the admin.
       </p>
-      <form onSubmit={handleRegister}>
-        <div className="form-field">
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="text"
-            autoComplete="username"
-            inputMode="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-            }}
-            required
-          />
-        </div>
-        <div className="form-field">
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-            }}
-            required
-          />
-        </div>
-        {error && (
-          <p className="error-message" role="alert">
-            {error}
+      {registeredEmail !== "" ? (
+        <>
+          <p role="status">
+            The account for {registeredEmail} was registered. It can log in now,
+            but can't search until it has been enabled in the database.
           </p>
-        )}
-        <div className="form-actions">
-          <button type="submit">Register</button>
-        </div>
-      </form>
+          <p>
+            <Link to="/login">Back to login</Link>
+          </p>
+        </>
+      ) : (
+        <form onSubmit={handleRegister}>
+          <div className="form-field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="text"
+              autoComplete="username"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+              }}
+              required
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+              }}
+              required
+            />
+          </div>
+          {error && (
+            <p className="error-message" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="form-actions">
+            <button type="submit">Register</button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

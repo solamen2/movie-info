@@ -324,8 +324,25 @@ export async function describeFailedLoad(
 // fetch() throws a TypeError when the server can't be reached at all; anything
 // else here is an answer that couldn't be read (e.g. a web page where JSON
 // was expected).
+// It is also what checking an answer's form throws (see
+// UnexpectedAnswerError).
 export function describeFailedRequest(action: string, error: unknown): string {
   return error instanceof TypeError
     ? `${action} failed because the server could not be reached. Please check your connection and try again.`
     : `${action} failed because the server's answer could not be read. Please try again.`;
+}
+
+// Thrown for an answer that was read, but is not what was asked for (a list
+// where an item was expected, say), so that it is reported like an answer
+// that couldn't be read (see describeFailedRequest) instead of breaking
+// whatever goes on to show it.
+export class UnexpectedAnswerError extends Error {
+  constructor(expected: string) {
+    super(`The server's answer was not ${expected}.`);
+    this.name = "UnexpectedAnswerError";
+  }
+}
+
+export function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }

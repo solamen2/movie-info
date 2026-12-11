@@ -1,6 +1,6 @@
+using MovieInfoBackend.Helpers;
 // NOTE: Yeah, not technically an enum, but I wanted the string mapping to the IMDB API and it's very similar; if the mapped values didn't have spaces, it would work fine as enum
 
-using Serilog;
 
 public class MediaResultType
 {
@@ -58,7 +58,7 @@ public class MediaResultType
                 return PodcastSeries;
             default:
             {
-                Log.Warning("Media result type is invalid: '" + mediaType + "'.");
+                AppLog.Here().Warning("Media result type is invalid: '" + mediaType + "'.");
                 return null;
             }
         }

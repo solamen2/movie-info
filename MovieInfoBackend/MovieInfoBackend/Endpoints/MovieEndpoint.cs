@@ -46,7 +46,7 @@ public class MovieEndpoint
                         imdbId = await GetImdbId(tmdbId.Value, tmdbHttpClient, cache);
                         if (imdbId == null)
                         {
-                            Log.Debug($"Movie IMDB ID for TMDB ID '{tmdbId}' was null!");
+                            AppLog.Here().Debug($"Movie IMDB ID for TMDB ID '{tmdbId}' was null!");
                             return Results.NotFound($"Movie with TMDB ID '{tmdbId}' was not found in the TMDB, or has no IMDB ID.");
                         }
                     }
@@ -56,7 +56,7 @@ public class MovieEndpoint
                     if (!cache.TryGetValue(movieCacheKey, out movieViewModelJson))
                     {
                         string username = user?.Identity?.Name ?? "<no username found>";
-                        Log.Debug($"Username: {username}");
+                        AppLog.Here().Debug($"Username: {username}");
 
                         Task<SuggestionViewModel?> suggestionTask = GetSuggestionViewModel(imdbId, suggestionHttpClient, cache);
                         Task<OmdbResponseDataModel?> omdbMovieTask = GetOmdbResponseDataModel(imdbId, omdbHttpClient);
@@ -69,7 +69,7 @@ public class MovieEndpoint
                         int? tmdbMovieIdNullable = tmdbId ?? await GetTmdbId(imdbId, tmdbHttpClient);
                         if (tmdbMovieIdNullable == null)
                         {
-                            Log.Debug($"Movie TMDB ID for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Movie TMDB ID for search '{imdbId}' was null!");
                             return Results.NotFound($"Movie for search '{imdbId}' was not found in the TMDB.");
                         }
                         int tmdbMovieId = tmdbMovieIdNullable.GetValueOrDefault();
@@ -98,47 +98,47 @@ public class MovieEndpoint
 
                         if (movieSuggestionViewModel == null)
                         {
-                            Log.Debug($"Movie SuggestionViewModel for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Movie SuggestionViewModel for search '{imdbId}' was null!");
                         }
                         if (omdbMovieResponseDataModel == null)
                         {
-                            Log.Debug($"Movie OmdbResponseDataModel for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Movie OmdbResponseDataModel for search '{imdbId}' was null!");
                         }
                         if (tmdbConfigurationCountriesDictionary == null)
                         {
-                            Log.Debug($"Configuration countries dictionary while searching for '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Configuration countries dictionary while searching for '{imdbId}' was null!");
                         }
                         if (tmdbConfigurationLanguagesDictionary == null)
                         {
-                            Log.Debug($"Configuration languages dictionary while searching for '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Configuration languages dictionary while searching for '{imdbId}' was null!");
                         }
                         if (tmdbMovieResponseDataModel == null)
                         {
-                            Log.Debug($"Movie TmdbMovieResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbMovieId}' was null!");
+                            AppLog.Here().Debug($"Movie TmdbMovieResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbMovieId}' was null!");
                         }
                         if (tmdbMovieCreditsResponseDataModel == null)
                         {
-                            Log.Debug($"Movie TmdbMovieCreditsResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbMovieId}' was null!");
+                            AppLog.Here().Debug($"Movie TmdbMovieCreditsResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbMovieId}' was null!");
                         }
                         if (tmdbMovieWatchProvidersResponseDataModel == null)
                         {
-                            Log.Debug($"Movie TmdbWatchProvidersResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbMovieId}' was null!");
+                            AppLog.Here().Debug($"Movie TmdbWatchProvidersResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbMovieId}' was null!");
                         }
                         if (wikipediaLink == null)
                         {
-                            Log.Debug($"Movie Wikipedia link for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Movie Wikipedia link for search '{imdbId}' was null!");
                         }
                         if (wikipediaPageText == null)
                         {
-                            Log.Debug($"Movie Wikipedia page text for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Movie Wikipedia page text for search '{imdbId}' was null!");
                         }
                         if (aspectRatios == null)
                         {
-                            Log.Debug($"Movie aspect ratios for search '{imdbId}' were null!");
+                            AppLog.Here().Debug($"Movie aspect ratios for search '{imdbId}' were null!");
                         }
                         if (oscarsViewModel == null)
                         {
-                            Log.Warning($"Oscars data unavailable for the /movie request '{imdbId}'.");
+                            AppLog.Here().Warning($"Oscars data unavailable for the /movie request '{imdbId}'.");
                         }
 
                         MovieViewModel movieViewModel;
@@ -188,7 +188,7 @@ public class MovieEndpoint
                 {
                     string username = user.Identity?.Name ?? "<no username found>";
 
-                    Log.ForContext("Username", username)
+                    AppLog.Here().ForContext("Username", username)
                         .Error(e, $"An error occurred while processing the /movie request '{imdbId}'.");
 
                     throw;
@@ -215,13 +215,13 @@ public class MovieEndpoint
 
             if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
                 return null;
-            Log.Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
+            AppLog.Here().Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
                                                                        // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
 
             SuggestionDataModel? suggestionDataModel = suggestionsResponse.FindByItemId(imdbId);
             if (suggestionDataModel == null)
             {
-                Log.Warning($"Movie suggestions for '{imdbId}' did not contain that IMDB ID.");
+                AppLog.Here().Warning($"Movie suggestions for '{imdbId}' did not contain that IMDB ID.");
                 return null;
             }
             movieSuggestionViewModel = new SuggestionViewModel(suggestionDataModel);
@@ -240,7 +240,7 @@ public class MovieEndpoint
         if (omdbMovieDataModelResponse == null)
             return null;
         
-        Log.Debug($"OMDB movie data response:\n\n{omdbMovieDataModelResponse}\n\n");
+        AppLog.Here().Debug($"OMDB movie data response:\n\n{omdbMovieDataModelResponse}\n\n");
 
         return omdbMovieDataModelResponse;
     }
@@ -256,17 +256,17 @@ public class MovieEndpoint
         }
         catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException)
         {
-            Log.Warning(e, "Downloading the Academy Awards data failed.");
+            AppLog.Here().Warning(e, "Downloading the Academy Awards data failed.");
             return null;
         }
 
         if (oscarsViewModel == null)
         {
-            Log.Warning("Oscars data unavailable: the Academy Awards dataset could not be downloaded or parsed.");
+            AppLog.Here().Warning("Oscars data unavailable: the Academy Awards dataset could not be downloaded or parsed.");
         }
         else
         {
-            Log.Debug($"Oscars ceremonies: {oscarsViewModel.Years.Count}");
+            AppLog.Here().Debug($"Oscars ceremonies: {oscarsViewModel.Years.Count}");
         }
 
         return oscarsViewModel;
@@ -283,13 +283,13 @@ public class MovieEndpoint
         }
         catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException || e is System.Text.Json.JsonException)
         {
-            Log.Warning(e, $"Looking up the Wikidata aspect ratios for '{imdbId}' failed.");
+            AppLog.Here().Warning(e, $"Looking up the Wikidata aspect ratios for '{imdbId}' failed.");
             return null;
         }
         if (wikidataResponseDataModel == null)
             return null;
 
-        Log.Debug($"Wikidata aspect ratios response:\n\n{wikidataResponseDataModel}\n\n");
+        AppLog.Here().Debug($"Wikidata aspect ratios response:\n\n{wikidataResponseDataModel}\n\n");
 
         return AspectRatiosHelper.FromWikidata(wikidataResponseDataModel);
     }
@@ -298,7 +298,7 @@ public class MovieEndpoint
     {
         ConfigurationCountriesDictionary? tmdbConfigurationCountriesDictionary = await tmdbHttpClient.GetCountries();
         
-        Log.Debug($"TMDB configuration countries dictionary:\n\n{tmdbConfigurationCountriesDictionary}\n\n");
+        AppLog.Here().Debug($"TMDB configuration countries dictionary:\n\n{tmdbConfigurationCountriesDictionary}\n\n");
 
         return tmdbConfigurationCountriesDictionary;
     }
@@ -307,7 +307,7 @@ public class MovieEndpoint
     {
         ConfigurationLanguagesDictionary? tmdbConfigurationLanguagesDictionary = await tmdbHttpClient.GetLanguages();
         
-        Log.Debug($"TMDB configuration languages dictionary:\n\n{tmdbConfigurationLanguagesDictionary}\n\n");
+        AppLog.Here().Debug($"TMDB configuration languages dictionary:\n\n{tmdbConfigurationLanguagesDictionary}\n\n");
 
         return tmdbConfigurationLanguagesDictionary;
     }
@@ -322,7 +322,7 @@ public class MovieEndpoint
             if (externalIdsResponseDataModel == null || string.IsNullOrEmpty(externalIdsResponseDataModel.ImdbId))
                 return null;
 
-            Log.Debug($"TMDB movie external IDs response:\n\n{externalIdsResponseDataModel}\n\n");
+            AppLog.Here().Debug($"TMDB movie external IDs response:\n\n{externalIdsResponseDataModel}\n\n");
 
             imdbId = externalIdsResponseDataModel.ImdbId;
 
@@ -340,7 +340,7 @@ public class MovieEndpoint
         if (tmdbIdResponseDataModel == null || tmdbIdResponseDataModel.MovieResults == null || tmdbIdResponseDataModel.MovieResults.Length <= 0)
             return null;
         
-        Log.Debug($"TMDB movie find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB movie find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
 
         return tmdbIdResponseDataModel.MovieResults[0].TmdbId;
     }
@@ -351,7 +351,7 @@ public class MovieEndpoint
         if (tmdbMovieResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB movie details response:\n\n{tmdbMovieResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB movie details response:\n\n{tmdbMovieResponseDataModel}\n\n");
 
         return tmdbMovieResponseDataModel;
     }
@@ -362,7 +362,7 @@ public class MovieEndpoint
         if (tmdbMovieCreditsResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB movie credits response:\n\n{tmdbMovieCreditsResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB movie credits response:\n\n{tmdbMovieCreditsResponseDataModel}\n\n");
 
         return tmdbMovieCreditsResponseDataModel;
     }
@@ -373,7 +373,7 @@ public class MovieEndpoint
         if (tmdbMovieWatchProvidersResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB movie watch providers response:\n\n{tmdbMovieWatchProvidersResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB movie watch providers response:\n\n{tmdbMovieWatchProvidersResponseDataModel}\n\n");
 
         return tmdbMovieWatchProvidersResponseDataModel;
     }
@@ -389,13 +389,13 @@ public class MovieEndpoint
         }
         catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException || e is System.Text.Json.JsonException)
         {
-            Log.Warning(e, $"Looking up the Wikidata link to the Wikipedia page for '{imdbId}' failed.");
+            AppLog.Here().Warning(e, $"Looking up the Wikidata link to the Wikipedia page for '{imdbId}' failed.");
             return null;
         }
         if (wikipediaLink == null)
             return null;
 
-        Log.Debug($"Wikidata link to the Wikipedia page for '{imdbId}': '{wikipediaLink}'");
+        AppLog.Here().Debug($"Wikidata link to the Wikipedia page for '{imdbId}': '{wikipediaLink}'");
 
         return wikipediaLink;
     }
@@ -441,7 +441,7 @@ public class MovieEndpoint
         if (wikipediaLink == null)
             return null;
         
-        Log.Debug($"Wikipedia movie link response:\n\n{wikipediaLink}\n\n");
+        AppLog.Here().Debug($"Wikipedia movie link response:\n\n{wikipediaLink}\n\n");
 
         return wikipediaLink;
     }
@@ -460,7 +460,7 @@ public class MovieEndpoint
         string? pageTitle = WikipediaMovieHelper.GetPageTitle(wikipediaLink);
         if (pageTitle == null)
         {
-            Log.Warning($"Wikipedia link '{wikipediaLink}' is not an English Wikipedia page link.");
+            AppLog.Here().Warning($"Wikipedia link '{wikipediaLink}' is not an English Wikipedia page link.");
             return null;
         }
 
@@ -471,13 +471,13 @@ public class MovieEndpoint
         }
         catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException || e is System.Text.Json.JsonException)
         {
-            Log.Warning(e, $"Getting the text of the Wikipedia page '{pageTitle}' failed.");
+            AppLog.Here().Warning(e, $"Getting the text of the Wikipedia page '{pageTitle}' failed.");
             return null;
         }
         if (pageText == null)
             return null;
 
-        Log.Debug($"Wikipedia page text for '{pageTitle}': {pageText.Length} characters");
+        AppLog.Here().Debug($"Wikipedia page text for '{pageTitle}': {pageText.Length} characters");
 
         return pageText;
     }

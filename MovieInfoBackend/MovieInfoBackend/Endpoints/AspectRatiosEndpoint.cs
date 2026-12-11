@@ -2,7 +2,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
 
 namespace MovieInfoBackend.Endpoints;
@@ -16,7 +15,7 @@ public class AspectRatiosEndpoint
             (ClaimsPrincipal user) =>
             {
                 string username = user?.Identity?.Name ?? "<no username found>";
-                Log.Debug($"Username: {username}");
+                AppLog.Here().Debug($"Username: {username}");
 
                 return Results.Json(AspectRatiosHelper.All());
             }
