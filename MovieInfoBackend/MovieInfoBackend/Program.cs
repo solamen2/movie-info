@@ -79,6 +79,9 @@ void AddServices()
                     });
             })
             .AddMemoryCache()
+            // Errors without a body of their own (unhandled exceptions, requests the framework rejects) are answered as problem details JSON,
+            // which the frontend can show the message of (see getErrorResponseMessage() there)
+            .AddProblemDetails()
             // The /oscars response is a few megabytes of very repetitive JSON, which compresses about tenfold
             .AddResponseCompression(options =>
             {
@@ -205,6 +208,19 @@ void ConfigAuth()
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.ExpireTimeSpan = ProgramConfig.LoginCookieTimeout;
         options.Cookie.SameSite = SameSiteMode.Strict;
+        // By default a request that isn't logged in, or isn't allowed, is redirected to a login or "access denied" page. This app has no such
+        // pages on the backend, and the frontend calls the API with fetch, which would follow the redirect and get a page instead of the
+        // error. Answer with the status instead, which the frontend has a message for (see describeFailedResponse there).
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
     });
     // Needed to run multiple servers
     builder.Services.AddDataProtection()
@@ -260,7 +276,7 @@ void SetUpApp()
     }
     else
     {
-        app.UseExceptionHandler("/Error");
+        app.UseExceptionHandler();  // answers with problem details (see AddProblemDetails), without the exception's own details
     }
 
     // Map authN routes

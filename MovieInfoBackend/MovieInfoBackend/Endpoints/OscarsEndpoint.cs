@@ -45,8 +45,8 @@ public class OscarsEndpoint
         )
         .WithSummary("Oscars")
         .WithDescription("Lists the Academy Award winners and nominees of every ceremony, by year.")
-        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
-        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
+        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
+        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 

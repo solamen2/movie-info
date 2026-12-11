@@ -69,6 +69,7 @@ public class TvEpisodeEndpoint
                         if (tmdbTvEpisodeResponseDataModel == null)
                         {
                             Log.Debug($"TV episode TmdbTvEpisodeResponseDataModel for search with TMDB TV series ID '{tmdbTvSeriesId}', seasonNumber '{seasonNumber}', and episode number '{episodeNumber}' was null!");
+                            return Results.NotFound($"TV episode for search with TV series ID '{tmdbTvSeriesId}', seasonNumber '{seasonNumber}', and episode number '{episodeNumber}' was not found in the TMDB.");
                         }
                         if (tmdbTvEpisodeCreditsResponseDataModel == null)
                         {
@@ -91,7 +92,7 @@ public class TvEpisodeEndpoint
                         }
                         else
                         {
-                            return null;  // TODO: return proper HTML error codes
+                            return EndpointResultsHelper.SourceDataUnavailable("TV episode", "the TMDB", $"{tmdbTvSeriesId}-{seasonNumber}-{episodeNumber}");
                         }
 
                         tvEpisodeViewModelJson = Results.Json(tvEpisodeViewModel);
@@ -117,8 +118,8 @@ public class TvEpisodeEndpoint
         )
         .WithSummary("TV Episode")
         .WithDescription("Searches TMDB and OMDB for detailed information on TV episodes.")
-        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
-        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
+        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
+        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 

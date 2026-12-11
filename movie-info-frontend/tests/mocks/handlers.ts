@@ -97,13 +97,17 @@ export const handlers = [
       if (useCookies === "true") {
         const { email, password } = await request.clone().json();
         if (email === "error" && password === "error") {
-          return HttpResponse.json({}, { status: 400 });
+          // What the backend answers for a wrong email or password
+          return HttpResponse.json(
+            { title: "Unauthorized", status: 401, detail: "Failed" },
+            { status: 401 },
+          );
         }
 
         return HttpResponse.json({}, { status: 200 });
       }
 
-      return new HttpResponse(null, { status: 404 }); // TODO: Maybe make this more of an error in future if needed
+      return new HttpResponse(null, { status: 404 });
     },
   ),
 

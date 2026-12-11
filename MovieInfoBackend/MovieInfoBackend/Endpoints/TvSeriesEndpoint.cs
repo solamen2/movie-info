@@ -151,7 +151,7 @@ public class TvSeriesEndpoint
                         }
                         else
                         {
-                            return null;  // TODO: return proper HTML error codes
+                            return EndpointResultsHelper.SourceDataUnavailable("TV series", "IMDB or the TMDB", imdbId);
                         }
 
                         tvSeriesViewModelJson = Results.Json(tvSeriesViewModel);
@@ -177,8 +177,8 @@ public class TvSeriesEndpoint
         )
         .WithSummary("TV Series")
         .WithDescription("Searches IMDB, TMDB, OMDB, Wikipedia, and Wikidata for detailed information on TV series, looked up by IMDB ID or by TMDB ID.")
-        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
-        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
+        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
+        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 
