@@ -132,7 +132,7 @@ public class PersonEndpoint
                         }
                         else
                         {
-                            return null;  // TODO: return proper HTML error codes
+                            return EndpointResultsHelper.SourceDataUnavailable("person", "IMDB or the TMDB", imdbId);
                         }
 
                         personViewModelJson = Results.Json(personViewModel);
@@ -158,8 +158,8 @@ public class PersonEndpoint
         )
         .WithSummary("Person")
         .WithDescription("Searches IMDB, TMDB, Wikipedia, and the Academy Awards for detailed information on people, looked up by IMDB ID or by TMDB ID.")
-        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
-        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
+        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
+        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 

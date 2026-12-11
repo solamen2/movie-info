@@ -6,7 +6,10 @@ import type { Person } from "../person/personTypes";
 import type { TvEpisode } from "../tvepisode/tvEpisodeTypes";
 import type { TvSeason } from "../tvseason/tvSeasonTypes";
 import type { TvSeries } from "../tvseries/tvSeriesTypes";
-import { describeFailedLoad } from "../utilities/utilities";
+import {
+  describeFailedLoad,
+  describeFailedRequest,
+} from "../utilities/utilities";
 import type { AspectRatio } from "./sharedTypes";
 
 // The kinds of detail a panel can load, by the name used for them in messages
@@ -88,12 +91,12 @@ export function useDetailData<K extends keyof DetailKinds>(
         }
         cache.set(url, data);
         setState({ url, data, error: "" });
-      } catch {
+      } catch (error) {
         if (!controller.signal.aborted) {
           setState({
             url,
             data: null,
-            error: `An unexpected error occurred while loading the ${what}.`,
+            error: describeFailedRequest(`Loading ${what}`, error),
           });
         }
       }

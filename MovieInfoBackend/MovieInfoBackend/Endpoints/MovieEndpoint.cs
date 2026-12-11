@@ -173,7 +173,7 @@ public class MovieEndpoint
                         }
                         else
                         {
-                            return null;  // TODO: return proper HTML error codes
+                            return EndpointResultsHelper.SourceDataUnavailable("movie", "IMDB or the TMDB", imdbId);
                         }
 
                         movieViewModelJson = Results.Json(movieViewModel);
@@ -199,8 +199,8 @@ public class MovieEndpoint
         )
         .WithSummary("Movie")
         .WithDescription("Searches IMDB, TMDB, OMDB, Wikipedia, Wikidata, and the Academy Awards for detailed information on movies, looked up by IMDB ID or by TMDB ID.")
-        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
-        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)  // TODO: Check that this returns appropriate error on frontend
+        .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
+        .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 

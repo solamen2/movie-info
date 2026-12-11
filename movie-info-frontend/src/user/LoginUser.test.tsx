@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
+import { server } from "../../tests/mocks/node";
 import LoginUser from "./LoginUser";
 
 // screen.logTestingPlaygroundURL();
@@ -68,6 +70,63 @@ describe("LoginUser", () => {
         "Login failed. Please check your credentials and try again.",
       );
       expect(loginFailed).toBeInTheDocument();
+    });
+  });
+  describe("When the login fails for a reason other than the credentials", () => {
+    async function loginError(): Promise<string | null> {
+      render(
+        <MemoryRouter>
+          <LoginUser />
+        </MemoryRouter>,
+      );
+      fireEvent.change(screen.getByLabelText("Email"), {
+        target: { value: "test@example.com" },
+      });
+      fireEvent.change(screen.getByLabelText("Password"), {
+        target: { value: "Pass123!@#" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Login" }));
+      return (await screen.findByRole("alert")).textContent;
+    }
+
+    it("Should say the account is locked after too many failed attempts", async () => {
+      server.use(
+        http.post("/api/login", () =>
+          HttpResponse.json(
+            { title: "Unauthorized", status: 401, detail: "LockedOut" },
+            { status: 401 },
+          ),
+        ),
+      );
+
+      expect(await loginError()).toBe(
+        "Login failed because of too many failed attempts. Please wait a few minutes and try again.",
+      );
+    });
+
+    it("Should blame the server, not the credentials, when the backend is down", async () => {
+      server.use(
+        http.post(
+          "/api/login",
+          () =>
+            new HttpResponse("<html><body>Bad Gateway</body></html>", {
+              status: 502,
+              headers: { "Content-Type": "text/html" },
+            }),
+        ),
+      );
+
+      expect(await loginError()).toBe(
+        "Login failed with status 502. Login failed due to a server error, not the credentials. Please try again later.",
+      );
+    });
+
+    it("Should say the server could not be reached when the request itself fails", async () => {
+      server.use(http.post("/api/login", () => HttpResponse.error()));
+
+      expect(await loginError()).toBe(
+        "Login failed because the server could not be reached. Please check your connection and try again.",
+      );
     });
   });
 });

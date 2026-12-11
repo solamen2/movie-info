@@ -13,6 +13,7 @@ import { MediaTypes, SEARCH_AUTO_SUBMIT_MS } from "../utilities/constants";
 import { APP_TITLE, usePageTitle } from "../utilities/pageTitle";
 import {
   describeFailedLoad,
+  describeFailedRequest,
   detailPath,
   getPanelKind,
   searchPath,
@@ -173,9 +174,9 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
 
         const data: Suggestion[] = (await response.json()) as Suggestion[]; // TODO: Maybe someday make this validation more robust
         setResults(data);
-      } catch {
+      } catch (error) {
         if (!controller.signal.aborted) {
-          setError("An unexpected error occurred. Please try again.");
+          setError(describeFailedRequest("Search", error));
         }
       }
     }
