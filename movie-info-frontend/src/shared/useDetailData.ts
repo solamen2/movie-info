@@ -9,6 +9,8 @@ import type { TvSeries } from "../tvseries/tvSeriesTypes";
 import {
   describeFailedLoad,
   describeFailedRequest,
+  isJsonObject,
+  UnexpectedAnswerError,
 } from "../utilities/utilities";
 import type { AspectRatio } from "./sharedTypes";
 
@@ -22,6 +24,29 @@ export interface DetailKinds {
   "TV episode": TvEpisode;
   Oscars: OscarYear[];
   "aspect ratios": AspectRatio[];
+}
+
+// The kinds that are a list of items; every other kind is a single item.
+const LIST_KINDS: ReadonlySet<keyof DetailKinds> = new Set([
+  "Oscars",
+  "aspect ratios",
+]);
+
+// Checks that an answer is at least a list or an item, whichever its kind
+// is, which is what the panels need to show it at all. The fields within are
+// not checked: the backend and the types in DetailKinds are changed together,
+// and the panels show "—" for whatever is missing.
+function checkAnswer<K extends keyof DetailKinds>(
+  answer: unknown,
+  what: K,
+): DetailKinds[K] | null {
+  if (answer == null) return null;
+  if (LIST_KINDS.has(what)) {
+    if (!Array.isArray(answer)) throw new UnexpectedAnswerError("a list");
+  } else if (!isJsonObject(answer)) {
+    throw new UnexpectedAnswerError("an item");
+  }
+  return answer as DetailKinds[K];
 }
 
 // Responses by URL, for as long as the page is open. A panel the user comes
@@ -80,7 +105,7 @@ export function useDetailData<K extends keyof DetailKinds>(
           });
           return;
         }
-        const data = (await response.json()) as DetailKinds[K] | null; // TODO: Maybe someday make this validation more robust
+        const data = checkAnswer(await response.json(), what);
         if (data == null) {
           setState({
             url,

@@ -1,4 +1,4 @@
-using Serilog;
+using MovieInfoBackend.Helpers;
 
 public enum SearchResultType
 {
@@ -26,7 +26,7 @@ public static class SearchResultTypeExtensions
             }
             else
             {
-                Log.Warning("Item id has invalid prefix: '" + itemId + "'.");
+                AppLog.Here().Warning("Item id has invalid prefix: '" + itemId + "'.");
                 return null;
             }
         }

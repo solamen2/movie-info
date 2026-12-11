@@ -45,7 +45,7 @@ public class TvSeriesEndpoint
                         imdbId = await GetImdbId(tmdbId.Value, tmdbHttpClient, cache);
                         if (imdbId == null)
                         {
-                            Log.Debug($"TV series IMDB ID for TMDB ID '{tmdbId}' was null!");
+                            AppLog.Here().Debug($"TV series IMDB ID for TMDB ID '{tmdbId}' was null!");
                             return Results.NotFound($"TV series with TMDB ID '{tmdbId}' was not found in the TMDB, or has no IMDB ID.");
                         }
                     }
@@ -55,7 +55,7 @@ public class TvSeriesEndpoint
                     if (!cache.TryGetValue(tvSeriesCacheKey, out tvSeriesViewModelJson))
                     {
                         string username = user?.Identity?.Name ?? "<no username found>";
-                        Log.Debug($"Username: {username}");
+                        AppLog.Here().Debug($"Username: {username}");
 
                         Task<SuggestionViewModel?> suggestionTask = GetSuggestionViewModel(imdbId, suggestionHttpClient, cache);
                         Task<OmdbResponseDataModel?> omdbTvSeriesTask = GetOmdbResponseDataModel(imdbId, omdbHttpClient);
@@ -65,7 +65,7 @@ public class TvSeriesEndpoint
                         int? tmdbTvSeriesIdNullable = tmdbId ?? await GetTmdbId(imdbId, tmdbHttpClient);
                         if (tmdbTvSeriesIdNullable == null)
                         {
-                            Log.Debug($"TV series TMDB ID for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"TV series TMDB ID for search '{imdbId}' was null!");
                             return Results.NotFound($"TV series for search '{imdbId}' was not found in the TMDB.");
                         }
                         int tmdbTvSeriesId = tmdbTvSeriesIdNullable.GetValueOrDefault();
@@ -90,39 +90,39 @@ public class TvSeriesEndpoint
 
                         if (tvSeriesSuggestionViewModel == null)
                         {
-                            Log.Debug($"TV series SuggestionViewModel for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"TV series SuggestionViewModel for search '{imdbId}' was null!");
                         }
                         if (omdbTvSeriesResponseDataModel == null)
                         {
-                            Log.Debug($"TV series OmdbResponseDataModel for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"TV series OmdbResponseDataModel for search '{imdbId}' was null!");
                         }
                         if (tmdbConfigurationCountriesDictionary == null)
                         {
-                            Log.Debug($"Configuration countries dictionary while searching for '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Configuration countries dictionary while searching for '{imdbId}' was null!");
                         }
                         if (tmdbConfigurationLanguagesDictionary == null)
                         {
-                            Log.Debug($"Configuration languages dictionary while searching for '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Configuration languages dictionary while searching for '{imdbId}' was null!");
                         }
                         if (tmdbTvSeriesResponseDataModel == null)
                         {
-                            Log.Debug($"TV series TmdbTvSeriesResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbTvSeriesId}' was null!");
+                            AppLog.Here().Debug($"TV series TmdbTvSeriesResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbTvSeriesId}' was null!");
                         }
                         if (tmdbTvSeriesAggregateCreditsResponseDataModel == null)
                         {
-                            Log.Debug($"TV series TmdbTvSeriesAggregateCreditsResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbTvSeriesId}' was null!");
+                            AppLog.Here().Debug($"TV series TmdbTvSeriesAggregateCreditsResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbTvSeriesId}' was null!");
                         }
                         if (tmdbTvSeriesWatchProvidersResponseDataModel == null)
                         {
-                            Log.Debug($"TV series TmdbWatchProvidersResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbTvSeriesId}' was null!");
+                            AppLog.Here().Debug($"TV series TmdbWatchProvidersResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbTvSeriesId}' was null!");
                         }
                         if (wikipediaLink == null)
                         {
-                            Log.Debug($"TV series Wikipedia link for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"TV series Wikipedia link for search '{imdbId}' was null!");
                         }
                         if (aspectRatios == null)
                         {
-                            Log.Debug($"TV series aspect ratios for search '{imdbId}' were null!");
+                            AppLog.Here().Debug($"TV series aspect ratios for search '{imdbId}' were null!");
                         }
 
                         TvSeriesViewModel tvSeriesViewModel;
@@ -166,7 +166,7 @@ public class TvSeriesEndpoint
                 {
                     string username = user.Identity?.Name ?? "<no username found>";
 
-                    Log.ForContext("Username", username)
+                    AppLog.Here().ForContext("Username", username)
                         .Error(e, $"An error occurred while processing the /tvseries request '{imdbId}'.");
 
                     throw;
@@ -193,13 +193,13 @@ public class TvSeriesEndpoint
 
             if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
                 return null;
-            Log.Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
+            AppLog.Here().Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
                                                                        // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
 
             SuggestionDataModel? suggestionDataModel = suggestionsResponse.FindByItemId(imdbId);
             if (suggestionDataModel == null)
             {
-                Log.Warning($"TV series suggestions for '{imdbId}' did not contain that IMDB ID.");
+                AppLog.Here().Warning($"TV series suggestions for '{imdbId}' did not contain that IMDB ID.");
                 return null;
             }
             tvSeriesSuggestionViewModel = new SuggestionViewModel(suggestionDataModel);
@@ -218,7 +218,7 @@ public class TvSeriesEndpoint
         if (omdbTvSeriesDataModelResponse == null)
             return null;
         
-        Log.Debug($"OMDB TV series data response:\n\n{omdbTvSeriesDataModelResponse}\n\n");
+        AppLog.Here().Debug($"OMDB TV series data response:\n\n{omdbTvSeriesDataModelResponse}\n\n");
 
         return omdbTvSeriesDataModelResponse;
     }
@@ -227,7 +227,7 @@ public class TvSeriesEndpoint
     {
         ConfigurationCountriesDictionary? tmdbConfigurationCountriesDictionary = await tmdbHttpClient.GetCountries();
         
-        Log.Debug($"TMDB configuration countries dictionary:\n\n{tmdbConfigurationCountriesDictionary}\n\n");
+        AppLog.Here().Debug($"TMDB configuration countries dictionary:\n\n{tmdbConfigurationCountriesDictionary}\n\n");
 
         return tmdbConfigurationCountriesDictionary;
     }
@@ -236,7 +236,7 @@ public class TvSeriesEndpoint
     {
         ConfigurationLanguagesDictionary? tmdbConfigurationLanguagesDictionary = await tmdbHttpClient.GetLanguages();
         
-        Log.Debug($"TMDB configuration languages dictionary:\n\n{tmdbConfigurationLanguagesDictionary}\n\n");
+        AppLog.Here().Debug($"TMDB configuration languages dictionary:\n\n{tmdbConfigurationLanguagesDictionary}\n\n");
 
         return tmdbConfigurationLanguagesDictionary;
     }
@@ -251,7 +251,7 @@ public class TvSeriesEndpoint
             if (externalIdsResponseDataModel == null || string.IsNullOrEmpty(externalIdsResponseDataModel.ImdbId))
                 return null;
 
-            Log.Debug($"TMDB TV series external IDs response:\n\n{externalIdsResponseDataModel}\n\n");
+            AppLog.Here().Debug($"TMDB TV series external IDs response:\n\n{externalIdsResponseDataModel}\n\n");
 
             imdbId = externalIdsResponseDataModel.ImdbId;
 
@@ -269,7 +269,7 @@ public class TvSeriesEndpoint
         if (tmdbIdResponseDataModel == null || tmdbIdResponseDataModel.TvResults == null || tmdbIdResponseDataModel.TvResults.Length <= 0)
             return null;
         
-        Log.Debug($"TMDB TV series find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB TV series find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
 
         return tmdbIdResponseDataModel.TvResults[0].TmdbId;
     }
@@ -280,7 +280,7 @@ public class TvSeriesEndpoint
         if (tmdbTvSeriesResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB TV series details response:\n\n{tmdbTvSeriesResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB TV series details response:\n\n{tmdbTvSeriesResponseDataModel}\n\n");
 
         return tmdbTvSeriesResponseDataModel;
     }
@@ -291,7 +291,7 @@ public class TvSeriesEndpoint
         if (tmdbTvSeriesAggregateCreditsResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB TV series aggregate credits response:\n\n{tmdbTvSeriesAggregateCreditsResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB TV series aggregate credits response:\n\n{tmdbTvSeriesAggregateCreditsResponseDataModel}\n\n");
 
         return tmdbTvSeriesAggregateCreditsResponseDataModel;
     }
@@ -302,7 +302,7 @@ public class TvSeriesEndpoint
         if (tmdbTvSeriesWatchProvidersResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB TV series watch providers response:\n\n{tmdbTvSeriesWatchProvidersResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB TV series watch providers response:\n\n{tmdbTvSeriesWatchProvidersResponseDataModel}\n\n");
 
         return tmdbTvSeriesWatchProvidersResponseDataModel;
     }
@@ -317,7 +317,7 @@ public class TvSeriesEndpoint
         if (wikipediaLink == null)
             return null;
         
-        Log.Debug($"Wikipedia TV series link response:\n\n{wikipediaLink}\n\n");
+        AppLog.Here().Debug($"Wikipedia TV series link response:\n\n{wikipediaLink}\n\n");
 
         return wikipediaLink;
     }
