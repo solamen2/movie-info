@@ -240,10 +240,16 @@ export function detailPath(
   return `/${panelKind}/${encodeURIComponent(itemId)}${querySuffix(query)}`;
 }
 
+// If the plain text error body is longer than this, it's not a message meant for the
+// user (a proxy's error page, a stack trace), so it is not shown.
+const MAX_PLAIN_TEXT_ERROR_LENGTH = 200;
+
 // The message carried by an error response, if any. MovieInfoBackend returns
 // `Results.NotFound("...")`, which serializes as a JSON string; other errors
-// come as JSON objects (e.g. `{ message }`, or ASP.NET problem details with
-// `title` / `detail`) or as plain text.
+// come as JSON objects (e.g. `{ message }`, or ASP.NET problem details (whose
+// `detail` says more than its `title`, which only names the status). or as
+// plain text. A web page (which is what a proxy in front of the backend answers with when
+// the backend is down) carries no message.
 export async function getErrorResponseMessage(
   response: Response,
 ): Promise<string | null> {
@@ -253,39 +259,73 @@ export async function getErrorResponseMessage(
     const body: unknown = JSON.parse(text);
     if (typeof body === "string") return body || null;
     if (body !== null && typeof body === "object") {
-      for (const key of ["message", "error", "title", "detail"]) {
+      for (const key of ["message", "error", "detail", "title"]) {
         const value = (body as Record<string, unknown>)[key];
         if (typeof value === "string" && value !== "") return value;
       }
     }
     return null;
   } catch {
-    return text;
+    const isWebPage =
+      text.startsWith("<") ||
+      (response.headers.get("Content-Type") ?? "").includes("html");
+    return isWebPage || text.length > MAX_PLAIN_TEXT_ERROR_LENGTH ? null : text;
   }
 }
 
-// A sentence describing a failed response, e.g.
+// What a failed response means when its status alone says what went wrong,
+// and what to do about it, whatever was being loaded. Null for any other
+// status.
+function describeFailedStatus(action: string, status: number): string | null {
+  switch (status) {
+    case 401:
+      return `${action} failed because you are not logged in, or your login has expired. Please log in again.`;
+    case 403:
+      // The backend only reads an account's permissions at login
+      return `${action} failed because your account has not been enabled for this. If it has been enabled since you logged in, please log out and log in again.`;
+    case 429:
+      return `${action} failed because of too many requests in a short time. Please wait a moment and try again.`;
+    default:
+      return null;
+  }
+}
+
+// A sentence (or two) describing a failed response, e.g.
 // "Loading movie failed with status 404: Movie 'tt1' was not found."
 export async function describeFailedResponse(
   action: string,
   response: Response,
 ): Promise<string> {
+  const known = describeFailedStatus(action, response.status);
+  if (known !== null) return known;
   const status = `${action} failed with status ${String(response.status)}`;
   const message = await getErrorResponseMessage(response);
   if (message === null) return `${status}.`;
   return `${status}: ${message}${/[.!?]$/.test(message) ? "" : "."}`;
 }
 
-// describeFailedResponse followed by advice on what to do next. Retrying
-// can't help when the item doesn't exist (404), so that case suggests
-// searching for something else instead.
+// describeFailedResponse followed by advice on what to do next, unless it
+// already says what to do next. Retrying can't help when the item doesn't exist (404), so
+// that case suggests searching for something else instead.
 export async function describeFailedLoad(
   action: string,
   response: Response,
 ): Promise<string> {
+  const known = describeFailedStatus(action, response.status);
+  if (known !== null) return known;
   const advice =
     response.status === 404
       ? "Please try another search."
       : "Please try again.";
   return `${await describeFailedResponse(action, response)} ${advice}`;
+}
+
+// A sentence describing a request that threw an exception instead of being answered.
+// fetch() throws a TypeError when the server can't be reached at all; anything
+// else here is an answer that couldn't be read (e.g. a web page where JSON
+// was expected).
+export function describeFailedRequest(action: string, error: unknown): string {
+  return error instanceof TypeError
+    ? `${action} failed because the server could not be reached. Please check your connection and try again.`
+    : `${action} failed because the server's answer could not be read. Please try again.`;
 }

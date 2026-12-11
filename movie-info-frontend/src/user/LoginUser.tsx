@@ -2,6 +2,11 @@ import { type SubmitEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { usePageTitle } from "../utilities/pageTitle";
+import {
+  describeFailedRequest,
+  describeFailedResponse,
+  getErrorResponseMessage,
+} from "../utilities/utilities";
 
 function LoginUser() {
   const [email, setEmail] = useState("");
@@ -24,11 +29,24 @@ function LoginUser() {
 
       if (response.ok) {
         await navigate("/search");
+      } else if (response.status === 400 || response.status === 401) {
+        // The backend answers 401 with a reason: "Failed" for a wrong email
+        // or password (it doesn't say which), "LockedOut" after too many of
+        // those in a row.
+        setError(
+          (await getErrorResponseMessage(response)) === "LockedOut"
+            ? "Login failed because of too many failed attempts. Please wait a few minutes and try again."
+            : "Login failed. Please check your credentials and try again.",
+        );
       } else {
-        setError("Login failed. Please check your credentials and try again."); // TODO: Make this more specific (like when backend is down)
+        // Not about the credentials: the backend is down (a proxy in front of
+        // it answers 502 or 503), failing (500), or is turning requests away
+        setError(
+          `${await describeFailedResponse("Login", response)} Login failed due to a server error, not the credentials. Please try again later.`,
+        );
       }
-    } catch {
-      setError("An unexpected error occurred. Please try again.");
+    } catch (error) {
+      setError(describeFailedRequest("Login", error));
     }
   }
 
