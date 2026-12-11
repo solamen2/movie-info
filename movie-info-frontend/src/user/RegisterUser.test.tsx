@@ -23,7 +23,14 @@ describe("RegisterUser", () => {
       const registerButton = screen.getByRole("button", { name: "Register" });
       fireEvent.click(registerButton);
 
-      // Success sends the user on to /login
+      // Success says so, in place of the form, and links back to /login
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "The account for test@example.com was registered. It can log in now, but can't search until it has been enabled in the database.",
+      );
+      expect(
+        screen.queryByRole("button", { name: "Register" }),
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("link", { name: "Back to login" }));
       expect(await screen.findByText("Next page")).toBeInTheDocument();
     });
   });

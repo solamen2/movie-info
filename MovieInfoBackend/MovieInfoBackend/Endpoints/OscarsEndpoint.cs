@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
 using MovieInfoBackend.ViewModels;
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
 
 namespace MovieInfoBackend.Endpoints;
@@ -28,7 +27,7 @@ public class OscarsEndpoint
                     }
 
                     string username = user?.Identity?.Name ?? "<no username found>";
-                    Log.Debug($"Username: {username}");
+                    AppLog.Here().Debug($"Username: {username}");
 
                     return Results.Json(oscarsViewModel.Years);
                 }
@@ -36,7 +35,7 @@ public class OscarsEndpoint
                 {
                     string username = user.Identity?.Name ?? "<no username found>";
 
-                    Log.ForContext("Username", username)
+                    AppLog.Here().ForContext("Username", username)
                         .Error(e, "An error occurred while processing the /oscars request.");
 
                     throw;
@@ -61,17 +60,17 @@ public class OscarsEndpoint
         }
         catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException)
         {
-            Log.Warning(e, "Downloading the Academy Awards data failed.");
+            AppLog.Here().Warning(e, "Downloading the Academy Awards data failed.");
             return null;
         }
 
         if (oscarsViewModel == null)
         {
-            Log.Warning("Oscars data unavailable: the Academy Awards dataset could not be downloaded or parsed.");
+            AppLog.Here().Warning("Oscars data unavailable: the Academy Awards dataset could not be downloaded or parsed.");
         }
         else
         {
-            Log.Debug($"Oscars ceremonies: {oscarsViewModel.Years.Count}");
+            AppLog.Here().Debug($"Oscars ceremonies: {oscarsViewModel.Years.Count}");
         }
 
         return oscarsViewModel;

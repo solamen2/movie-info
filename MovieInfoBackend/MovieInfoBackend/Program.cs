@@ -20,18 +20,18 @@ WebApplication app;
 ConfigLogging();
 try
 {
-    Log.Information("Starting app service configuration...");
+    AppLog.Here().Information("Starting app service configuration...");
     AddServices();
     ConfigDatabase();
     ConfigAuth();
 
-    Log.Information("Building app...");
+    AppLog.Here().Information("Building app...");
     app = builder.Build();
 
-    Log.Information("Setting up app...");
+    AppLog.Here().Information("Setting up app...");
     SetUpApp();
 
-    Log.Information("Mapping endpoints...");
+    AppLog.Here().Information("Mapping endpoints...");
     AspectRatiosEndpoint.Map(app);
     AuthEndpoint.Map(app);
     InflationEndpoint.Map(app);
@@ -47,12 +47,12 @@ try
     // every cold start would otherwise spend unable to serve even the static pages.
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(MigrateDatabase));
 
-    Log.Information("Starting app...");
+    AppLog.Here().Information("Starting app...");
     app.Run();
 }
 catch (Exception ex)
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    AppLog.Here().Fatal(ex, "Application terminated unexpectedly");
 }
 finally
 {
@@ -251,14 +251,14 @@ void MigrateDatabase()
     // Runs in the background (see the call), so a failure is logged here: nothing else would report it
     try
     {
-        Log.Information("Migrating database...");
+        AppLog.Here().Information("Migrating database...");
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MovieInfoDbContext>();
         db.Database.Migrate();
     }
     catch (Exception ex)
     {
-        Log.Error(ex, "Database migration failed");
+        AppLog.Here().Error(ex, "Database migration failed");
     }
 }
 

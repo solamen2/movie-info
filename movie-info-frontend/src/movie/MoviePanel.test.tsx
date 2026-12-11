@@ -1279,6 +1279,21 @@ describe("MoviePanel", () => {
         ),
       ).toBeInTheDocument();
     });
+
+    it("Should show an error message when the answer is a list instead of a movie", async () => {
+      server.use(http.get("/api/movie", () => HttpResponse.json([])));
+      render(
+        <MemoryRouter>
+          <MoviePanel itemId="tt9999999" />
+        </MemoryRouter>,
+      );
+
+      expect(
+        await screen.findByText(
+          "Loading movie failed because the server's answer could not be read. Please try again.",
+        ),
+      ).toBeInTheDocument();
+    });
   });
 
   describe("When a card inside the movie panel is clicked", () => {

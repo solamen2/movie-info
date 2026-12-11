@@ -6,7 +6,6 @@ using MovieInfoBackend.DataModels;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
 using MovieInfoBackend.ViewModels;
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
 
 namespace MovieInfoBackend.Endpoints;
@@ -36,7 +35,7 @@ public class TvSeasonEndpoint
                     if (!cache.TryGetValue(tvSeasonCacheKey, out tvSeasonViewModelJson))
                     {
                         string username = user?.Identity?.Name ?? "<no username found>";
-                        Log.Debug($"Username: {username}");
+                        AppLog.Here().Debug($"Username: {username}");
 
                         Task<TmdbTvSeasonResponseDataModel?> tmdbTvSeasonTask = GetTmdbTvSeasonResponseDataModel(tmdbTvSeriesId, seasonNumber, tmdbHttpClient);
                         Task<TmdbWatchProvidersResponseDataModel?> tmdbTvSeasonWatchProvidersTask = GetWatchProvidersResponseDataModel(tmdbTvSeriesId, seasonNumber, tmdbHttpClient);
@@ -49,12 +48,12 @@ public class TvSeasonEndpoint
 
                         if (tmdbTvSeasonResponseDataModel == null)
                         {
-                            Log.Debug($"TV season TmdbTvSeasonResponseDataModel for search with TMDB TV series ID '{tmdbTvSeriesId}' and seasonNumber '{seasonNumber}' was null!");
+                            AppLog.Here().Debug($"TV season TmdbTvSeasonResponseDataModel for search with TMDB TV series ID '{tmdbTvSeriesId}' and seasonNumber '{seasonNumber}' was null!");
                             return Results.NotFound($"TV season for search with TV series ID '{tmdbTvSeriesId}' and seasonNumber '{seasonNumber}' was not found in the TMDB.");
                         }
                         if (tmdbTvSeasonWatchProvidersResponseDataModel == null)
                         {
-                            Log.Debug($"TV season TmdbWatchProvidersResponseDataModel for search with TMDB TV series ID '{tmdbTvSeriesId}' and seasonNumber '{seasonNumber}' was null!");
+                            AppLog.Here().Debug($"TV season TmdbWatchProvidersResponseDataModel for search with TMDB TV series ID '{tmdbTvSeriesId}' and seasonNumber '{seasonNumber}' was null!");
                         }
 
                         TvSeasonViewModel tvSeasonViewModel;
@@ -82,7 +81,7 @@ public class TvSeasonEndpoint
                 {
                     string username = user.Identity?.Name ?? "<no username found>";
 
-                    Log.ForContext("Username", username)
+                    AppLog.Here().ForContext("Username", username)
                         .Error(e, $"An error occurred while processing the /tvseason request with TMDB TV series ID '{tmdbTvSeriesId}' and seasonNumber '{seasonNumber}'.");
 
                     throw;
@@ -104,7 +103,7 @@ public class TvSeasonEndpoint
         if (tmdbTvSeasonResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB TV season details response:\n\n{tmdbTvSeasonResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB TV season details response:\n\n{tmdbTvSeasonResponseDataModel}\n\n");
 
         return tmdbTvSeasonResponseDataModel;
     }
@@ -115,7 +114,7 @@ public class TvSeasonEndpoint
         if (tmdbTvSeasonWatchProvidersResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB TV season watch providers response:\n\n{tmdbTvSeasonWatchProvidersResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB TV season watch providers response:\n\n{tmdbTvSeasonWatchProvidersResponseDataModel}\n\n");
 
         return tmdbTvSeasonWatchProvidersResponseDataModel;
     }

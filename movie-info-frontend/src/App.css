@@ -141,9 +141,33 @@
   white-space: nowrap;
 }
 
-/* Shown in place of the results when a search finds none */
+/* Shown in place of the results while a search is running, and when it finds
+   none */
 .search-message {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0 0 1rem;
+}
+
+/* A ring with a gap in it, turning: something is on its way. (The "border
+   spinner", as in Bootstrap's .spinner-border.) For those who have asked for
+   less motion it stands still (see index.css), which is why it never appears
+   without text saying what is happening. */
+.spinner {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 0.15em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spinner-turn 0.75s linear infinite;
+}
+
+@keyframes spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (max-width: 640px) {

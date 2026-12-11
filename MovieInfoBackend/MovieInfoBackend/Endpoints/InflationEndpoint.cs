@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
 
 namespace MovieInfoBackend.Endpoints;
@@ -28,7 +27,7 @@ public class InflationEndpoint
                     }
 
                     string username = user?.Identity?.Name ?? "<no username found>";
-                    Log.Debug($"Username: {username}");
+                    AppLog.Here().Debug($"Username: {username}");
 
                     return Results.Json(inflationDataModel);
                 }
@@ -36,7 +35,7 @@ public class InflationEndpoint
                 {
                     string username = user.Identity?.Name ?? "<no username found>";
 
-                    Log.ForContext("Username", username)
+                    AppLog.Here().ForContext("Username", username)
                         .Error(e, "An error occurred while processing the /inflation request.");
 
                     throw;
@@ -61,17 +60,17 @@ public class InflationEndpoint
         }
         catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException)
         {
-            Log.Warning(e, "Downloading the inflation data failed.");
+            AppLog.Here().Warning(e, "Downloading the inflation data failed.");
             return null;
         }
 
         if (inflationDataModel == null)
         {
-            Log.Warning("Inflation data unavailable: the BLS Consumer Price Index series could not be downloaded or parsed.");
+            AppLog.Here().Warning("Inflation data unavailable: the BLS Consumer Price Index series could not be downloaded or parsed.");
         }
         else
         {
-            Log.Debug($"Inflation series years: {inflationDataModel.SeasonallyAdjusted.Rows.Count} seasonally adjusted, {inflationDataModel.NotSeasonallyAdjusted.Rows.Count} not seasonally adjusted");
+            AppLog.Here().Debug($"Inflation series years: {inflationDataModel.SeasonallyAdjusted.Rows.Count} seasonally adjusted, {inflationDataModel.NotSeasonallyAdjusted.Rows.Count} not seasonally adjusted");
         }
 
         return inflationDataModel;

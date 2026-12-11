@@ -42,7 +42,7 @@ public class PersonEndpoint
                         imdbId = await GetImdbId(tmdbId.Value, tmdbHttpClient, cache);
                         if (imdbId == null)
                         {
-                            Log.Debug($"Person IMDB ID for TMDB ID '{tmdbId}' was null!");
+                            AppLog.Here().Debug($"Person IMDB ID for TMDB ID '{tmdbId}' was null!");
                             return Results.NotFound($"Person with TMDB ID '{tmdbId}' was not found in the TMDB, or has no IMDB ID.");
                         }
                     }
@@ -52,14 +52,14 @@ public class PersonEndpoint
                     if (!cache.TryGetValue(personCacheKey, out personViewModelJson))
                     {
                         string username = user?.Identity?.Name ?? "<no username found>";
-                        Log.Debug($"Username: {username}");
+                        AppLog.Here().Debug($"Username: {username}");
 
                         Task<SuggestionViewModel?> suggestionTask = GetSuggestionViewModel(imdbId, suggestionHttpClient, cache);
                         Task<OscarsViewModel?> oscarsTask = GetOscarsViewModel(oscarsHttpClient);
                         int? tmdbPersonIdNullable = tmdbId ?? await GetTmdbId(imdbId, tmdbHttpClient);
                         if (tmdbPersonIdNullable == null)
                         {
-                            Log.Debug($"Person TMDB ID for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Person TMDB ID for search '{imdbId}' was null!");
                             return Results.NotFound($"Person for search '{imdbId}' was not found in the TMDB.");
                         }
                         int tmdbPersonId = tmdbPersonIdNullable.GetValueOrDefault();
@@ -83,31 +83,31 @@ public class PersonEndpoint
 
                         if (personSuggestionViewModel == null)
                         {
-                            Log.Debug($"Person SuggestionViewModel for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Person SuggestionViewModel for search '{imdbId}' was null!");
                         }
                         if (tmdbPersonResponseDataModel == null)
                         {
-                            Log.Debug($"Person TmdbPersonMovieResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbPersonId}' was null!");
+                            AppLog.Here().Debug($"Person TmdbPersonMovieResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbPersonId}' was null!");
                         }
                         if (tmdbPersonMovieCreditsResponseDataModel == null)
                         {
-                            Log.Debug($"Person TmdbPersonMovieCreditsResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbPersonId}' was null!");
+                            AppLog.Here().Debug($"Person TmdbPersonMovieCreditsResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbPersonId}' was null!");
                         }
                         if (tmdbPersonTvSeriesCreditsResponseDataModel == null)
                         {
-                            Log.Debug($"Person TmdbPersonTvSeriesCreditsResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbPersonId}' was null!");
+                            AppLog.Here().Debug($"Person TmdbPersonTvSeriesCreditsResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbPersonId}' was null!");
                         }
                         if (tmdbPersonImagesResponseDataModel == null)
                         {
-                            Log.Debug($"Person TmdbPersonImagesResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbPersonId}' was null!");
+                            AppLog.Here().Debug($"Person TmdbPersonImagesResponseDataModel for search '{imdbId}' and TMDB ID '{tmdbPersonId}' was null!");
                         }
                         if (wikipediaLink == null)
                         {
-                            Log.Debug($"Person Wikipedia link for search '{imdbId}' was null!");
+                            AppLog.Here().Debug($"Person Wikipedia link for search '{imdbId}' was null!");
                         }
                         if (oscarsViewModel == null)
                         {
-                            Log.Warning($"Oscars data unavailable for the /person request '{imdbId}'.");
+                            AppLog.Here().Warning($"Oscars data unavailable for the /person request '{imdbId}'.");
                         }
 
                         PersonViewModel personViewModel;
@@ -147,7 +147,7 @@ public class PersonEndpoint
                 {
                     string username = user.Identity?.Name ?? "<no username found>";
 
-                    Log.ForContext("Username", username)
+                    AppLog.Here().ForContext("Username", username)
                         .Error(e, $"An error occurred while processing the /person request '{imdbId}'.");
 
                     throw;
@@ -174,13 +174,13 @@ public class PersonEndpoint
 
             if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
                 return null;
-            Log.Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
+            AppLog.Here().Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
                                                                        // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
 
             SuggestionDataModel? suggestionDataModel = suggestionsResponse.FindByItemId(imdbId);
             if (suggestionDataModel == null)
             {
-                Log.Warning($"Person suggestions for '{imdbId}' did not contain that IMDB ID.");
+                AppLog.Here().Warning($"Person suggestions for '{imdbId}' did not contain that IMDB ID.");
                 return null;
             }
             personSuggestionViewModel = new SuggestionViewModel(suggestionDataModel);
@@ -204,17 +204,17 @@ public class PersonEndpoint
         }
         catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException)
         {
-            Log.Warning(e, "Downloading the Academy Awards data failed.");
+            AppLog.Here().Warning(e, "Downloading the Academy Awards data failed.");
             return null;
         }
 
         if (oscarsViewModel == null)
         {
-            Log.Warning("Oscars data unavailable: the Academy Awards dataset could not be downloaded or parsed.");
+            AppLog.Here().Warning("Oscars data unavailable: the Academy Awards dataset could not be downloaded or parsed.");
         }
         else
         {
-            Log.Debug($"Oscars ceremonies: {oscarsViewModel.Years.Count}");
+            AppLog.Here().Debug($"Oscars ceremonies: {oscarsViewModel.Years.Count}");
         }
 
         return oscarsViewModel;
@@ -230,7 +230,7 @@ public class PersonEndpoint
             if (externalIdsResponseDataModel == null || string.IsNullOrEmpty(externalIdsResponseDataModel.ImdbId))
                 return null;
 
-            Log.Debug($"TMDB person external IDs response:\n\n{externalIdsResponseDataModel}\n\n");
+            AppLog.Here().Debug($"TMDB person external IDs response:\n\n{externalIdsResponseDataModel}\n\n");
 
             imdbId = externalIdsResponseDataModel.ImdbId;
 
@@ -248,7 +248,7 @@ public class PersonEndpoint
         if (tmdbIdResponseDataModel == null || tmdbIdResponseDataModel.PersonResults == null || tmdbIdResponseDataModel.PersonResults.Length <= 0)
             return null;
         
-        Log.Debug($"TMDB person find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB person find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
 
         return tmdbIdResponseDataModel.PersonResults[0].TmdbId;
     }
@@ -259,7 +259,7 @@ public class PersonEndpoint
         if (tmdbPersonResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB person details response:\n\n{tmdbPersonResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB person details response:\n\n{tmdbPersonResponseDataModel}\n\n");
 
         return tmdbPersonResponseDataModel;
     }
@@ -270,7 +270,7 @@ public class PersonEndpoint
         if (tmdbPersonMovieCreditsResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB person movie credits response:\n\n{tmdbPersonMovieCreditsResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB person movie credits response:\n\n{tmdbPersonMovieCreditsResponseDataModel}\n\n");
 
         return tmdbPersonMovieCreditsResponseDataModel;
     }
@@ -281,7 +281,7 @@ public class PersonEndpoint
         if (tmdbPersonTvSeriesCreditsResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB person TV series credits response:\n\n{tmdbPersonTvSeriesCreditsResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB person TV series credits response:\n\n{tmdbPersonTvSeriesCreditsResponseDataModel}\n\n");
 
         return tmdbPersonTvSeriesCreditsResponseDataModel;
     }
@@ -292,7 +292,7 @@ public class PersonEndpoint
         if (tmdbPersonImagesResponseDataModel == null)
             return null;
         
-        Log.Debug($"TMDB person images response:\n\n{tmdbPersonImagesResponseDataModel}\n\n");
+        AppLog.Here().Debug($"TMDB person images response:\n\n{tmdbPersonImagesResponseDataModel}\n\n");
 
         return tmdbPersonImagesResponseDataModel;
     }
@@ -307,7 +307,7 @@ public class PersonEndpoint
         if (wikipediaLink == null)
             return null;
         
-        Log.Debug($"Wikipedia person link response:\n\n{wikipediaLink}\n\n");
+        AppLog.Here().Debug($"Wikipedia person link response:\n\n{wikipediaLink}\n\n");
 
         return wikipediaLink;
     }
