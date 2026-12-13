@@ -27,7 +27,7 @@ public record SuggestionDataModel
     // franchises (e.g. "Marvel", with an id like "in0000248"). There is nothing to show for those, so they are left out of the
     // search results.
     [JsonIgnore]
-    public bool IsTitleOrPerson => ItemID.StartsWith("tt") || ItemID.StartsWith("nm");
+    public bool IsTitleOrPerson => ItemID.StartsWith("tt", StringComparison.Ordinal) || ItemID.StartsWith("nm", StringComparison.Ordinal);
 
     public override string ToString()
     {

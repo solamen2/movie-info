@@ -31,7 +31,7 @@ describe("AspectRatioReference", () => {
     expect(items).toHaveLength(aspectRatiosDataJson1.length);
     expect(items.every((item) => item.tagName === "LI")).toBe(true);
     const decimals = aspectRatiosDataJson1.map((a) => Number(a.decimal));
-    expect(decimals).toEqual([...decimals].sort((a, b) => a - b));
+    expect(decimals).toEqual(decimals.toSorted((a, b) => a - b));
     expect(items[0].textContent).toContain("9:16 / 0.56 - Vertical");
     expect(items[items.length - 1].textContent).toContain("4:1 - Polyvision");
   });

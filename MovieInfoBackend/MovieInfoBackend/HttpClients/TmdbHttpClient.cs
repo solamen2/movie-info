@@ -6,14 +6,16 @@ using MovieInfoBackend.DataModels;
 using static MovieInfoBackend.DataModels.TmdbConfigurationCountriesResponseDataModel;
 using static MovieInfoBackend.DataModels.TmdbConfigurationLanguagesResponseDataModel;
 
+namespace MovieInfoBackend.HttpClients;
+
 public class TmdbHttpClient
 {
     private readonly HttpClient _httpClient;
     private readonly IMemoryCache _cache;
     private readonly string _readAccessToken;
-    public static string CachePrefix = "tmdb-";
-    public readonly TimeSpan AbsoluteExpirationTime = TimeSpan.FromDays(1);
-    public readonly TimeSpan SlidingExpirationTime = TimeSpan.FromHours(1); 
+    public const string CachePrefix = "tmdb-";
+    public TimeSpan AbsoluteExpirationTime { get; } = TimeSpan.FromDays(1);
+    public TimeSpan SlidingExpirationTime { get; } = TimeSpan.FromHours(1);
 
     public TmdbHttpClient(HttpClient httpClient, IMemoryCache cache)
     {
@@ -28,12 +30,11 @@ public class TmdbHttpClient
         _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _readAccessToken);
     }
 
-    public async Task<ConfigurationCountriesDictionary?> GetCountries()
+    public async Task<ConfigurationCountriesLookup?> GetCountries()
     {
         string countriesCacheKey = CachePrefix + "countries";
-        ConfigurationCountriesDictionary? countriesDictionary;
 
-        if (!_cache.TryGetValue(countriesCacheKey, out countriesDictionary))
+        if (!_cache.TryGetValue(countriesCacheKey, out ConfigurationCountriesLookup? countriesDictionary))
         {
             using HttpResponseMessage response = await _httpClient.GetAsync($"configuration/countries");
             if (response.StatusCode != System.Net.HttpStatusCode.OK)
@@ -41,29 +42,29 @@ public class TmdbHttpClient
                 return null;
             }
             string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
             TmdbConfigurationCountriesResponseDataModel? countriesResponseDataModel = GetConfigurationCountriesModelFromResponse(responseJsonString);
             if (countriesResponseDataModel == null)
             {
                 return null;
             }
-            countriesDictionary = countriesResponseDataModel.GetConfigurationCountriesDictionary();
+            countriesDictionary = countriesResponseDataModel.GetConfigurationCountriesLookup();
 
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
+            MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetSize(1)
                 .SetAbsoluteExpiration(AbsoluteExpirationTime)
                 .SetSlidingExpiration(SlidingExpirationTime);
             _cache.Set(countriesCacheKey, countriesDictionary, cacheEntryOptions);
         }
-        
+
         return countriesDictionary;
     }
-    
-    public async Task<ConfigurationLanguagesDictionary?> GetLanguages()
+
+    public async Task<ConfigurationLanguagesLookup?> GetLanguages()
     {
         string languagesCacheKey = CachePrefix + "languages";
-        ConfigurationLanguagesDictionary? languagesDictionary;
 
-        if (!_cache.TryGetValue(languagesCacheKey, out languagesDictionary))
+        if (!_cache.TryGetValue(languagesCacheKey, out ConfigurationLanguagesLookup? languagesDictionary))
         {
             using HttpResponseMessage response = await _httpClient.GetAsync($"configuration/languages");
             if (response.StatusCode != System.Net.HttpStatusCode.OK)
@@ -77,14 +78,15 @@ public class TmdbHttpClient
             {
                 return null;
             }
-            languagesDictionary = languagesResponseDataModel.GetConfigurationLanguagesDictionary();
+            languagesDictionary = languagesResponseDataModel.GetConfigurationLanguagesLookup();
 
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
+            MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetSize(1)
                 .SetAbsoluteExpiration(AbsoluteExpirationTime)
                 .SetSlidingExpiration(SlidingExpirationTime);
             _cache.Set(languagesCacheKey, languagesDictionary, cacheEntryOptions);
         }
-        
+
         return languagesDictionary;
     }
 
@@ -95,9 +97,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetIdModelFromResponse(responseJsonString);
     }
 
@@ -108,9 +110,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetMovieModelFromResponse(responseJsonString);
     }
 
@@ -121,9 +123,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetMovieCreditsModelFromResponse(responseJsonString);
     }
 
@@ -134,9 +136,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetMovieExternalIdsModelFromResponse(responseJsonString);
     }
 
@@ -147,9 +149,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetPersonModelFromResponse(responseJsonString);
     }
 
@@ -160,9 +162,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetPersonExternalIdsModelFromResponse(responseJsonString);
     }
 
@@ -173,9 +175,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetPersonImagesModelFromResponse(responseJsonString);
     }
 
@@ -186,9 +188,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetPersonMovieCreditsModelFromResponse(responseJsonString);
     }
 
@@ -199,9 +201,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetPersonTvSeriesCreditsModelFromResponse(responseJsonString);
     }
 
@@ -212,9 +214,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetTvEpisodeModelFromResponse(responseJsonString);
     }
 
@@ -225,9 +227,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetTvEpisodeCreditsModelFromResponse(responseJsonString);
     }
 
@@ -238,9 +240,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetTvEpisodeExternalIdsModelFromResponse(responseJsonString);
     }
 
@@ -251,9 +253,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetTvSeasonModelFromResponse(responseJsonString);
     }
 
@@ -264,9 +266,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetTvSeriesModelFromResponse(responseJsonString);
     }
 
@@ -277,9 +279,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetTvSeriesAggregateCreditsModelFromResponse(responseJsonString);
     }
 
@@ -290,9 +292,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetTvSeriesExternalIdsModelFromResponse(responseJsonString);
     }
 
@@ -303,9 +305,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetWatchProvidersModelFromResponse(responseJsonString);
     }
 
@@ -316,9 +318,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetWatchProvidersModelFromResponse(responseJsonString);
     }
 
@@ -329,9 +331,9 @@ public class TmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetWatchProvidersModelFromResponse(responseJsonString);
     }
 
@@ -342,8 +344,8 @@ public class TmdbHttpClient
         {
             return null;
         }
-        TmdbConfigurationCountriesResponseDataModel countriesResponse = new TmdbConfigurationCountriesResponseDataModel { Countries = configurationCountries };
-        
+        TmdbConfigurationCountriesResponseDataModel countriesResponse = new() { Countries = configurationCountries };
+
         return countriesResponse;
     }
     public static TmdbConfigurationLanguagesResponseDataModel? GetConfigurationLanguagesModelFromResponse(string responseJsonString)
@@ -353,7 +355,7 @@ public class TmdbHttpClient
         {
             return null;
         }
-        TmdbConfigurationLanguagesResponseDataModel languagesResponse = new TmdbConfigurationLanguagesResponseDataModel { Languages = configurationLanguages };
+        TmdbConfigurationLanguagesResponseDataModel languagesResponse = new() { Languages = configurationLanguages };
 
         return languagesResponse;
     }

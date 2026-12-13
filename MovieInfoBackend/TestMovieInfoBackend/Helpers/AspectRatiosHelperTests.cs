@@ -12,11 +12,11 @@ public class AspectRatiosHelperTests
         {
             Results = new WikidataSparqlResultsDataModel
             {
-                Bindings = aspectRatios.Select(aspectRatio => new WikidataAspectRatioBindingDataModel
+                Bindings = [.. aspectRatios.Select(aspectRatio => new WikidataAspectRatioBindingDataModel
                 {
                     AspectRatio = new WikidataSparqlValueDataModel { Type = "uri", Value = $"http://www.wikidata.org/entity/{aspectRatio.wikidataId}" },
                     AspectRatioLabel = aspectRatio.label == null ? null : new WikidataSparqlValueDataModel { Type = "literal", Value = aspectRatio.label },
-                }).ToArray(),
+                })],
             },
         };
     }
@@ -182,7 +182,7 @@ public class AspectRatiosHelperTests
 
         Assert.Equal(26, aspectRatios.Count);
         Assert.Equal(aspectRatios.Select(aspectRatio => aspectRatio.Ratio).Distinct(), aspectRatios.Select(aspectRatio => aspectRatio.Ratio));
-        List<double> decimals = aspectRatios.Select(aspectRatio => double.Parse(aspectRatio.Decimal, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        List<double> decimals = [.. aspectRatios.Select(aspectRatio => double.Parse(aspectRatio.Decimal, System.Globalization.CultureInfo.InvariantCulture))];
         Assert.Equal(decimals.Order(), decimals);
         Assert.Equal("9:16", aspectRatios.First().Ratio);
         Assert.Equal("4:1", aspectRatios.Last().Ratio);
@@ -202,7 +202,7 @@ public class AspectRatiosHelperTests
     {
         List<AspectRatioViewModel> aspectRatios = AspectRatiosHelper.All();
 
-        Assert.All(aspectRatios, aspectRatio => Assert.True(aspectRatio.WikipediaLink == null || aspectRatio.WikipediaLink.StartsWith("https://en.wikipedia.org/wiki/")));
+        Assert.All(aspectRatios, aspectRatio => Assert.True(aspectRatio.WikipediaLink == null || aspectRatio.WikipediaLink.StartsWith("https://en.wikipedia.org/wiki/", StringComparison.Ordinal)));
         Assert.Equal("https://en.wikipedia.org/wiki/Fullscreen_(aspect_ratio)", Assert.Single(aspectRatios, aspectRatio => aspectRatio.Ratio == "4:3").WikipediaLink);
         Assert.Null(Assert.Single(aspectRatios, aspectRatio => aspectRatio.Ratio == "3:2").WikipediaLink);
         // Wikipedia has no page about 17:9 itself, and the digital cinema standards body is not one

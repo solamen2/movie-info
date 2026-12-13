@@ -26,6 +26,7 @@ function AwardList({
       <h3 className="oscar-award-group-title">{title}</h3>
       <ul className="oscar-award-list">
         {awards.map((award, i) => (
+          // oxlint-disable-next-line react/no-array-index-key -- an award has no id, and the list never changes
           <li key={i}>
             <OscarAwardLine award={award} context={context} />
           </li>

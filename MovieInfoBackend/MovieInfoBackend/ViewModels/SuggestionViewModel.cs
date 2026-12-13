@@ -6,25 +6,11 @@ public record SuggestionViewModel
 {
     public SuggestionViewModel(SuggestionDataModel suggestionDataModel)
     {
-        if (suggestionDataModel.Image == null)
-        {
-            this.Image = null;
-        }
-        else
-        {
-            this.Image = new SuggestionImageViewModel(suggestionDataModel.Image);
-        }
+        this.Image = suggestionDataModel.Image == null ? null : new SuggestionImageViewModel(suggestionDataModel.Image);
         this.ItemID = suggestionDataModel.ItemID;
         this.Name = suggestionDataModel.Name;
         this.SearchType = SearchResultType.GetSearchType(suggestionDataModel.ItemID);
-        if (this.SearchType == SearchResultType.Person)
-        {
-            this.MediaType = null;
-        }
-        else
-        {
-            this.MediaType = MediaResultType.GetMediaType(suggestionDataModel.MediaType);
-        }
+        this.MediaType = this.SearchType == SearchResultType.Person ? null : MediaResultType.GetMediaType(suggestionDataModel.MediaType);
         this.Rank = suggestionDataModel.Rank;
         this.KnownFor = suggestionDataModel.KnownFor;
         this.Year = suggestionDataModel.Year;

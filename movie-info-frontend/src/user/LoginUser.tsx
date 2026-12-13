@@ -45,8 +45,8 @@ function LoginUser() {
           `${await describeFailedResponse("Login", response)} Login failed due to a server error, not the credentials. Please try again later.`,
         );
       }
-    } catch (error) {
-      setError(describeFailedRequest("Login", error));
+    } catch (loginError) {
+      setError(describeFailedRequest("Login", loginError));
     }
   }
 

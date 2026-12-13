@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.ViewModels;
 
+namespace TestMovieInfoBackend.DataModels;
+
 // The TMDB sends null for (or leaves out) many fields of its less complete entries: image paths, dates, runtimes, IDs
 // on other sites, and so on. These tests take the ordinary test responses, blank those fields the way the TMDB does,
 // and check that the responses still deserialize (a null for a non-nullable number, or a missing required field,

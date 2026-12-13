@@ -1,12 +1,13 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbTvSeriesDataModelTests
 {
-    private string tmdbHttpClientTvSeriesAggregateCreditsResponse;
-    private string tmdbHttpClientTvSeriesResponse;
+    private readonly string tmdbHttpClientTvSeriesAggregateCreditsResponse;
+    private readonly string tmdbHttpClientTvSeriesResponse;
 
-    public TmdbTvSeriesDataModelTests(ITestOutputHelper output)
+    public TmdbTvSeriesDataModelTests()
     {
         // Arrange
 
@@ -36,7 +37,7 @@ public class TmdbTvSeriesDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
-        
+
         TmdbTvSeriesAggregateCreditsResponseDataModel? tvSeriesAggregateCreditsResponse = TmdbHttpClient.GetTvSeriesAggregateCreditsModelFromResponse(tmdbHttpClientTvSeriesAggregateCreditsResponse);
         TmdbTvSeriesResponseDataModel? tvSeriesResponse = TmdbHttpClient.GetTvSeriesModelFromResponse(tmdbHttpClientTvSeriesResponse);
 
@@ -157,7 +158,7 @@ public class TmdbTvSeriesDataModelTests
     public void TmdbTvSeriesDataModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Act
-        
+
         TmdbTvSeriesAggregateCreditsResponseDataModel? tvSeriesAggregateCreditsResponse = TmdbHttpClient.GetTvSeriesAggregateCreditsModelFromResponse(tmdbHttpClientTvSeriesAggregateCreditsResponse);
         TmdbTvSeriesResponseDataModel? tvSeriesResponse = TmdbHttpClient.GetTvSeriesModelFromResponse(tmdbHttpClientTvSeriesResponse);
 

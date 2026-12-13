@@ -5,6 +5,7 @@ import { usePageTitle } from "../utilities/pageTitle";
 import {
   describeFailedRequest,
   describeFailedResponse,
+  isJsonObject,
 } from "../utilities/utilities";
 
 export interface RegisterResponse {
@@ -40,16 +41,12 @@ function RegisterUser() {
         // The backend lists what is wrong with emails or passwords; any
         // other failure (e.g. the backend being down) has no such list, and
         // may not even be JSON.
-        const data = (await response
+        const data: unknown = await response
           .clone()
           .json()
-          .catch(() => null)) as RegisterResponse | null;
-        if (data?.errors) {
-          const messages = Object.values(
-            data.errors as Record<string, string[]>,
-          )
-            .flat()
-            .join(" ");
+          .catch(() => null);
+        if (isJsonObject(data) && isJsonObject(data.errors)) {
+          const messages = Object.values(data.errors).flat().join(" ");
           setError(messages);
         } else {
           setError(
@@ -57,8 +54,8 @@ function RegisterUser() {
           );
         }
       }
-    } catch (error) {
-      setError(describeFailedRequest("Registration", error));
+    } catch (registrationError) {
+      setError(describeFailedRequest("Registration", registrationError));
     }
   }
 

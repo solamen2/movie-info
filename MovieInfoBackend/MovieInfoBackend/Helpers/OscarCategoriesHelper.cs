@@ -102,8 +102,8 @@ public static class OscarCategoriesHelper
         for (int i = 0; i < words.Length; i++)
         {
             string word = words[i];
-            string letters = new string(word.Where(char.IsLetter).ToArray());
-            if (letters.Length == 0 || letters != letters.ToUpperInvariant())
+            string letters = new([.. word.Where(char.IsLetter)]);
+            if (letters.Length == 0 || letters.Any(letter => letter != char.ToUpperInvariant(letter)))
             {
                 continue;  // Not an all upper case word, so already as it should be
             }

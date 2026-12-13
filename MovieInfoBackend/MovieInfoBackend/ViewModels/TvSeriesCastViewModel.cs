@@ -3,7 +3,7 @@ using MovieInfoBackend.DataModels;
 namespace MovieInfoBackend.ViewModels;
 
 public record TvSeriesCastViewModel
-{    
+{
     public TvSeriesCastViewModel(TmdbTvSeriesAggregateCastDataModel tmdbTvSeriesAggregateCastDataModel,
                                  Guid? testGuid = null)
     {
@@ -12,7 +12,7 @@ public record TvSeriesCastViewModel
         this.Name = tmdbTvSeriesAggregateCastDataModel.Name;
         this.OriginalName = tmdbTvSeriesAggregateCastDataModel.OriginalName;
         this.ProfilePath = tmdbTvSeriesAggregateCastDataModel.ProfilePath;
-        this.Characters = tmdbTvSeriesAggregateCastDataModel.Roles.Select(ttsacrdm => ttsacrdm.Character).ToList();
+        this.Characters = [.. tmdbTvSeriesAggregateCastDataModel.Roles.Select(ttsacrdm => ttsacrdm.Character)];
         this.TotalEpisodeCount = tmdbTvSeriesAggregateCastDataModel.TotalEpisodeCount;
         this.BilledOrder = tmdbTvSeriesAggregateCastDataModel.Order;
     }

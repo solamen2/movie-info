@@ -1,3 +1,4 @@
+using System.Globalization;
 namespace MovieInfoBackend.DataModels;
 
 // One year's row of a BLS time series table (see BlsTimeSeriesResponseDataModel)
@@ -10,6 +11,6 @@ public record BlsTimeSeriesRowDataModel
 
     public override string ToString()
     {
-        return $"Year: {Year}\nMonths: {string.Join(" | ", Months.Select(month => month?.ToString() ?? "-"))}";
+        return $"Year: {Year}\nMonths: {string.Join(" | ", Months.Select(month => month?.ToString(CultureInfo.InvariantCulture) ?? "-"))}";
     }
 }

@@ -24,6 +24,7 @@ function AwardList({
   return (
     <ul className="oscar-award-list" data-testid={testId}>
       {awards.map((award, i) => (
+        // oxlint-disable-next-line react/no-array-index-key -- an award has no id, and the list never changes
         <li key={i}>
           <OscarAwardLine award={award} context="year" />
         </li>
@@ -69,9 +70,11 @@ function CategorySection({ category }: { category: OscarCategory }) {
         )}
       </h3>
       {split ? (
-        category.subsections.map((subsection, i) => (
+        category.subsections.map((subsection) => (
           <div
-            key={i}
+            // A split category's subsections each have a title of their own
+            // (at most one, the undivided rest, has none)
+            key={subsection.section ?? ""}
             className="oscar-category-subsection"
             data-testid="oscar-category-subsection"
           >
@@ -126,8 +129,8 @@ function YearSection({
       <div className="collapsible-body">
         {open && (
           <>
-            {year.categories.map((category, i) => (
-              <CategorySection key={i} category={category} />
+            {year.categories.map((category) => (
+              <CategorySection key={category.category} category={category} />
             ))}
             {year.specialAwards.length > 0 && (
               <div

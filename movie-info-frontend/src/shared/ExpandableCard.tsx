@@ -37,7 +37,8 @@ function offsetWithin(
   while (element && element !== origin) {
     x += element.offsetLeft;
     y += element.offsetTop;
-    const offsetParent = element.offsetParent as HTMLElement | null;
+    const offsetParent: HTMLElement | null =
+      element.offsetParent instanceof HTMLElement ? element.offsetParent : null;
     for (
       let scroller: HTMLElement | null = element.parentElement;
       scroller && scroller !== offsetParent?.parentElement;

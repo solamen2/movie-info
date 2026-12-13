@@ -3,6 +3,8 @@ using System.Text.Json;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
 
+namespace MovieInfoBackend.HttpClients;
+
 public class OmdbHttpClient
 {
     private readonly HttpClient _httpClient;
@@ -29,9 +31,9 @@ public class OmdbHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
+
         return GetModelFromResponse(responseJsonString);
     }
 
@@ -58,7 +60,7 @@ public class OmdbHttpClient
             }
             return null;
         }
-        
+
         return JsonSerializer.Deserialize<OmdbResponseDataModel>(responseJsonString);
     }
 }

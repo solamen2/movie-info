@@ -9,6 +9,7 @@ import {
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
 import ExternalLinkRow from "../shared/ExternalLinkRow";
+import { homepageFact } from "../shared/homepageFact";
 import HorizontalList from "../shared/HorizontalList";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
 import { knownForActorsFact, peopleFact } from "../shared/linkFacts";
@@ -31,12 +32,12 @@ import {
 } from "../utilities/utilities";
 import NetworkCard from "./NetworkCard";
 import SeasonCard from "./SeasonCard";
-import TvSeriesCastCollapsible, {
-  TV_SERIES_CAST_CARD_TYPE,
-} from "./TvSeriesCastCollapsible";
 
 import "../shared/shared.css";
 import "./tvseries.css";
+import TvSeriesCastCollapsible, {
+  TV_SERIES_CAST_CARD_TYPE,
+} from "./TvSeriesCastCollapsible";
 import { sortSeasons } from "./tvSeriesTypes";
 
 // TMDB lists every distinct episode runtime a series has had
@@ -139,16 +140,7 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
       cards,
     ),
     ["Genres", displayGenres(tvSeries.tmdbGenres, tvSeries.omdbGenres)],
-    [
-      "Homepage",
-      tvSeries.homepage ? (
-        <a href={tvSeries.homepage} target="_blank" rel="noopener">
-          {tvSeries.homepage}
-        </a>
-      ) : (
-        "—"
-      ),
-    ],
+    ["Homepage", homepageFact(tvSeries.homepage)],
     ["Origin Countries", displayText(tvSeries.originCountries)],
     ["Production Countries", displayText(tvSeries.productionCountries)],
     ["Origin Language", displayText(tvSeries.originLanguage)],

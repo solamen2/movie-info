@@ -18,7 +18,7 @@ public record TmdbWatchProviderCountryDataModel
         string FlatrateString = (Flatrate == null) ? "Flatrate: []\n" : $"Flatrate:\n*****\n{string.Join("\n\n", Flatrate)}\n*****\n";
         string BuyString = (Buy == null) ? "Buy: []\n" : $"Buy:\n*****\n{string.Join("\n\n", Buy)}\n*****\n";
         string RentString = (Rent == null) ? "Rent: []" : $"Rent:\n*****\n{string.Join("\n\n", Rent)}";
-        
+
         return $"Link: {Link}\n{FlatrateString}{BuyString}{RentString}";
     }
 

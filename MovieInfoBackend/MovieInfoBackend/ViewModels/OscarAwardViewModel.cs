@@ -17,10 +17,10 @@ public record OscarAwardViewModel
         this.OriginalCategory = originalCategory;
         this.IsSpecial = isSpecial;
         this.Winner = row.Winner;
-        this.Films = row.Films.Select((title, i) => new OscarFilmViewModel(title, OscarAwardsHelper.FilmImdbIdOrNull(row.FilmIds[i]))).ToList();
+        this.Films = [.. row.Films.Select((title, i) => new OscarFilmViewModel(title, OscarAwardsHelper.FilmImdbIdOrNull(row.FilmIds[i])))];
         this.Name = row.Name;
-        this.Nominees = row.Nominees.Select((name, i) => new OscarNomineeViewModel(name, OscarAwardsHelper.PersonImdbIdOrNull(row.NomineeIds[i]))).ToList();
-        this.Characters = row.Class == ActingClass && row.Detail != null ? row.Detail.Split('|').ToList() : new List<string>();
+        this.Nominees = [.. row.Nominees.Select((name, i) => new OscarNomineeViewModel(name, OscarAwardsHelper.PersonImdbIdOrNull(row.NomineeIds[i])))];
+        this.Characters = row.Class == ActingClass && row.Detail != null ? [.. row.Detail.Split('|')] : [];
         this.Song = row.CanonicalCategory == OriginalSongCanonicalCategory ? row.Detail : null;
         this.Note = row.Note;
         this.Citation = row.Citation;

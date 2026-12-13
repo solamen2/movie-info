@@ -14,7 +14,7 @@ public class InflationEndpoint
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/inflation", [Authorize]
-            async (
+        async (
                 ClaimsPrincipal user,
                 [FromServices] InflationHttpClient inflationHttpClient) =>
             {
@@ -51,14 +51,14 @@ public class InflationEndpoint
 
     // Null when either series couldn't be downloaded or parsed, which the callers treat as the inflation data being
     // unavailable rather than as an error
-    public async static Task<InflationDataModel?> GetInflationDataModel(InflationHttpClient inflationHttpClient)
+    public static async Task<InflationDataModel?> GetInflationDataModel(InflationHttpClient inflationHttpClient)
     {
         InflationDataModel? inflationDataModel;
         try
         {
             inflationDataModel = await inflationHttpClient.GetInflation();
         }
-        catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or Polly.CircuitBreaker.BrokenCircuitException)
         {
             AppLog.Here().Warning(e, "Downloading the inflation data failed.");
             return null;

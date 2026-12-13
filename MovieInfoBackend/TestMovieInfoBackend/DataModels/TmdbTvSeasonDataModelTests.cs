@@ -1,11 +1,12 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbTvSeasonDataModelTests
 {
-    private string tmdbHttpClientTvSeasonResponse;
+    private readonly string tmdbHttpClientTvSeasonResponse;
 
-    public TmdbTvSeasonDataModelTests(ITestOutputHelper output)
+    public TmdbTvSeasonDataModelTests()
     {
         // Arrange
 
@@ -25,9 +26,9 @@ public class TmdbTvSeasonDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
-        
+
         TmdbTvSeasonResponseDataModel? tvSeasonResponse = TmdbHttpClient.GetTvSeasonModelFromResponse(tmdbHttpClientTvSeasonResponse);
-        
+
         // Assert
 
         Assert.NotNull(tvSeasonResponse);
@@ -94,9 +95,9 @@ public class TmdbTvSeasonDataModelTests
     public void TmdbTvSeasonDataModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Act
-        
+
         TmdbTvSeasonResponseDataModel? tvSeasonResponse = TmdbHttpClient.GetTvSeasonModelFromResponse(tmdbHttpClientTvSeasonResponse);
-        
+
         // Assert
 
         Assert.NotNull(tvSeasonResponse);

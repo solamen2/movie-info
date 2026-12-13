@@ -28,7 +28,7 @@ function TvSeriesCastCollapsible({
 }: TvSeriesCastCollapsibleProps) {
   const [hideEpisodeCount, setHideEpisodeCount] = useState(true);
   const checkboxId = useId();
-  const sortedCast = [...cast].sort(
+  const sortedCast = cast.toSorted(
     (a, b) =>
       b.totalEpisodeCount - a.totalEpisodeCount ||
       a.billedOrder - b.billedOrder,

@@ -1,0 +1,70 @@
+---
+# File and directory name linting (https://ls-lint.org)
+ls:
+  .github/workflows:
+    .yml: kebab-case
+
+  docs:
+    .dir: kebab-case
+    .webp: snake_case
+
+  MovieInfoBackend:
+    # Solution and project folders, and the folders in them, are named like the namespaces they hold
+    .dir: PascalCase
+    # The second form is an interface, named with a leading "I": ILockoutNotifier.cs
+    .cs: PascalCase | regex:I[A-Z][A-Za-z0-9]*
+    .csproj: PascalCase
+    # appsettings.json, appsettings.Development.json, launchSettings.json
+    .json: camelCase | regex:appsettings(\.[A-Z][a-z]+)?
+    .txt: PascalCase
+
+  # Saved responses, named for the client and call they answer
+  MovieInfoBackend/TestMovieInfoBackend/TestData:
+    .json: PascalCase
+    .html: PascalCase
+    .tsv: PascalCase
+
+  movie-info-frontend/src:
+    .dir: lowercase
+    # Components are named for what they export; everything else is camelCase
+    .tsx: PascalCase | camelCase
+    .test.tsx: PascalCase | camelCase
+    .ts: camelCase
+    .test.ts: camelCase
+    .css: kebab-case | PascalCase
+
+  movie-info-frontend/tests:
+    .dir: lowercase
+    .ts: camelCase
+    .setup.ts: camelCase
+    .spec.ts: camelCase
+    .tsx: camelCase
+    .json: camelCase
+
+  movie-info-frontend/public:
+    .svg: kebab-case
+    .png: kebab-case
+    .json: kebab-case
+    .js: camelCase
+
+ignore:
+  - .git
+  - .vale
+  - bruno_api
+  - TestResults
+  - movie-info-frontend/node_modules
+  - movie-info-frontend/dist
+  - movie-info-frontend/coverage
+  - movie-info-frontend/test-results
+  - movie-info-frontend/playwright-report
+  - movie-info-frontend/mock-report
+  - movie-info-frontend/real-report
+  - MovieInfoBackend/.idea
+  - MovieInfoBackend/MovieInfoBackend/bin
+  - MovieInfoBackend/MovieInfoBackend/obj
+  - MovieInfoBackend/MovieInfoBackend/Migrations
+  - MovieInfoBackend/MovieInfoBackend/Properties
+  - MovieInfoBackend/MovieInfoBackend/wwwroot
+  - MovieInfoBackend/TestMovieInfoBackend/bin
+  - MovieInfoBackend/TestMovieInfoBackend/obj
+  - MovieInfoBackend/TestMovieInfoBackend/TestResults

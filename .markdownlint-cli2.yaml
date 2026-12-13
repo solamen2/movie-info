@@ -1,0 +1,18 @@
+---
+# Markdown linting (https://github.com/DavidAnson/markdownlint-cli2)
+config:
+  default: true
+  # Line length: the READMEs are written one paragraph per line
+  MD013: false
+  # Inline HTML: only what the screenshots are laid out with
+  MD033:
+    allowed_elements: [a, b, br, details, hr, img, p, summary, table, td, tr]
+  # Duplicate headings are fine under different parent headings
+  MD024:
+    siblings_only: true
+ignores:
+  - "**/node_modules/**"
+  - "**/bin/**"
+  - "**/obj/**"
+  - "TestResults/**"
+  - ".vale/**"

@@ -1,6 +1,6 @@
-using System.Text.Json.Serialization;
+using MovieInfoBackend.DataModels;
 
-namespace MovieInfoBackend.DataModels;
+namespace MovieInfoBackend.ViewModels;
 
 public record NetworkViewModel
 {
@@ -12,7 +12,7 @@ public record NetworkViewModel
         this.Name = tmdbNetworkDataModel.Name;
         this.OriginCountry = tmdbNetworkDataModel.OriginCountry;
     }
-    
+
     public Guid ID { get; }
     public string? LogoPath { get; }
     public string Name { get; }

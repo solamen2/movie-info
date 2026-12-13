@@ -176,6 +176,7 @@ describe("Accessibility", () => {
 
       const matchMedia = vi.spyOn(window, "matchMedia").mockImplementation(
         (query) =>
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a test double with only what the app uses of a MediaQueryList
           ({
             matches: query === "(max-width: 640px)",
             media: query,
@@ -205,9 +206,10 @@ describe("Accessibility", () => {
       renderApp();
       search("empty");
 
-      expect((await screen.findByRole("status")).textContent).toBe(
-        "No results. Please try another search.",
-      );
+      // The same status first says "Searching…"
+      expect(
+        await screen.findByText("No results. Please try another search."),
+      ).toHaveRole("status");
     });
   });
 });

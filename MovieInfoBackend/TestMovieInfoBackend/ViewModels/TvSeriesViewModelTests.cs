@@ -1,21 +1,21 @@
+using System.Globalization;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.ViewModels;
-using Xunit.Abstractions;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.ViewModels;
 
 public class TvSeriesViewModelTests
 {
-    private string suggestionHttpClientResponse1;
-    private string omdbHttpClientTvSeriesResponse;
-    private string tmdbHttpClientTvSeriesResponse;
-    private string tmdbHttpClientTvSeriesAggregateCreditsResponse;
-    private string tmdbHttpClientTvSeriesWatchProvidersResponse;
-    private string tmdbHttpClientConfigurationCountriesResponse;
-    private string tmdbHttpClientConfigurationLanguagesResponse;
+    private readonly string suggestionHttpClientResponse1;
+    private readonly string omdbHttpClientTvSeriesResponse;
+    private readonly string tmdbHttpClientTvSeriesResponse;
+    private readonly string tmdbHttpClientTvSeriesAggregateCreditsResponse;
+    private readonly string tmdbHttpClientTvSeriesWatchProvidersResponse;
+    private readonly string tmdbHttpClientConfigurationCountriesResponse;
+    private readonly string tmdbHttpClientConfigurationLanguagesResponse;
 
-    public TvSeriesViewModelTests(ITestOutputHelper output)
-    {   
+    public TvSeriesViewModelTests()
+    {
         // Arrange
 
         string testDataFilename1 = "SuggestionHttpClientResponse1.json";
@@ -94,7 +94,7 @@ public class TvSeriesViewModelTests
     public void GetViewModelFromDataModel_ValidDataModel_ReturnsValidViewModel()
     {
         // Arrange (continued)
-        
+
         SuggestionsResponseDataModel? actual1 = SuggestionHttpClient.GetModelFromResponse(suggestionHttpClientResponse1);
         SuggestionDataModel[]? suggestions1 = actual1?.Suggestions;
         Assert.Equal(8, suggestions1?.Length);
@@ -116,28 +116,28 @@ public class TvSeriesViewModelTests
 
         TmdbConfigurationCountriesResponseDataModel? tmdbConfigurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);
         Assert.NotNull(tmdbConfigurationCountriesResponse);
-        TmdbConfigurationCountriesResponseDataModel.ConfigurationCountriesDictionary? tmdbConfigurationCountriesDictionary = tmdbConfigurationCountriesResponse.GetConfigurationCountriesDictionary();
-        Assert.NotNull(tmdbConfigurationCountriesDictionary);
+        TmdbConfigurationCountriesResponseDataModel.ConfigurationCountriesLookup? tmdbConfigurationCountriesLookup = tmdbConfigurationCountriesResponse.GetConfigurationCountriesLookup();
+        Assert.NotNull(tmdbConfigurationCountriesLookup);
 
         TmdbConfigurationLanguagesResponseDataModel? tmdbConfigurationLanguagesResponse = TmdbHttpClient.GetConfigurationLanguagesModelFromResponse(tmdbHttpClientConfigurationLanguagesResponse);
         Assert.NotNull(tmdbConfigurationLanguagesResponse);
-        TmdbConfigurationLanguagesResponseDataModel.ConfigurationLanguagesDictionary? tmdbConfigurationLanguagesDictionary = tmdbConfigurationLanguagesResponse.GetConfigurationLanguagesDictionary();
-        Assert.NotNull(tmdbConfigurationLanguagesDictionary);
+        TmdbConfigurationLanguagesResponseDataModel.ConfigurationLanguagesLookup? tmdbConfigurationLanguagesLookup = tmdbConfigurationLanguagesResponse.GetConfigurationLanguagesLookup();
+        Assert.NotNull(tmdbConfigurationLanguagesLookup);
 
         // Act
 
-        TvSeriesViewModel tvSeriesViewModel = new(suggestionTvSeriesViewModel, 
+        TvSeriesViewModel tvSeriesViewModel = new(suggestionTvSeriesViewModel,
                                                   omdbTvSeriesResponse,
                                                   tmdbTvSeriesResponse,
                                                   tmdbTvSeriesAggregateCreditsResponse,
                                                   tmdbTvSeriesWatchProvidersResponse,
-                                                  tmdbConfigurationCountriesDictionary,
-                                                  tmdbConfigurationLanguagesDictionary,
+                                                  tmdbConfigurationCountriesLookup,
+                                                  tmdbConfigurationLanguagesLookup,
                                                   "https://en.wikipedia.org/wiki/Example_TV_Series",
                                                   null);
-        
+
         // Assert
-        
+
         Assert.NotNull(tvSeriesViewModel);
         Assert.Equal("https://en.wikipedia.org/wiki/Example_TV_Series", tvSeriesViewModel.WikipediaLink);
 
@@ -145,11 +145,11 @@ public class TvSeriesViewModelTests
         Assert.Equal(44, tvSeriesViewModel.OmdbAverageEpisodeRuntimeNumber);
         Assert.NotNull(tvSeriesViewModel.FirstAirDate);
         DateOnly FirstAirDateNotNull = (DateOnly)tvSeriesViewModel.FirstAirDate;
-        Assert.Equal("03/10/1997", FirstAirDateNotNull.ToString("MM/dd/yyy"));
+        Assert.Equal("03/10/1997", FirstAirDateNotNull.ToString("MM/dd/yyy", CultureInfo.InvariantCulture));
         Assert.Equal("Comedy, Drama, Sci-Fi & Fantasy", tvSeriesViewModel.TmdbGenres);
         Assert.NotNull(tvSeriesViewModel.LastAirDate);
         DateOnly LastAirDateNotNull = (DateOnly)tvSeriesViewModel.LastAirDate;
-        Assert.Equal("05/20/2003", LastAirDateNotNull.ToString("MM/dd/yyy"));
+        Assert.Equal("05/20/2003", LastAirDateNotNull.ToString("MM/dd/yyy", CultureInfo.InvariantCulture));
         Assert.Null(tvSeriesViewModel.NextAirDate);
         Assert.Equal("United States of America, Japan", tvSeriesViewModel.OriginCountries);
         Assert.Equal("English", tvSeriesViewModel.OriginLanguage);
@@ -160,7 +160,7 @@ public class TvSeriesViewModelTests
         TvSeriesSeasonViewModel firstSeason = seasons[1];  // NOTE: seasons[0] is not a real aired season
         Assert.NotNull(firstSeason.FirstAirDate);
         DateOnly FirstAirDateSeasonNotNull = (DateOnly)firstSeason.FirstAirDate;
-        Assert.Equal("03/10/1997", FirstAirDateSeasonNotNull.ToString("MM/dd/yyy"));
+        Assert.Equal("03/10/1997", FirstAirDateSeasonNotNull.ToString("MM/dd/yyy", CultureInfo.InvariantCulture));
         Assert.Equal("English, Japanese", tvSeriesViewModel.SpokenLanguages);
         Assert.Equal("Example Character 3", tvSeriesViewModel.Cast[0].Characters[0]);
     }
@@ -169,7 +169,7 @@ public class TvSeriesViewModelTests
     public void TvSeriesViewModel_EmptyAndNonemptyDataFields_ReturnEmptyAndNonemptyValues()
     {
         // Arrange (continued)
-        
+
         SuggestionsResponseDataModel? actual1 = SuggestionHttpClient.GetModelFromResponse(suggestionHttpClientResponse1);
         SuggestionDataModel[]? suggestions1 = actual1?.Suggestions;
         Assert.Equal(8, suggestions1?.Length);
@@ -185,15 +185,15 @@ public class TvSeriesViewModelTests
 
         TmdbConfigurationCountriesResponseDataModel? tmdbConfigurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);
         Assert.NotNull(tmdbConfigurationCountriesResponse);
-        TmdbConfigurationCountriesResponseDataModel.ConfigurationCountriesDictionary? tmdbConfigurationCountriesDictionary = tmdbConfigurationCountriesResponse.GetConfigurationCountriesDictionary();
-        Assert.NotNull(tmdbConfigurationCountriesDictionary);
+        TmdbConfigurationCountriesResponseDataModel.ConfigurationCountriesLookup? tmdbConfigurationCountriesLookup = tmdbConfigurationCountriesResponse.GetConfigurationCountriesLookup();
+        Assert.NotNull(tmdbConfigurationCountriesLookup);
 
         TmdbConfigurationLanguagesResponseDataModel? tmdbConfigurationLanguagesResponse = TmdbHttpClient.GetConfigurationLanguagesModelFromResponse(tmdbHttpClientConfigurationLanguagesResponse);
         Assert.NotNull(tmdbConfigurationLanguagesResponse);
-        TmdbConfigurationLanguagesResponseDataModel.ConfigurationLanguagesDictionary? tmdbConfigurationLanguagesDictionary = tmdbConfigurationLanguagesResponse.GetConfigurationLanguagesDictionary();
-        Assert.NotNull(tmdbConfigurationLanguagesDictionary);
+        TmdbConfigurationLanguagesResponseDataModel.ConfigurationLanguagesLookup? tmdbConfigurationLanguagesLookup = tmdbConfigurationLanguagesResponse.GetConfigurationLanguagesLookup();
+        Assert.NotNull(tmdbConfigurationLanguagesLookup);
 
-        var omdbTvSeriesResponseDataModel = new OmdbResponseDataModel
+        OmdbResponseDataModel omdbTvSeriesResponseDataModel = new()
         {
             Title = "Example TV Series 3",
             Year = "1998–2004",
@@ -209,14 +209,13 @@ public class TvSeriesViewModelTests
             Country = "United States, Japan",
             Awards = "Won 2 Primetime Emmys. 55 wins & 136 nominations total",
             Poster = "https://m.media-amazon.com/images/M/MV5BMDk4MGVkNDAtZjQwZi00MDc3LWE4MmEtY2YyODQ2NDQyMjgxXkEyXkFqcGc@._V1_SX300.jpg",
-            Ratings = new OmdbRatingDataModel[]
-            {
-                new OmdbRatingDataModel
-                {
+            Ratings =
+            [
+                new() {
                     Source = "Internet Movie Database",
                     Value = "8.1/10"
                 }
-            },
+            ],
             Metascore = "N/A",
             ImdbRating = "8.1",
             ImdbVotes = "172,640",
@@ -226,13 +225,13 @@ public class TvSeriesViewModelTests
             Response = "True"
         };
 
-        var tmdbTvSeriesResponseDataModel1 = new TmdbTvSeriesResponseDataModel
+        TmdbTvSeriesResponseDataModel tmdbTvSeriesResponseDataModel1 = new()
         {
             Adult = false,
             BackdropPath = "/lBmlLro9ZfY815ZXE5NKhYNxPRQ.jpg",
-            CreatedBy = new TmdbCreatorDataModel[]
-            {
-                new TmdbCreatorDataModel {
+            CreatedBy =
+            [
+                new() {
                     Id = 12891,
                     CreditId = "52801b45760ee366c254a8b6",
                     Name = "Example Creator Martinez",
@@ -240,22 +239,23 @@ public class TvSeriesViewModelTests
                     Gender = 2,
                     ProfilePath = "/6PJwHV17KTuTRQaqrXBtVCwchcU.jpg"
                 }
-            },
+            ],
             EpisodeRunTime = [],
             FirstAirDate = "N/A",  // Testing this value
-            Genres = new TmdbGenreDataModel[]
-            {
-                new TmdbGenreDataModel {
+            Genres =
+            [
+                new() {
                     Id = 35,
                     Name = "Comedy"
                 }
-            },
+            ],
             Homepage = "",
             Id = 95,
             InProduction = false,
             Languages = ["en", "ja"],
             LastAirDate = "N/A",  // Testing this value
-            LastEpisodeToAir = new TmdbIndividualTvEpisodeIdDataModel {
+            LastEpisodeToAir = new TmdbIndividualTvEpisodeIdDataModel
+            {
                 TmdbId = 949556,
                 Name = "Last Episode",
                 Overview = "This is where the last episode happened again.",
@@ -271,7 +271,8 @@ public class TvSeriesViewModelTests
                 StillPath = "/yRaLZCHG2wvagDY6hPDo6mXqITc.jpg"
             },
             Name = "Example TV Series 3",
-            NextEpisodeToAir = new TmdbIndividualTvEpisodeIdDataModel {
+            NextEpisodeToAir = new TmdbIndividualTvEpisodeIdDataModel
+            {
                 TmdbId = 949556,
                 Name = "Last Episode",
                 Overview = "This is where the ending will happen again.",
@@ -286,15 +287,15 @@ public class TvSeriesViewModelTests
                 ShowId = 95,
                 StillPath = "/yRaLZCHG2wvagDY6hPDo6mXqITc.jpg"
             },
-            Networks = new TmdbNetworkDataModel[]
-            {
-                new TmdbNetworkDataModel {
+            Networks =
+            [
+                new() {
                     Id = 21,
                     LogoPath = "/9GlDHjQj9c2dkfARCR3zlH87R66.png",
                     Name = "The WB",
                     OriginCountry = "US"
                 }
-            },
+            ],
             NumberOfEpisodes = 144,
             NumberOfSeasons = 1,
             OriginCountry = ["US"],
@@ -303,25 +304,25 @@ public class TvSeriesViewModelTests
             Overview = "This series will also go on for a while and many exciting events will happen in it.",
             Popularity = 55.5136,
             PosterPath = "/y7fVZkyheCEQHDUEHwNmYENGfT2.jpg",
-            ProductionCompanies = new TmdbProductionCompanyDataModel[]
-            {
-                new TmdbProductionCompanyDataModel {
+            ProductionCompanies =
+            [
+                new() {
                     Id = 10567,
                     LogoPath = "/kbZu62C3ZwNfOtao1ECIFTzL40Q.png",
                     Name = "Example Productions",
                     OriginCountry = "US"
                 }
-            },
-            ProductionCountries = new TmdbProductionCountryDataModel[]
-            {
-                new TmdbProductionCountryDataModel {
+            ],
+            ProductionCountries =
+            [
+                new() {
                     Iso31661 = "US",
                     Name = "United States of America"
                 }
-            },
-            Seasons = new TmdbTvSeasonDataModel[]
-            {
-                new TmdbTvSeasonDataModel {
+            ],
+            Seasons =
+            [
+                new() {
                     AirDate = "N/A",  // Testing this value
                     EpisodeCount = 12,
                     Id = 59465,
@@ -331,16 +332,16 @@ public class TvSeriesViewModelTests
                     SeasonNumber = 1,
                     VoteAverage = 7.5
                 }
-            },
+            ],
             Softcore = false,
-            SpokenLanguages = new TmdbSpokenLanguageDataModel[]
-            {
-                new TmdbSpokenLanguageDataModel {
+            SpokenLanguages =
+            [
+                new() {
                     EnglishName = "English",
                     Iso6391 = "en",
                     Name = "English"
                 }
-            },
+            ],
             Status = "Returning Series",
             Tagline = "The tagline is short. And a little less punchy.",
             Type = "Scripted",
@@ -348,15 +349,15 @@ public class TvSeriesViewModelTests
             VoteCount = 1999
         };
 
-        var omdbEmptyTvSeriesResponseDataModel = OmdbResponseDataModel.GetEmptyOmdbResponseDataModel();
+        OmdbResponseDataModel omdbEmptyTvSeriesResponseDataModel = OmdbResponseDataModel.GetEmptyOmdbResponseDataModel();
 
-        var tmdbTvSeriesResponseDataModel2 = new TmdbTvSeriesResponseDataModel
+        TmdbTvSeriesResponseDataModel tmdbTvSeriesResponseDataModel2 = new()
         {
             Adult = false,
             BackdropPath = "/lBmlLro9ZfY815ZXE5NKhYNxPRQ.jpg",
-            CreatedBy = new TmdbCreatorDataModel[]
-            {
-                new TmdbCreatorDataModel {
+            CreatedBy =
+            [
+                new() {
                     Id = 12891,
                     CreditId = "52801b45760ee366c254a8b6",
                     Name = "Example Creator Martinez",
@@ -364,22 +365,23 @@ public class TvSeriesViewModelTests
                     Gender = 2,
                     ProfilePath = "/6PJwHV17KTuTRQaqrXBtVCwchcU.jpg"
                 }
-            },
+            ],
             EpisodeRunTime = [],
             FirstAirDate = "",  // Testing this value
-            Genres = new TmdbGenreDataModel[]
-            {
-                new TmdbGenreDataModel {
+            Genres =
+            [
+                new() {
                     Id = 35,
                     Name = "Comedy"
                 }
-            },
+            ],
             Homepage = "",
             Id = 95,
             InProduction = false,
             Languages = ["en", "ja"],
             LastAirDate = "",  // Testing this value
-            LastEpisodeToAir = new TmdbIndividualTvEpisodeIdDataModel {
+            LastEpisodeToAir = new TmdbIndividualTvEpisodeIdDataModel
+            {
                 TmdbId = 949556,
                 Name = "Last Episode",
                 Overview = "This is where the last episode happened.",
@@ -395,7 +397,8 @@ public class TvSeriesViewModelTests
                 StillPath = "/yRaLZCHG2wvagDY6hPDo6mXqITc.jpg"
             },
             Name = "Example TV Series 2",
-            NextEpisodeToAir = new TmdbIndividualTvEpisodeIdDataModel {
+            NextEpisodeToAir = new TmdbIndividualTvEpisodeIdDataModel
+            {
                 TmdbId = 949556,
                 Name = "Last Episode",
                 Overview = "This is where the ending will happen.",
@@ -410,15 +413,15 @@ public class TvSeriesViewModelTests
                 ShowId = 95,
                 StillPath = "/yRaLZCHG2wvagDY6hPDo6mXqITc.jpg"
             },
-            Networks = new TmdbNetworkDataModel[]
-            {
-                new TmdbNetworkDataModel {
+            Networks =
+            [
+                new() {
                     Id = 21,
                     LogoPath = "/9GlDHjQj9c2dkfARCR3zlH87R66.png",
                     Name = "The WB",
                     OriginCountry = "US"
                 }
-            },
+            ],
             NumberOfEpisodes = 144,
             NumberOfSeasons = 1,
             OriginCountry = ["US"],
@@ -427,25 +430,25 @@ public class TvSeriesViewModelTests
             Overview = "This series will go on for a while and many exciting events will happen in it.",
             Popularity = 55.5136,
             PosterPath = "/y7fVZkyheCEQHDUEHwNmYENGfT2.jpg",
-            ProductionCompanies = new TmdbProductionCompanyDataModel[]
-            {
-                new TmdbProductionCompanyDataModel {
+            ProductionCompanies =
+            [
+                new() {
                     Id = 10567,
                     LogoPath = "/kbZu62C3ZwNfOtao1ECIFTzL40Q.png",
                     Name = "Example Productions",
                     OriginCountry = "US"
                 }
-            },
-            ProductionCountries = new TmdbProductionCountryDataModel[]
-            {
-                new TmdbProductionCountryDataModel {
+            ],
+            ProductionCountries =
+            [
+                new() {
                     Iso31661 = "US",
                     Name = "United States of America"
                 }
-            },
-            Seasons = new TmdbTvSeasonDataModel[]
-            {
-                new TmdbTvSeasonDataModel {
+            ],
+            Seasons =
+            [
+                new() {
                     AirDate = "",  // Testing this value
                     EpisodeCount = 12,
                     Id = 59465,
@@ -455,16 +458,16 @@ public class TvSeriesViewModelTests
                     SeasonNumber = 1,
                     VoteAverage = 7.5
                 }
-            },
+            ],
             Softcore = false,
-            SpokenLanguages = new TmdbSpokenLanguageDataModel[]
-            {
-                new TmdbSpokenLanguageDataModel {
+            SpokenLanguages =
+            [
+                new() {
                     EnglishName = "English",
                     Iso6391 = "en",
                     Name = "English"
                 }
-            },
+            ],
             Status = "Returning Series",
             Tagline = "The tagline is short. And punchy and...it's a little too long.",
             Type = "Scripted",
@@ -474,28 +477,28 @@ public class TvSeriesViewModelTests
 
         // Act
 
-        TvSeriesViewModel tvSeriesViewModel = new(suggestionTvSeriesViewModel, 
+        TvSeriesViewModel tvSeriesViewModel = new(suggestionTvSeriesViewModel,
                                                   omdbTvSeriesResponseDataModel,
                                                   tmdbTvSeriesResponseDataModel1,
                                                   tmdbTvSeriesAggregateCreditsResponse,
                                                   tmdbTvSeriesWatchProvidersResponse,
-                                                  tmdbConfigurationCountriesDictionary,
-                                                  tmdbConfigurationLanguagesDictionary,
+                                                  tmdbConfigurationCountriesLookup,
+                                                  tmdbConfigurationLanguagesLookup,
                                                   "https://en.wikipedia.org/wiki/Example_TV_Series",
                                                   null);
 
-        TvSeriesViewModel tvSeriesViewModel2 = new(suggestionTvSeriesViewModel, 
+        TvSeriesViewModel tvSeriesViewModel2 = new(suggestionTvSeriesViewModel,
                                                   omdbEmptyTvSeriesResponseDataModel,
                                                   tmdbTvSeriesResponseDataModel2,
                                                   tmdbTvSeriesAggregateCreditsResponse,
                                                   tmdbTvSeriesWatchProvidersResponse,
-                                                  tmdbConfigurationCountriesDictionary,
-                                                  tmdbConfigurationLanguagesDictionary,
+                                                  tmdbConfigurationCountriesLookup,
+                                                  tmdbConfigurationLanguagesLookup,
                                                   "https://en.wikipedia.org/wiki/Example_TV_Series",
                                                   null);
-        
+
         // Assert
-        
+
         Assert.NotNull(tvSeriesViewModel);
         Assert.Equal("https://en.wikipedia.org/wiki/Example_TV_Series", tvSeriesViewModel.WikipediaLink);
 
@@ -504,7 +507,7 @@ public class TvSeriesViewModelTests
         Assert.Null(tvSeriesViewModel.LastAirDate);
         Assert.NotNull(tvSeriesViewModel.NextAirDate);
         DateOnly NextAirDateNotNull = (DateOnly)tvSeriesViewModel.NextAirDate;
-        Assert.Equal("09/02/2002", NextAirDateNotNull.ToString("MM/dd/yyy"));
+        Assert.Equal("09/02/2002", NextAirDateNotNull.ToString("MM/dd/yyy", CultureInfo.InvariantCulture));
         Assert.Null(tvSeriesViewModel.Seasons[0].FirstAirDate);
 
         Assert.NotNull(tvSeriesViewModel2);
@@ -514,7 +517,7 @@ public class TvSeriesViewModelTests
         Assert.Null(tvSeriesViewModel2.LastAirDate);
         Assert.NotNull(tvSeriesViewModel2.NextAirDate);
         DateOnly NextAirDate2NotNull = (DateOnly)tvSeriesViewModel2.NextAirDate;
-        Assert.Equal("05/01/2004", NextAirDate2NotNull.ToString("MM/dd/yyy"));
+        Assert.Equal("05/01/2004", NextAirDate2NotNull.ToString("MM/dd/yyy", CultureInfo.InvariantCulture));
         Assert.Null(tvSeriesViewModel2.Seasons[0].FirstAirDate);
     }
 
@@ -522,7 +525,7 @@ public class TvSeriesViewModelTests
     public void TvSeriesViewModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Arrange (continued)
-        
+
         SuggestionsResponseDataModel? actual1 = SuggestionHttpClient.GetModelFromResponse(suggestionHttpClientResponse1);
         SuggestionDataModel[]? suggestions1 = actual1?.Suggestions;
         Assert.Equal(8, suggestions1?.Length);
@@ -544,29 +547,29 @@ public class TvSeriesViewModelTests
 
         TmdbConfigurationCountriesResponseDataModel? tmdbConfigurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);
         Assert.NotNull(tmdbConfigurationCountriesResponse);
-        TmdbConfigurationCountriesResponseDataModel.ConfigurationCountriesDictionary? tmdbConfigurationCountriesDictionary = tmdbConfigurationCountriesResponse.GetConfigurationCountriesDictionary();
-        Assert.NotNull(tmdbConfigurationCountriesDictionary);
+        TmdbConfigurationCountriesResponseDataModel.ConfigurationCountriesLookup? tmdbConfigurationCountriesLookup = tmdbConfigurationCountriesResponse.GetConfigurationCountriesLookup();
+        Assert.NotNull(tmdbConfigurationCountriesLookup);
 
         TmdbConfigurationLanguagesResponseDataModel? tmdbConfigurationLanguagesResponse = TmdbHttpClient.GetConfigurationLanguagesModelFromResponse(tmdbHttpClientConfigurationLanguagesResponse);
         Assert.NotNull(tmdbConfigurationLanguagesResponse);
-        TmdbConfigurationLanguagesResponseDataModel.ConfigurationLanguagesDictionary? tmdbConfigurationLanguagesDictionary = tmdbConfigurationLanguagesResponse.GetConfigurationLanguagesDictionary();
-        Assert.NotNull(tmdbConfigurationLanguagesDictionary);
+        TmdbConfigurationLanguagesResponseDataModel.ConfigurationLanguagesLookup? tmdbConfigurationLanguagesLookup = tmdbConfigurationLanguagesResponse.GetConfigurationLanguagesLookup();
+        Assert.NotNull(tmdbConfigurationLanguagesLookup);
 
         // Act
 
-        TvSeriesViewModel tvSeriesViewModel = new(suggestionTvSeriesViewModel, 
+        TvSeriesViewModel tvSeriesViewModel = new(suggestionTvSeriesViewModel,
                                                   omdbTvSeriesResponse,
                                                   tmdbTvSeriesResponse,
                                                   tmdbTvSeriesAggregateCreditsResponse,
                                                   tmdbTvSeriesWatchProvidersResponse,
-                                                  tmdbConfigurationCountriesDictionary,
-                                                  tmdbConfigurationLanguagesDictionary,
+                                                  tmdbConfigurationCountriesLookup,
+                                                  tmdbConfigurationLanguagesLookup,
                                                   "https://en.wikipedia.org/wiki/Example_TV_Series",
                                                   [new AspectRatioViewModel("16:9", "1.78", "Widescreen", "The shape of HDTVs.", "https://en.wikipedia.org/wiki/16:9_aspect_ratio")],
                                                   default(Guid));
-        
+
         // Assert
-        
+
         Assert.NotNull(tvSeriesViewModel);
         Assert.Equal("https://en.wikipedia.org/wiki/Example_TV_Series", tvSeriesViewModel.WikipediaLink);
 

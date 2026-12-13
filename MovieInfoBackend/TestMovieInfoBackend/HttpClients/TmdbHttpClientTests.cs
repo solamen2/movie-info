@@ -1,21 +1,20 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Moq.Protected;
 using MovieInfoBackend.DataModels;
 using System.Net;
-using Xunit.Abstractions;
 using static MovieInfoBackend.DataModels.TmdbConfigurationCountriesResponseDataModel;
 using static MovieInfoBackend.DataModels.TmdbConfigurationLanguagesResponseDataModel;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.HttpClients;
 
 public class TmdbHttpClientTests
 {
-    private string malformedResponse;
-    private string findByImdbIdErrorResponse;
+    private readonly string malformedResponse;
+    private readonly string findByImdbIdErrorResponse;
 
-    public TmdbHttpClientTests(ITestOutputHelper output)
+    public TmdbHttpClientTests()
     {
         // Arrange
 
@@ -200,37 +199,37 @@ public class TmdbHttpClientTests
         httpMessageHandlerMock = GetMockHttpMessageHandlerBadRequest();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse1 = await tmdbHttpClient.GetTvEpisodeExternalIds(-1, 1 ,1);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse1 = await tmdbHttpClient.GetTvEpisodeExternalIds(-1, 1, 1);
 
         httpMessageHandlerMock = GetMockHttpMessageHandlerBadRequest();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse2 = await tmdbHttpClient.GetTvEpisodeExternalIds(1, -1 ,1);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse2 = await tmdbHttpClient.GetTvEpisodeExternalIds(1, -1, 1);
 
         httpMessageHandlerMock = GetMockHttpMessageHandlerBadRequest();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse3 = await tmdbHttpClient.GetTvEpisodeExternalIds(1, 1 ,-1);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse3 = await tmdbHttpClient.GetTvEpisodeExternalIds(1, 1, -1);
 
         httpMessageHandlerMock = GetMockHttpMessageHandlerBadRequest();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse4 = await tmdbHttpClient.GetTvEpisodeExternalIds(-1, -1 ,1);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse4 = await tmdbHttpClient.GetTvEpisodeExternalIds(-1, -1, 1);
 
         httpMessageHandlerMock = GetMockHttpMessageHandlerBadRequest();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse5 = await tmdbHttpClient.GetTvEpisodeExternalIds(-1, 1 ,-1);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse5 = await tmdbHttpClient.GetTvEpisodeExternalIds(-1, 1, -1);
 
         httpMessageHandlerMock = GetMockHttpMessageHandlerBadRequest();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse6 = await tmdbHttpClient.GetTvEpisodeExternalIds(1, -1 ,-1);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse6 = await tmdbHttpClient.GetTvEpisodeExternalIds(1, -1, -1);
 
         httpMessageHandlerMock = GetMockHttpMessageHandlerBadRequest();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse7 = await tmdbHttpClient.GetTvEpisodeExternalIds(-1, -1 ,-1);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse7 = await tmdbHttpClient.GetTvEpisodeExternalIds(-1, -1, -1);
 
         httpMessageHandlerMock = GetMockHttpMessageHandlerBadRequest();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
@@ -333,7 +332,7 @@ public class TmdbHttpClientTests
 
     [Fact]
     public async Task GetMedia_HttpClientInternalServerError_ReturnsNull()
-    {        
+    {
         // Arrange
         Mock<HttpMessageHandler> httpMessageHandlerMock;
         HttpClient httpClient;
@@ -345,103 +344,103 @@ public class TmdbHttpClientTests
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        ConfigurationCountriesDictionary? configurationCountriesDictionary = await tmdbHttpClient.GetCountries();
+        ConfigurationCountriesLookup? configurationCountriesDictionary = await tmdbHttpClient.GetCountries();
 
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
-        ConfigurationLanguagesDictionary? configurationLanguagesDictionary = await tmdbHttpClient.GetLanguages();
-        
+        ConfigurationLanguagesLookup? configurationLanguagesDictionary = await tmdbHttpClient.GetLanguages();
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbIdResponseDataModel? idResponse = await tmdbHttpClient.GetFindByImdbIdResults("test");
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbMovieResponseDataModel? movieResponse = await tmdbHttpClient.GetMovie(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbMovieCreditsResponseDataModel? movieCreditsResponse = await tmdbHttpClient.GetMovieCredits(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbMovieExternalIdsResponseDataModel? movieExternalIdsResponse = await tmdbHttpClient.GetMovieExternalIds(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbPersonResponseDataModel? personResponse = await tmdbHttpClient.GetPerson(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbPersonExternalIdsResponseDataModel? personExternalIdsResponse = await tmdbHttpClient.GetPersonExternalIds(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbPersonImagesResponseDataModel? personImagesResponse = await tmdbHttpClient.GetPersonImages(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbPersonMovieCreditsResponseDataModel? personMovieCreditsResponse = await tmdbHttpClient.GetPersonMovieCredits(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbPersonTvSeriesCreditsResponseDataModel? personTvSeriesCreditsResponse = await tmdbHttpClient.GetPersonTvSeriesCredits(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbTvEpisodeResponseDataModel? tvEpisodeResponse = await tmdbHttpClient.GetTvEpisode(1, 1, 1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbTvEpisodeCreditsResponseDataModel? tvEpisodeCreditsResponse = await tmdbHttpClient.GetTvEpisodeCredits(1, 1, 1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse = await tmdbHttpClient.GetTvEpisodeExternalIds(1, 1, 1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbTvSeasonResponseDataModel? tvSeasonResponse = await tmdbHttpClient.GetTvSeason(1, 1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbTvSeriesResponseDataModel? tvSeriesResponse = await tmdbHttpClient.GetTvSeries(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbTvSeriesAggregateCreditsResponseDataModel? tvSeriesAggregateCreditsResponse = await tmdbHttpClient.GetTvSeriesAggregateCredits(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbTvSeriesExternalIdsResponseDataModel? tvSeriesExternalIdsResponse = await tmdbHttpClient.GetTvSeriesExternalIds(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbWatchProvidersResponseDataModel? movieWatchProvidersResponse = await tmdbHttpClient.GetMovieWatchProviders(1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
         TmdbWatchProvidersResponseDataModel? tvSeasonWatchProvidersResponse = await tmdbHttpClient.GetTvSeasonWatchProviders(1, 1);
-        
+
         httpMessageHandlerMock = GetMockHttpMessageHandlerInternalServerError();
         httpClient = new HttpClient(httpMessageHandlerMock.Object);
         tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
@@ -475,7 +474,7 @@ public class TmdbHttpClientTests
     public async Task GetMedia_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -484,15 +483,15 @@ public class TmdbHttpClientTests
                 ItExpr.IsAny<CancellationToken>())
             .ThrowsAsync(new TaskCanceledException("Request timed out"));
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
         IMemoryCache? memoryCache = GetMemoryCache();
         Assert.NotNull(memoryCache);
-        TmdbHttpClient tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
+        TmdbHttpClient tmdbHttpClient = new(httpClient, memoryCache);
 
         // Act & Assert
 
-        await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetCountries());
-        await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetLanguages());
+        await Assert.ThrowsAsync<TaskCanceledException>(tmdbHttpClient.GetCountries);
+        await Assert.ThrowsAsync<TaskCanceledException>(tmdbHttpClient.GetLanguages);
         await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetFindByImdbIdResults("test"));
         await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetMovie(1));
         await Assert.ThrowsAsync<TaskCanceledException>(() => tmdbHttpClient.GetMovieCredits(1));
@@ -522,7 +521,7 @@ public class TmdbHttpClientTests
     public async Task GetMedia_EdgeCaseImdbIds_ReturnEmptyResults(string query)
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -535,10 +534,10 @@ public class TmdbHttpClientTests
                 Content = new StringContent(findByImdbIdErrorResponse) // Empty response
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
         IMemoryCache? memoryCache = GetMemoryCache();
         Assert.NotNull(memoryCache);
-        TmdbHttpClient tmdbHttpClient = new TmdbHttpClient(httpClient, memoryCache);
+        TmdbHttpClient tmdbHttpClient = new(httpClient, memoryCache);
 
         // Act
         TmdbIdResponseDataModel? result = await tmdbHttpClient.GetFindByImdbIdResults(query);
@@ -557,10 +556,10 @@ public class TmdbHttpClientTests
         Assert.Empty(result.TvSeasonResults);
     }
 
-    private Mock<HttpMessageHandler> GetMockHttpMessageHandlerInternalServerError()
+    private static Mock<HttpMessageHandler> GetMockHttpMessageHandlerInternalServerError()
     {
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
-        
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
+
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -572,14 +571,14 @@ public class TmdbHttpClientTests
                 StatusCode = HttpStatusCode.InternalServerError,
                 Content = new StringContent("Internal Server Error")
             });
-        
+
         return httpMessageHandlerMock;
     }
 
-    private Mock<HttpMessageHandler> GetMockHttpMessageHandlerBadRequest()
+    private static Mock<HttpMessageHandler> GetMockHttpMessageHandlerBadRequest()
     {
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
-        
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
+
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -591,13 +590,13 @@ public class TmdbHttpClientTests
                 StatusCode = HttpStatusCode.BadRequest,
                 Content = new StringContent("Invalid response")
             });
-        
+
         return httpMessageHandlerMock;
     }
 
-    private IMemoryCache? GetMemoryCache()
+    private static IMemoryCache? GetMemoryCache()
     {
-        ServiceCollection services = new ServiceCollection();
+        ServiceCollection services = new();
         services.AddMemoryCache();
         ServiceProvider serviceProvider = services.BuildServiceProvider();
         return serviceProvider.GetService<IMemoryCache>();

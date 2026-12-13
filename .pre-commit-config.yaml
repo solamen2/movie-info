@@ -1,0 +1,85 @@
+---
+# Checks run on every commit (https://pre-commit.com), and on everything in CI (see .github/workflows/lint.yml).
+#
+# One-time setup:   brew install pre-commit   (or: pipx install pre-commit)
+#                   pre-commit install
+# Run on all files: pre-commit run --all-files
+# Update the hooks: pre-commit autoupdate
+#
+# The frontend's own linting (Oxlint, Oxfmt, tsc) is not here, since it needs node_modules: run `npm run lint` and
+# `npm run format:check` in movie-info-frontend, as CI does.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-json
+        # These are read by tools that allow comments in JSON, and have comments
+        exclude: (appsettings.*\.json|tsconfig.*\.json|\.oxlintrc\.json|\.vscode/.*\.json)$
+      - id: check-toml
+      - id: check-symlinks
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: mixed-line-ending
+        args: ["--fix=no"]
+      - id: detect-private-key
+
+  # Secrets (API keys, tokens, passwords, certificates) about to be committed. Configured in .gitleaks.toml.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # GitHub Actions workflows: syntax and the shell scripts in them (actionlint), then their security (zizmor)
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        # Every audit, including the ones that are a matter of taste
+        args: ["--persona=pedantic"]
+
+  # Dockerfile. Configured in .hadolint.yaml. (This hook downloads the hadolint binary itself: hadolint's own hooks
+  # need either Docker or a separately installed hadolint.)
+  - repo: https://github.com/AleksaC/hadolint-py
+    rev: v2.15.1
+    hooks:
+      - id: hadolint
+
+  # YAML. Configured in .yamllint.yml.
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+        args: ["--strict", "-c", ".yamllint.yml"]
+
+  # Markdown structure. Configured in .markdownlint-cli2.yaml.
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+
+  # Prose in the Markdown files (spelling, repeated words). Configured in .vale.ini.
+  - repo: https://github.com/errata-ai/vale
+    rev: v3.29.0
+    hooks:
+      - id: vale
+        files: \.md$
+
+  # File and directory names. Configured in .ls-lint.yml.
+  - repo: local
+    hooks:
+      - id: ls-lint
+        name: ls-lint
+        language: node
+        additional_dependencies: ["@ls-lint/ls-lint@2.3.2"]
+        entry: ls-lint
+        pass_filenames: false
+        always_run: true

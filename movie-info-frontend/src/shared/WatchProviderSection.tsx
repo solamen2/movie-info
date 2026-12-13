@@ -29,7 +29,7 @@ function WatchProviderSection({
   ].filter(({ providers }) => providers.length > 0);
   if (available.length === 0) return null;
   const shown = available.find((a) => a.way === selectedWay) ?? available[0];
-  const sorted = [...shown.providers].sort(
+  const sorted = shown.providers.toSorted(
     (a, b) => a.displayPriority - b.displayPriority,
   );
 

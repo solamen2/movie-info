@@ -3,6 +3,7 @@ import { useState } from "react";
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
 import ExternalLinkRow from "../shared/ExternalLinkRow";
+import { homepageFact } from "../shared/homepageFact";
 import HorizontalList from "../shared/HorizontalList";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
 import { knownForCreditFact } from "../shared/linkFacts";
@@ -30,10 +31,10 @@ import MovieCrewCard from "./MovieCrewCard";
 import PersonOscars from "./PersonOscars";
 import { imdbNameUrl, sortByDateDescending } from "./personTypes";
 import ProfileImagesList from "./ProfileImagesList";
-import TvSeriesCastCard from "./TvSeriesCastCard";
 
 import "../shared/shared.css";
 import "./person.css";
+import TvSeriesCastCard from "./TvSeriesCastCard";
 import TvSeriesCrewCard from "./TvSeriesCrewCard";
 
 const GENDER_LABELS: Record<TmdbGender, string> = {
@@ -185,16 +186,7 @@ function PersonPanel({ itemId }: PersonPanelProps) {
     ["Deathday", displayDate(person.deathday)],
     ["Place of Birth", displayText(person.placeOfBirth)],
     ["Gender", GENDER_LABELS[person.gender]],
-    [
-      "Homepage",
-      person.homepage ? (
-        <a href={person.homepage} target="_blank" rel="noopener">
-          {person.homepage}
-        </a>
-      ) : (
-        "—"
-      ),
-    ],
+    ["Homepage", homepageFact(person.homepage)],
   ];
 
   return (

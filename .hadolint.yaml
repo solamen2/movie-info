@@ -1,0 +1,10 @@
+---
+# Dockerfile linting (https://github.com/hadolint/hadolint)
+# Everything fails the check, down to style suggestions
+failure-threshold: style
+ignored:
+  # Pin versions of apt packages: they are only used in the build stage, and pinned versions disappear from the
+  # distribution's archive, which would break the build
+  - DL3008
+  # Non-numeric user id: $APP_UID is the numeric id the .NET images define for their non-root user
+  - DL3066

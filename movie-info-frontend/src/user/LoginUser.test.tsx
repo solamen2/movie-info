@@ -6,6 +6,22 @@ import { describe, expect, it } from "vitest";
 import { server } from "../../tests/mocks/node";
 import LoginUser from "./LoginUser";
 
+async function loginError(): Promise<string | null> {
+  render(
+    <MemoryRouter>
+      <LoginUser />
+    </MemoryRouter>,
+  );
+  fireEvent.change(screen.getByLabelText("Email"), {
+    target: { value: "test@example.com" },
+  });
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "Pass123!@#" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Login" }));
+  return (await screen.findByRole("alert")).textContent;
+}
+
 // screen.logTestingPlaygroundURL();
 describe("LoginUser", () => {
   describe("When using good login info", () => {
@@ -73,22 +89,6 @@ describe("LoginUser", () => {
     });
   });
   describe("When the login fails for a reason other than the credentials", () => {
-    async function loginError(): Promise<string | null> {
-      render(
-        <MemoryRouter>
-          <LoginUser />
-        </MemoryRouter>,
-      );
-      fireEvent.change(screen.getByLabelText("Email"), {
-        target: { value: "test@example.com" },
-      });
-      fireEvent.change(screen.getByLabelText("Password"), {
-        target: { value: "Pass123!@#" },
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Login" }));
-      return (await screen.findByRole("alert")).textContent;
-    }
-
     it("Should say the account is locked after too many failed attempts", async () => {
       server.use(
         http.post("/api/login", () =>

@@ -1,13 +1,14 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbWatchProviderDataModelTests
 {
-    private string tmdbHttpClientMovieWatchProvidersResponse;
-    private string tmdbHttpClientTvSeasonWatchProvidersResponse;
-    private string tmdbHttpClientTvSeriesWatchProvidersResponse;
+    private readonly string tmdbHttpClientMovieWatchProvidersResponse;
+    private readonly string tmdbHttpClientTvSeasonWatchProvidersResponse;
+    private readonly string tmdbHttpClientTvSeriesWatchProvidersResponse;
 
-    public TmdbWatchProviderDataModelTests(ITestOutputHelper output)
+    public TmdbWatchProviderDataModelTests()
     {
         // Arrange
 
@@ -47,7 +48,7 @@ public class TmdbWatchProviderDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Assert
-        
+
         TmdbWatchProvidersResponseDataModel? movieWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientMovieWatchProvidersResponse);
         TmdbWatchProvidersResponseDataModel? tvSeasonWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeasonWatchProvidersResponse);
         TmdbWatchProvidersResponseDataModel? tvSeriesWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeriesWatchProvidersResponse);
@@ -127,7 +128,7 @@ public class TmdbWatchProviderDataModelTests
     public void TmdbWatchProvidersDataModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Assert
-        
+
         TmdbWatchProvidersResponseDataModel? movieWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientMovieWatchProvidersResponse);
         TmdbWatchProvidersResponseDataModel? tvSeasonWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeasonWatchProvidersResponse);
         TmdbWatchProvidersResponseDataModel? tvSeriesWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeriesWatchProvidersResponse);

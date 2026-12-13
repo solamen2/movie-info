@@ -44,6 +44,7 @@ function useTuckedAway(routeKey: string) {
 
   useEffect(() => {
     scrolledByUser.current = false;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- routeKey is what restarts it: a new page starts from scratch
   }, [routeKey]);
 
   useEffect(() => {

@@ -47,6 +47,54 @@ function findCard(panel: HTMLElement, testId: string, text: string) {
   return card;
 }
 
+function castCardTexts() {
+  return screen.getAllByTestId("cast-card").map((c) => c.textContent);
+}
+
+function renderTvSeriesWithCast() {
+  const [brown, jones] = tvSeriesDataJson1.cast;
+  server.use(
+    http.get("/api/tvseries", () =>
+      HttpResponse.json({
+        ...tvSeriesDataJson1,
+        cast: [
+          brown,
+          jones,
+          {
+            ...jones,
+            id: "c3",
+            tmdbId: 90003,
+            name: "Example Green",
+            characters: ["Neighbor"],
+            totalEpisodeCount: 37,
+            billedOrder: 5,
+          },
+          {
+            ...jones,
+            id: "c4",
+            tmdbId: 90004,
+            name: "Example White",
+            characters: ["Narrator"],
+            totalEpisodeCount: 90,
+            billedOrder: 9,
+          },
+        ],
+      }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <TvSeriesPanel itemId="tt10000002" />
+    </MemoryRouter>,
+  );
+}
+
+function castNames() {
+  return screen
+    .queryAllByTestId("cast-card")
+    .map((c) => c.querySelector(".person-card-name")?.textContent);
+}
+
 describe("TvSeriesPanel", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -424,10 +472,6 @@ describe("TvSeriesPanel", () => {
   });
 
   describe("When the Cast section's 'Hide number of episodes' checkbox is used", () => {
-    function castCardTexts() {
-      return screen.getAllByTestId("cast-card").map((c) => c.textContent);
-    }
-
     it("Should be checked by default and hide every cast member's episode count", async () => {
       await searchAndSelectExampleTvSeries();
       await screen.findByTestId("tv-series-panel");
@@ -898,50 +942,6 @@ describe("TvSeriesPanel", () => {
   });
 
   describe("When the cast appear in different numbers of episodes", () => {
-    function renderTvSeriesWithCast() {
-      const [brown, jones] = tvSeriesDataJson1.cast;
-      server.use(
-        http.get("/api/tvseries", () =>
-          HttpResponse.json({
-            ...tvSeriesDataJson1,
-            cast: [
-              brown,
-              jones,
-              {
-                ...jones,
-                id: "c3",
-                tmdbId: 90003,
-                name: "Example Green",
-                characters: ["Neighbor"],
-                totalEpisodeCount: 37,
-                billedOrder: 5,
-              },
-              {
-                ...jones,
-                id: "c4",
-                tmdbId: 90004,
-                name: "Example White",
-                characters: ["Narrator"],
-                totalEpisodeCount: 90,
-                billedOrder: 9,
-              },
-            ],
-          }),
-        ),
-      );
-      render(
-        <MemoryRouter>
-          <TvSeriesPanel itemId="tt10000002" />
-        </MemoryRouter>,
-      );
-    }
-
-    function castNames() {
-      return screen
-        .queryAllByTestId("cast-card")
-        .map((c) => c.querySelector(".person-card-name")?.textContent);
-    }
-
     it("Should list the cast by number of episodes, most first, in billed order among equals", async () => {
       renderTvSeriesWithCast();
       await screen.findByTestId("tv-series-panel");

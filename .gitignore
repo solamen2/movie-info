@@ -4,3 +4,13 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 *.env
+
+# Keys and certificates never belong in the repository
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Test output and macOS folder metadata
+TestResults/
+.DS_Store

@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import DeferredImage from "./DeferredImage";
 
+// What the observer calls back until the test has seen the real callback
+const ignoreEntries: IntersectionObserverCallback = () => undefined;
+
 describe("DeferredImage", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -22,7 +25,7 @@ describe("DeferredImage", () => {
   });
 
   it("holds the image's place until it comes near the screen", () => {
-    let notify: IntersectionObserverCallback = () => undefined;
+    let notify = ignoreEntries;
     const unobserve = vi.fn<IntersectionObserver["unobserve"]>();
     vi.stubGlobal(
       "IntersectionObserver",
@@ -52,9 +55,11 @@ describe("DeferredImage", () => {
 
     act(() => {
       notify(
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a test double with only what DeferredImage reads of an entry
         [
           { target: placeholder, isIntersecting: false },
         ] as IntersectionObserverEntry[],
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- DeferredImage doesn't use the observer it is called back with
         {} as IntersectionObserver,
       );
     });
@@ -62,9 +67,11 @@ describe("DeferredImage", () => {
 
     act(() => {
       notify(
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a test double with only what DeferredImage reads of an entry
         [
           { target: placeholder, isIntersecting: true },
         ] as IntersectionObserverEntry[],
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- DeferredImage doesn't use the observer it is called back with
         {} as IntersectionObserver,
       );
     });

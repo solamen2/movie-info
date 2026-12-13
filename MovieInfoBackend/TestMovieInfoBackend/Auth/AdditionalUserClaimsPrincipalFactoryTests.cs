@@ -16,7 +16,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
 
     public AdditionalUserClaimsPrincipalFactoryTests()
     {
-        #pragma warning disable CS8625 // Cannot convert null literal to non-nullable reference type.
+#pragma warning disable CS8625 // Cannot convert null literal to non-nullable reference type.
         userManagerMock = new Mock<UserManager<ApplicationUser>>(
             Mock.Of<IUserStore<ApplicationUser>>(),
             null, null, null, null, null, null, null, null);
@@ -24,9 +24,9 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         roleManagerMock = new Mock<RoleManager<IdentityRole>>(
             Mock.Of<IRoleStore<IdentityRole>>(),
             null, null, null, null);
-        #pragma warning restore CS8625 // Cannot convert null literal to non-nullable reference type.
+#pragma warning restore CS8625 // Cannot convert null literal to non-nullable reference type.
 
-        var identityOptions = new IdentityOptions();
+        IdentityOptions identityOptions = new();
         optionsAccessorMock = new Mock<IOptions<IdentityOptions>>();
         optionsAccessorMock.Setup(x => x.Value).Returns(identityOptions);
 
@@ -40,7 +40,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
     public async Task CreateAsync_UserWithEmailAndIsSearchUser_ReturnsClaimsPrincipalWithBothClaims()
     {
         // Arrange
-        var user = new ApplicationUser
+        ApplicationUser user = new()
         {
             Id = "test-id",
             UserName = "testuser",
@@ -53,7 +53,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         userManagerMock.Setup(x => x.GetUserNameAsync(user))
             .ReturnsAsync(user.UserName);
         userManagerMock.Setup(x => x.GetRolesAsync(user))
-            .ReturnsAsync(new List<string>());
+            .ReturnsAsync([]);
 
         // Act
         ClaimsPrincipal result = await factory.CreateAsync(user);
@@ -66,7 +66,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         Assert.NotNull(identity);
         Assert.True(result.Identity.IsAuthenticated);
 
-        var claims = identity.Claims.ToList();
+        List<Claim> claims = [.. identity.Claims];
 
         // Should have EmailAddressClaim for logged-in users
         Assert.Contains(claims, c => c.Type == ClaimTypes.Role && c.Value == ProgramConstants.LoggedInUsersOnlyPolicyClaimName);
@@ -79,7 +79,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
     public async Task CreateAsync_UserWithoutEmailAndNotSearchUser_ReturnsClaimsPrincipalWithNoClaims()
     {
         // Arrange
-        var user = new ApplicationUser
+        ApplicationUser user = new()
         {
             Id = "test-id",
             UserName = "testuser",
@@ -92,7 +92,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         userManagerMock.Setup(x => x.GetUserNameAsync(user))
             .ReturnsAsync(user.UserName);
         userManagerMock.Setup(x => x.GetRolesAsync(user))
-            .ReturnsAsync(new List<string>());
+            .ReturnsAsync([]);
 
         // Act
         ClaimsPrincipal result = await factory.CreateAsync(user);
@@ -105,7 +105,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         Assert.NotNull(identity);
         Assert.True(result.Identity.IsAuthenticated);
 
-        var claims = identity.Claims.ToList();
+        List<Claim> claims = [.. identity.Claims];
 
         // Should NOT have EmailAddressClaim (no email)
         Assert.DoesNotContain(claims, c => c.Type == ClaimTypes.Role && c.Value == ProgramConstants.LoggedInUsersOnlyPolicyClaimName);
@@ -121,7 +121,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
     public async Task CreateAsync_UserWithWhitespaceEmail_DoesNotAddEmailClaim(string whitespaceEmail)
     {
         // Arrange
-        var user = new ApplicationUser
+        ApplicationUser user = new()
         {
             Id = "test-id",
             UserName = "testuser",
@@ -134,7 +134,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         userManagerMock.Setup(x => x.GetUserNameAsync(user))
             .ReturnsAsync(user.UserName);
         userManagerMock.Setup(x => x.GetRolesAsync(user))
-            .ReturnsAsync(new List<string>());
+            .ReturnsAsync([]);
 
         // Act
         ClaimsPrincipal result = await factory.CreateAsync(user);
@@ -147,7 +147,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         ClaimsIdentity? identity = result.Identity as ClaimsIdentity;
         Assert.NotNull(identity);
 
-        var claims = identity.Claims.ToList();
+        List<Claim> claims = [.. identity.Claims];
 
         // Should NOT have EmailAddressClaim (whitespace email)
         Assert.DoesNotContain(claims, c => c.Type == ClaimTypes.Role && c.Value == ProgramConstants.LoggedInUsersOnlyPolicyClaimName);
@@ -160,7 +160,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
     public async Task CreateAsync_ValidUser_HasBaseClaimsFromIdentity()
     {
         // Arrange
-        var user = new ApplicationUser
+        ApplicationUser user = new()
         {
             Id = "test-id-123",
             UserName = "testuser123",
@@ -173,7 +173,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         userManagerMock.Setup(x => x.GetUserNameAsync(user))
             .ReturnsAsync(user.UserName);
         userManagerMock.Setup(x => x.GetRolesAsync(user))
-            .ReturnsAsync(new List<string>());
+            .ReturnsAsync([]);
 
         // Act
         ClaimsPrincipal result = await factory.CreateAsync(user);
@@ -186,7 +186,7 @@ public class AdditionalUserClaimsPrincipalFactoryTests
         Assert.NotNull(identity);
         Assert.True(result.Identity.IsAuthenticated);
 
-        var claims = identity.Claims.ToList();
+        List<Claim> claims = [.. identity.Claims];
 
         // Should have base claims from UserClaimsPrincipalFactory (user ID and username)
         Assert.Contains(claims, c => c.Type == ClaimTypes.NameIdentifier && c.Value == user.Id);

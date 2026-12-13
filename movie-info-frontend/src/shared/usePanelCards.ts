@@ -139,7 +139,7 @@ export function usePanelCards({
       targetKey === clickedKey ||
       settledKey === targetKey
     ) {
-      return;
+      return undefined;
     }
     const frameId = window.requestAnimationFrame(() => {
       setSettledKey(targetKey);
