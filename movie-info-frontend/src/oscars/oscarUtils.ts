@@ -37,7 +37,7 @@ export function splitNameIntoNominees(
   // Longest names first, so a name contained in another ("Tom Hanks" in
   // "Tom Hanks Jr.") can't claim the longer name's text.
   const matches: { start: number; end: number; nominee: string }[] = [];
-  for (const nominee of [...uniqueNominees].sort(
+  for (const nominee of uniqueNominees.toSorted(
     (a, b) => b.length - a.length,
   )) {
     for (const spelling of spellings(nominee)) {

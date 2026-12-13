@@ -34,7 +34,7 @@ function updateTitle() {
 export function usePageTitle(title: string | null | undefined, level = 0) {
   const id = useId();
   useEffect(() => {
-    if (!title) return;
+    if (!title) return undefined;
     requests.set(id, { title, level, order: ++requestCount });
     updateTitle();
     return () => {

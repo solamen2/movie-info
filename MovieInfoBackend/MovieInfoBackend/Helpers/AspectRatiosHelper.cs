@@ -15,7 +15,7 @@ public static partial class AspectRatiosHelper
     // (1.375:1 for the Academy ratio) or the true figure behind a looser name (the screens sold as 21:9 are 2.37:1).
     // A title labelled one of those ways is shown with that writing, under this ratio's name and description.
     // WikipediaLink is the page (or section) about the ratio or the format it is named for; null when it has none.
-    private record KnownAspectRatio(string Ratio, string Decimal, string? Name, string Description, string? WikipediaLink, params (string Ratio, string Decimal)[] AlsoWritten);
+    private sealed record KnownAspectRatio(string Ratio, string Decimal, string? Name, string Description, string? WikipediaLink, params (string Ratio, string Decimal)[] AlsoWritten);
 
     // The names, dates and uses were checked in November 2026 against Wikipedia (its "Aspect ratio (image)" article and
     // its articles on the individual formats) and, where those disagreed or were thin, against the American WideScreen
@@ -120,27 +120,23 @@ public static partial class AspectRatiosHelper
     // Every aspect ratio with a name or description here, narrowest first, for the reference page
     public static List<AspectRatioViewModel> All()
     {
-        return KnownAspectRatios.Select(known => FromKnown(known, known.Ratio, known.Decimal)).ToList();
+        return [.. KnownAspectRatios.Select(known => FromKnown(known, known.Ratio, known.Decimal))];
     }
 
     // The aspect ratios to show, narrowest first: empty when Wikidata lists none that can be read as a ratio (a few titles
     // are only tagged with something like "widescreen" or "high-definition television"), and null when the lookup failed.
     public static List<AspectRatioViewModel>? FromWikidata(WikidataSparqlResponseDataModel? wikidataResponse)
     {
-        if (wikidataResponse == null)
-        {
-            return null;
-        }
-
-        return wikidataResponse.Results.Bindings
+        return wikidataResponse == null
+            ? null
+            : [.. wikidataResponse.Results.Bindings
                                .Select(ParseRatio)
                                .OfType<(double Width, double Height, string Written)>()
                                .Select(ratio => (Value: ratio.Width / ratio.Height, ratio.Written))
                                .OrderBy(ratio => ratio.Value)
                                .Select(ratio => FromRatio(ratio.Value, ratio.Written))
                                // One of each: a title given both 2.39:1 and 2.40:1, say, only needs the first
-                               .DistinctBy(aspectRatio => (aspectRatio.Name ?? aspectRatio.Ratio, aspectRatio.Description))
-                               .ToList();
+                               .DistinctBy(aspectRatio => (aspectRatio.Name ?? aspectRatio.Ratio, aspectRatio.Description))];
     }
 
     private static (double Width, double Height, string Written)? ParseRatio(WikidataAspectRatioBindingDataModel binding)
@@ -160,21 +156,15 @@ public static partial class AspectRatiosHelper
         string writtenHeight = match.Groups[2].Value.Replace(',', '.');
         double width = double.Parse(writtenWidth, CultureInfo.InvariantCulture);
         double height = double.Parse(writtenHeight, CultureInfo.InvariantCulture);
-        if (width <= 0 || height <= 0)
-        {
-            return null;
-        }
-        return (width, height, $"{writtenWidth}:{writtenHeight}");
+        return width <= 0 || height <= 0 ? null : (width, height, $"{writtenWidth}:{writtenHeight}");
     }
 
     private static AspectRatioViewModel FromRatio(double value, string written)
     {
         string decimalRatio = value.ToString("0.00", CultureInfo.InvariantCulture);
-        if (KnownAspectRatiosByDecimal.TryGetValue(decimalRatio, out (KnownAspectRatio Known, string Ratio) entry))
-        {
-            return FromKnown(entry.Known, entry.Ratio, decimalRatio);
-        }
-        return new AspectRatioViewModel(written, decimalRatio, null,
+        return KnownAspectRatiosByDecimal.TryGetValue(decimalRatio, out (KnownAspectRatio Known, string Ratio) entry)
+            ? FromKnown(entry.Known, entry.Ratio, decimalRatio)
+            : new AspectRatioViewModel(written, decimalRatio, null,
             $"An uncommon aspect ratio with no widely used name: the picture is {decimalRatio} times as wide as it is tall.", null);
     }
 

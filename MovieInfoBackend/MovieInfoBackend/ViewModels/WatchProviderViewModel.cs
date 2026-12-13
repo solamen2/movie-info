@@ -1,4 +1,6 @@
-namespace MovieInfoBackend.DataModels;
+using MovieInfoBackend.DataModels;
+
+namespace MovieInfoBackend.ViewModels;
 
 public record WatchProviderViewModel
 {
@@ -10,7 +12,7 @@ public record WatchProviderViewModel
         this.ProviderName = tmdbWatchProviderDataModel.ProviderName;
         this.DisplayPriority = tmdbWatchProviderDataModel.DisplayPriority;
     }
-    
+
     public Guid ID { get; }
     public string? LogoPath { get; }
     public string ProviderName { get; }

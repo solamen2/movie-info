@@ -1,6 +1,7 @@
+---
 name: CI - Build And Run React Testing Library Integration Tests
 
-on: 
+on:
   push:
     branches:
       - main
@@ -8,29 +9,38 @@ on:
     branches:
       - main
 
+# Nothing by default: the job asks for what it needs
+permissions: {}
+
+# A newer push to the same branch or pull request replaces a run that is still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Build and run React Testing Library tests
     runs-on: ubuntu-latest
 
     permissions:
-      # Required to checkout the code (when any permissions are listed in this section)
-      contents: read
-      # Required to put a comment into the pull request for vitest-coverage-support-action
-      pull-requests: write
+      contents: read  # to check out the code (needed once any permission is listed here)
+      pull-requests: write  # to comment the test results and coverage on the pull request
 
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: "25.x"
+          node-version: "26.x"
 
       - name: Install dependencies
         working-directory: ./movie-info-frontend
         run: npm ci
-        
+
       - name: Run React Testing Library unit tests
         working-directory: ./movie-info-frontend
         run: npx vitest --coverage.enabled true --coverage.reporter=json-summary --coverage.reporter=json | tee rtl-output.txt
@@ -38,7 +48,7 @@ jobs:
           NO_COLOR: true
 
       - name: Add test results as a PR comment
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88  # v3.0.5
         if: github.event_name == 'pull_request'
         with:
           recreate: true
@@ -48,4 +58,4 @@ jobs:
         if: success()
         with:
           working-directory: ./movie-info-frontend
-        uses:  davelosert/vitest-coverage-report-action@v2
+        uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0  # v2.13.2

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isWebUrl,
   describeFailedLoad,
   describeFailedRequest,
   describeFailedResponse,
@@ -266,5 +267,30 @@ describe("detailPath", () => {
       "/movie/tt0111161?q=shawshank",
     );
     expect(detailPath("person", "287", "")).toBe("/person/287");
+  });
+});
+
+describe("isWebUrl", () => {
+  it.each([
+    "https://www.example.com/film",
+    "http://example.com",
+    "HTTPS://EXAMPLE.COM",
+  ])("is true for the web address %s", (url) => {
+    expect(isWebUrl(url)).toBe(true);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    " javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:msgbox(1)",
+    "file:///etc/passwd",
+    "mailto:someone@example.com",
+    "/logout",
+    "www.example.com",
+    "",
+  ])("is false for %j", (url) => {
+    expect(isWebUrl(url)).toBe(false);
   });
 });

@@ -6,60 +6,30 @@ namespace MovieInfoBackend.ViewModels;
 public record TvSeasonViewModel
 {
     // NOTE: This exists at the season level, after a season is selected; TvSeriesSeasonViewModel is shown at the series level, when no season is selected
-    public TvSeasonViewModel(TmdbTvSeasonResponseDataModel tmdbTvSeasonDataModel, 
+    public TvSeasonViewModel(TmdbTvSeasonResponseDataModel tmdbTvSeasonDataModel,
                              TmdbWatchProvidersResponseDataModel tmdbWatchProvidersDataModel,
                              Guid? testGuid = null)
     {
         string? firstAirDateString = tmdbTvSeasonDataModel.AirDate;
-        if (String.IsNullOrWhiteSpace(firstAirDateString) || firstAirDateString == "N/A")
-        {
-            this.FirstAirDate = null;
-        }
-        else
-        {
-            this.FirstAirDate = DateOnly.ParseExact(firstAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
-        this.Episodes = tmdbTvSeasonDataModel.Episodes
-                            .Select(ttsedm => new TvSeasonEpisodeViewModel(ttsedm, testGuid))
-                            .ToList();
+        this.FirstAirDate = String.IsNullOrWhiteSpace(firstAirDateString) || firstAirDateString == "N/A"
+            ? null
+            : DateOnly.ParseExact(firstAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        this.Episodes = [.. tmdbTvSeasonDataModel.Episodes.Select(ttsedm => new TvSeasonEpisodeViewModel(ttsedm, testGuid))];
         this.Name = tmdbTvSeasonDataModel.Name;
-        this.Networks = tmdbTvSeasonDataModel.Networks
-                            .Select(tndm => new NetworkViewModel(tndm, testGuid))
-                            .ToList();
+        this.Networks = [.. tmdbTvSeasonDataModel.Networks.Select(tndm => new NetworkViewModel(tndm, testGuid))];
         this.TmdbOverview = tmdbTvSeasonDataModel.Overview;
         this.PosterPath = tmdbTvSeasonDataModel.PosterPath;
         this.SeasonNumber = tmdbTvSeasonDataModel.SeasonNumber;
         TmdbWatchProviderCountryDataModel? tmdbWatchProviderCountryDataModel = tmdbWatchProvidersDataModel?.Results?.US;
-        if (tmdbWatchProviderCountryDataModel?.Buy != null)
-        {
-            this.WatchProvidersBuy = tmdbWatchProviderCountryDataModel.Buy
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersBuy = new List<WatchProviderViewModel>();
-        }
-        if (tmdbWatchProviderCountryDataModel?.Flatrate != null)
-        {
-            this.WatchProvidersFlatrate = tmdbWatchProviderCountryDataModel.Flatrate
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersFlatrate = new List<WatchProviderViewModel>();
-        }
-        if (tmdbWatchProviderCountryDataModel?.Rent != null)
-        {
-            this.WatchProvidersRent = tmdbWatchProviderCountryDataModel.Rent
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersRent = new List<WatchProviderViewModel>();
-        }
+        this.WatchProvidersBuy = tmdbWatchProviderCountryDataModel?.Buy != null
+            ? [.. tmdbWatchProviderCountryDataModel.Buy.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
+        this.WatchProvidersFlatrate = tmdbWatchProviderCountryDataModel?.Flatrate != null
+            ? [.. tmdbWatchProviderCountryDataModel.Flatrate.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
+        this.WatchProvidersRent = tmdbWatchProviderCountryDataModel?.Rent != null
+            ? [.. tmdbWatchProviderCountryDataModel.Rent.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
         this.NumberOfEpisodes = this.Episodes.Count;
     }
 

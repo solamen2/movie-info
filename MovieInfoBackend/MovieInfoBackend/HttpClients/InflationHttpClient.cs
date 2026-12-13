@@ -4,6 +4,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
 
+namespace MovieInfoBackend.HttpClients;
+
 // Downloads the two Bureau of Labor Statistics Consumer Price Index series (CPI-U, all items, U.S. city average) used to adjust
 // dollar amounts for inflation: CUSR0000SA0 (seasonally adjusted, Jan 1947 onwards) and CUUR0000SA0 (not seasonally adjusted,
 // Jan 1913 onwards), from the HTML tables at https://data.bls.gov/timeseries/<series id>?years_option=all_years
@@ -11,10 +13,10 @@ public partial class InflationHttpClient
 {
     private readonly HttpClient _httpClient;
     private readonly IMemoryCache _cache;
-    public static string CacheKey = "inflation";
-    public readonly TimeSpan AbsoluteExpirationTime = TimeSpan.FromDays(7);  // The index is published monthly, so weekly is plenty
+    public const string CacheKey = "inflation";
+    public TimeSpan AbsoluteExpirationTime { get; } = TimeSpan.FromDays(7);  // The index is published monthly, so weekly is plenty
     // So that concurrent requests while the series aren't cached download and parse them only once
-    private static readonly SemaphoreSlim LoadLock = new SemaphoreSlim(1, 1);
+    private static readonly SemaphoreSlim LoadLock = new(1, 1);
 
     public const string SeasonallyAdjustedSeriesId = "CUSR0000SA0";
     public const string NotSeasonallyAdjustedSeriesId = "CUUR0000SA0";
@@ -36,9 +38,8 @@ public partial class InflationHttpClient
     // Null when either download or parse failed, which isn't cached.
     public async Task<InflationDataModel?> GetInflation()
     {
-        InflationDataModel? inflationDataModel;
 
-        if (!_cache.TryGetValue(CacheKey, out inflationDataModel))
+        if (!_cache.TryGetValue(CacheKey, out InflationDataModel? inflationDataModel))
         {
             await LoadLock.WaitAsync();
             try
@@ -51,7 +52,8 @@ public partial class InflationHttpClient
                         return null;
                     }
 
-                    var cacheEntryOptions = new MemoryCacheEntryOptions()
+                    MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                        .SetSize(1)
                         .SetAbsoluteExpiration(AbsoluteExpirationTime);
                     _cache.Set(CacheKey, inflationDataModel, cacheEntryOptions);
                 }
@@ -73,16 +75,13 @@ public partial class InflationHttpClient
 
         BlsTimeSeriesResponseDataModel? seasonallyAdjusted = await seasonallyAdjustedTask;
         BlsTimeSeriesResponseDataModel? notSeasonallyAdjusted = await notSeasonallyAdjustedTask;
-        if (seasonallyAdjusted == null || notSeasonallyAdjusted == null)
-        {
-            return null;
-        }
-
-        return new InflationDataModel
-        {
-            SeasonallyAdjusted = seasonallyAdjusted,
-            NotSeasonallyAdjusted = notSeasonallyAdjusted,
-        };
+        return seasonallyAdjusted == null || notSeasonallyAdjusted == null
+            ? null
+            : new InflationDataModel
+            {
+                SeasonallyAdjusted = seasonallyAdjusted,
+                NotSeasonallyAdjusted = notSeasonallyAdjusted,
+            };
     }
 
     // Null when the download failed, the page couldn't be parsed, or it describes some other series than the one asked for
@@ -115,7 +114,7 @@ public partial class InflationHttpClient
         }
 
         string table = tableMatch.Groups[1].Value;
-        string[] headerColumns = HeaderCellRegex().Matches(table).Select(match => match.Groups[1].Value.Trim()).ToArray();
+        string[] headerColumns = [.. HeaderCellRegex().Matches(table).Select(match => match.Groups[1].Value.Trim())];
         if (headerColumns.Length < 1 + MonthColumns.Length
             || headerColumns[0] != "Year"
             || !headerColumns.Skip(1).Take(MonthColumns.Length).SequenceEqual(MonthColumns))
@@ -123,10 +122,10 @@ public partial class InflationHttpClient
             return null;
         }
 
-        List<BlsTimeSeriesRowDataModel> rows = new List<BlsTimeSeriesRowDataModel>();
+        List<BlsTimeSeriesRowDataModel> rows = [];
         foreach (Match rowMatch in RowRegex().Matches(table))
         {
-            string[] cells = DataCellRegex().Matches(rowMatch.Groups[2].Value).Select(match => match.Groups[1].Value.Trim()).ToArray();
+            string[] cells = [.. DataCellRegex().Matches(rowMatch.Groups[2].Value).Select(match => match.Groups[1].Value.Trim())];
             if (cells.Length < MonthColumns.Length)
             {
                 continue;  // Not a data row
@@ -138,22 +137,19 @@ public partial class InflationHttpClient
             }
             rows.Add(new BlsTimeSeriesRowDataModel
             {
-                Year = int.Parse(rowMatch.Groups[1].Value),
+                Year = int.Parse(rowMatch.Groups[1].Value, CultureInfo.InvariantCulture),
                 Months = months,
             });
         }
-        if (rows.Count == 0)
-        {
-            return null;
-        }
-
-        return new BlsTimeSeriesResponseDataModel
-        {
-            SeriesId = seriesIdMatch.Groups[1].Value.Trim(),
-            SeriesTitle = seriesTitleMatch.Success ? seriesTitleMatch.Groups[1].Value.Trim() : "",
-            IsSeasonallyAdjusted = !seasonalAdjustmentMatch.Groups[1].Value.StartsWith("Not", StringComparison.OrdinalIgnoreCase),
-            Rows = rows,
-        };
+        return rows.Count == 0
+            ? null
+            : new BlsTimeSeriesResponseDataModel
+            {
+                SeriesId = seriesIdMatch.Groups[1].Value.Trim(),
+                SeriesTitle = seriesTitleMatch.Success ? seriesTitleMatch.Groups[1].Value.Trim() : "",
+                IsSeasonallyAdjusted = !seasonalAdjustmentMatch.Groups[1].Value.StartsWith("Not", StringComparison.OrdinalIgnoreCase),
+                Rows = rows,
+            };
     }
 
     // The catalog table above the data, e.g. <th class="catalog" scope="row">Series Id:</th><td class="catalog">CUSR0000SA0</td>

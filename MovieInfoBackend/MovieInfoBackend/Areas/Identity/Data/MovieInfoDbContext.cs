@@ -8,14 +8,9 @@ using MovieInfoBackend.Auth;
 namespace MovieInfoBackend.Areas.Identity.Data;
 
 [ExcludeFromCodeCoverage]
-public class MovieInfoDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
+public class MovieInfoDbContext(DbContextOptions<MovieInfoDbContext> options) : IdentityDbContext<ApplicationUser>(options), IDataProtectionKeyContext
 {
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
-
-    public MovieInfoDbContext(DbContextOptions<MovieInfoDbContext> options)
-        : base(options)
-    {
-    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -26,5 +21,7 @@ public class MovieInfoDbContext : IdentityDbContext<ApplicationUser>, IDataProte
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.ConfigureWarnings(c => c.Log((RelationalEventId.CommandExecuted, LogLevel.Debug)));
+    {
+        optionsBuilder.ConfigureWarnings(c => c.Log((RelationalEventId.CommandExecuted, LogLevel.Debug)));
+    }
 }

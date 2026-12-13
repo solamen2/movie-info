@@ -1,7 +1,6 @@
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.Helpers;
 using MovieInfoBackend.ViewModels;
-using Xunit.Abstractions;
 
 namespace TestMovieInfoBackend.Helpers;
 
@@ -9,7 +8,7 @@ public class OscarAwardsHelperTests
 {
     private readonly OscarsViewModel oscarsViewModel;
 
-    public OscarAwardsHelperTests(ITestOutputHelper output)
+    public OscarAwardsHelperTests()
     {
         // Arrange
 
@@ -62,7 +61,7 @@ public class OscarAwardsHelperTests
     [Fact]
     public void All_Awards_AreInTheByYearOrderWithSpecialAwardsLast()
     {
-        List<OscarAwardViewModel> all = OscarAwardsHelper.All(oscarsViewModel).ToList();
+        List<OscarAwardViewModel> all = [.. OscarAwardsHelper.All(oscarsViewModel)];
 
         Assert.Equal(oscarsViewModel.Years.Sum(year => year.Categories.Sum(category => category.Subsections.Sum(subsection => subsection.Entries.Count)) + year.SpecialAwards.Count), all.Count);
         Assert.Equal(96, all[0].Ceremony);

@@ -2,34 +2,19 @@ using Moq;
 using Moq.Protected;
 using MovieInfoBackend.DataModels;
 using System.Net;
-using Xunit.Abstractions;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.HttpClients;
 
 public class WikipediaHttpClientTests
 {
-    private string movieResponse;
-    private string movieBareTitleResponse;
-    private string personResponse;
-    private string tvSeriesResponse;
-    private string emptyResponse;
-    private string malformedResponse;
-    private string movieExtractResponse;
-    private string missingPageExtractResponse;
-
-    public WikipediaHttpClientTests(ITestOutputHelper output)
-    {
-        // Arrange
-
-        movieResponse = ReadTestData("WikipediaHttpClientMovieResponse.json");
-        movieBareTitleResponse = ReadTestData("WikipediaHttpClientMovieBareTitleResponse.json");
-        personResponse = ReadTestData("WikipediaHttpClientPersonResponse.json");
-        tvSeriesResponse = ReadTestData("WikipediaHttpClientTvSeriesResponse.json");
-        emptyResponse = ReadTestData("WikipediaHttpClientEmptyResponse.json");
-        malformedResponse = ReadTestData("WikipediaHttpClientMalformedResponse.json");
-        movieExtractResponse = ReadTestData("WikipediaHttpClientMovieExtractResponse.json");
-        missingPageExtractResponse = ReadTestData("WikipediaHttpClientMissingPageExtractResponse.json");
-    }
+    private readonly string movieResponse = ReadTestData("WikipediaHttpClientMovieResponse.json");
+    private readonly string movieBareTitleResponse = ReadTestData("WikipediaHttpClientMovieBareTitleResponse.json");
+    private readonly string personResponse = ReadTestData("WikipediaHttpClientPersonResponse.json");
+    private readonly string tvSeriesResponse = ReadTestData("WikipediaHttpClientTvSeriesResponse.json");
+    private readonly string emptyResponse = ReadTestData("WikipediaHttpClientEmptyResponse.json");
+    private readonly string malformedResponse = ReadTestData("WikipediaHttpClientMalformedResponse.json");
+    private readonly string movieExtractResponse = ReadTestData("WikipediaHttpClientMovieExtractResponse.json");
+    private readonly string missingPageExtractResponse = ReadTestData("WikipediaHttpClientMissingPageExtractResponse.json");
 
     private static string ReadTestData(string filename)
     {
@@ -38,16 +23,12 @@ public class WikipediaHttpClientTests
         {
             testData = sr.ReadToEnd();
         }
-        if (String.IsNullOrWhiteSpace(testData))
-        {
-            throw new ArgumentException($"{filename} is not valid test data.");
-        }
-        return testData;
+        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
     }
 
     private static WikipediaHttpClient GetWikipediaHttpClient(HttpStatusCode statusCode, string content, Action<Uri?>? recordRequestUri = null)
     {
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -61,15 +42,15 @@ public class WikipediaHttpClientTests
                 Content = new StringContent(content)
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
         return new WikipediaHttpClient(httpClient);
     }
 
     // A client whose requests get the given responses in turn (status code and content), which also records the URIs of all requests made
     private static WikipediaHttpClient GetWikipediaHttpClient(IEnumerable<(HttpStatusCode statusCode, string content)> responses, List<Uri?> requestUris)
     {
-        Queue<(HttpStatusCode statusCode, string content)> responseQueue = new Queue<(HttpStatusCode, string)>(responses);
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Queue<(HttpStatusCode statusCode, string content)> responseQueue = new(responses);
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -87,7 +68,7 @@ public class WikipediaHttpClientTests
                 };
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
         return new WikipediaHttpClient(httpClient);
     }
 
@@ -145,7 +126,7 @@ public class WikipediaHttpClientTests
     public async Task GetMovieLink_MovieFound_DoesNotSearchAgain()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.OK, movieResponse)], requestUris);
 
         // Act
@@ -160,7 +141,7 @@ public class WikipediaHttpClientTests
     public async Task GetMovieLink_NoYear_SearchesByBareTitleOnly()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.OK, movieBareTitleResponse)], requestUris);
 
         // Act
@@ -177,7 +158,7 @@ public class WikipediaHttpClientTests
     public async Task GetMovieLink_NotFoundWithYear_FallsBackToBareTitle()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.OK, emptyResponse), (HttpStatusCode.OK, movieBareTitleResponse)], requestUris);
 
         // Act
@@ -196,7 +177,7 @@ public class WikipediaHttpClientTests
     public async Task GetMovieLink_NotFoundWithYearOrBareTitle_ReturnsEmptyString()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.OK, emptyResponse), (HttpStatusCode.OK, emptyResponse)], requestUris);
 
         // Act
@@ -211,7 +192,7 @@ public class WikipediaHttpClientTests
     public async Task GetMovieLink_FallbackSearchFails_ReturnsNull()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.OK, emptyResponse), (HttpStatusCode.InternalServerError, "Internal Server Error")], requestUris);
 
         // Act
@@ -226,7 +207,7 @@ public class WikipediaHttpClientTests
     public async Task GetMovieLink_FirstSearchFails_ReturnsNullWithoutFallingBack()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.InternalServerError, "Internal Server Error")], requestUris);
 
         // Act
@@ -341,7 +322,7 @@ public class WikipediaHttpClientTests
     public async Task GetLinks_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -350,8 +331,8 @@ public class WikipediaHttpClientTests
                 ItExpr.IsAny<CancellationToken>())
             .ThrowsAsync(new TaskCanceledException("Request timed out"));
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        WikipediaHttpClient wikipediaHttpClient = new WikipediaHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        WikipediaHttpClient wikipediaHttpClient = new(httpClient);
 
         // Act & Assert
         await Assert.ThrowsAsync<TaskCanceledException>(() => wikipediaHttpClient.GetMovieLink("The Shawshank Redemption", 1994));
@@ -497,7 +478,7 @@ public class WikipediaHttpClientTests
     public async Task GetPageText_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -506,8 +487,8 @@ public class WikipediaHttpClientTests
                 ItExpr.IsAny<CancellationToken>())
             .ThrowsAsync(new TaskCanceledException("Request timed out"));
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        WikipediaHttpClient wikipediaHttpClient = new WikipediaHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        WikipediaHttpClient wikipediaHttpClient = new(httpClient);
 
         // Act & Assert
         await Assert.ThrowsAsync<TaskCanceledException>(() => wikipediaHttpClient.GetPageText("Heat (1995 film)"));

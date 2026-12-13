@@ -62,6 +62,7 @@ function PersonCard({
       {details
         .filter((detail) => detail !== "")
         .map((detail, i) => (
+          // oxlint-disable-next-line react/no-array-index-key -- details are plain lines of text, which may repeat
           <p className="person-card-secondary" key={i}>
             {detail}
           </p>

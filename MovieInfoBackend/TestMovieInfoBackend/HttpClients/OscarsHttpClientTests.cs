@@ -5,16 +5,15 @@ using Moq.Protected;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.ViewModels;
 using System.Net;
-using Xunit.Abstractions;
 
 namespace TestMovieInfoBackend.HttpClients;
 
 public class OscarsHttpClientTests
 {
-    private string oscarsResponse;
-    private int oscarsResponseRowCount;  // The file's lines less its header, so the file can grow
+    private readonly string oscarsResponse;
+    private readonly int oscarsResponseRowCount;  // The file's lines less its header, so the file can grow
 
-    public OscarsHttpClientTests(ITestOutputHelper output)
+    public OscarsHttpClientTests()
     {
         // Arrange
 
@@ -29,17 +28,13 @@ public class OscarsHttpClientTests
         {
             testData = sr.ReadToEnd();
         }
-        if (String.IsNullOrWhiteSpace(testData))
-        {
-            throw new ArgumentException($"{filename} is not valid test data.");
-        }
-        return testData;
+        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
     }
 
     // Each test gets its own (empty) cache, like the app's singleton IMemoryCache
     private static IMemoryCache GetMemoryCache()
     {
-        ServiceCollection services = new ServiceCollection();
+        ServiceCollection services = new();
         services.AddMemoryCache();
         ServiceProvider serviceProvider = services.BuildServiceProvider();
         return serviceProvider.GetRequiredService<IMemoryCache>();
@@ -48,7 +43,7 @@ public class OscarsHttpClientTests
     // A client whose every request gets the given response; recordRequest is called once per request made
     private static OscarsHttpClient GetOscarsHttpClient(HttpStatusCode statusCode, string content, IMemoryCache cache, Action<Uri?>? recordRequest = null)
     {
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -62,7 +57,7 @@ public class OscarsHttpClientTests
                 Content = new StringContent(content)
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
         return new OscarsHttpClient(httpClient, cache);
     }
 

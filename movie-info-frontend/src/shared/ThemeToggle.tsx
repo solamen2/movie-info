@@ -34,10 +34,9 @@ function ThemeToggle() {
       <OptionToggle
         label="Theme"
         options={[...THEMES]}
-        labelOf={(option) => THEME_LABELS[option as Theme]}
+        labelOf={(option) => THEME_LABELS[option]}
         selected={theme}
-        onSelect={(option) => {
-          const picked = option as Theme;
+        onSelect={(picked) => {
           storeTheme(picked);
           setTheme(picked);
         }}

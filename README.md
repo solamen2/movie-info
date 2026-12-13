@@ -6,12 +6,12 @@ Small movie information app using info mainly from the [TMDB](https://www.themov
 
 ## Using The App
 
-If you'd like to see how the app works, please go to [movieinfo.dev](https://movieinfo.dev) (it may take up to 30 seconds to spin up if no one has used it for a bit) and use these credentials:
+If you'd like to see how the app works, please go to [movieinfo.dev](https://movieinfo.dev) (it may take a few seconds to spin up if no one has used it for a bit) and use these credentials:
 
-- Email: demo@example.com
-- Password: Moviepass2@
+- Email: `demo@example.com`
+- Password: `Moviepass2@`
 
-This account is heavily rate-limited (60 requests / minute) to prevent abuse. But if the app isn't working after retrying for a couple of minutes, feel free to send me an email and I'll investigate.
+This account is heavily rate-limited (60 requests / minute) to prevent abuse, with per-user limits at roughly 30 per minute per user. But if the app isn't working after retrying for a couple of minutes, feel free to send me an email and I'll investigate.
 
 ## Screenshots
 
@@ -111,7 +111,7 @@ flowchart TB
     browser["<b>Browser</b>"]
 
     subgraph image["Single Docker image · Azure Container Apps (stage, prod) / Fly.io (dev)"]
-        subgraph app["ASP.NET Core 10 app (Kestrel)"]
+        subgraph app["ASP.NET Core 11 app (Kestrel)"]
             static["<b>Static files</b><br/>React + TypeScript SPA<br/>served from wwwroot"]
             endpoints["<b>Endpoint classes</b><br/>Minimal APIs under /api"]
             clients["<b>HttpClient classes</b>"]
@@ -142,7 +142,7 @@ flowchart TB
 
 ### API
 
-The backend APIs are served using an [ASP.Net Core](https://dotnet.microsoft.com/en-us/apps/aspnet) 10.0.2 app (written in C# 14+, of course), using [minimal APIs](https://learn.microsoft.com/en-us/aspnet/core/tutorials/min-web-api?view=aspnetcore-10.0&tabs=visual-studio). I've added some basic structure on top of those Minimal APIs to organize things, like moving the app.MapGet() calls into separate endpoint classes and having Program.cs organize its code into many functions.
+The backend APIs are served using an [ASP.Net Core](https://dotnet.microsoft.com/en-us/apps/aspnet) 11.0.1 app (written in C#, of course), using [minimal APIs](https://learn.microsoft.com/en-us/aspnet/core/tutorials/min-web-api?tabs=visual-studio). I've added some basic structure on top of those Minimal APIs to organize things, like moving the app.MapGet() calls into separate endpoint classes and having Program.cs organize its code into many functions.
 
 ### Deployment
 
@@ -154,9 +154,9 @@ A somewhat unusual feature of the app is that I build the Docker image using [Do
 
 ### Data
 
-Virtually all the data this app uses comes in from web requests in JSON format. None of this is ever persisted locally (though a few things are temporarily cached via [.NET's built-in IMemoryCache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory?view=aspnetcore-10.0)), and the data are processed via JsonPropertyName annotations and calling JsonSerializer.Deserialize() to deserialize into data models (in HttpClient-derived classes). These data models are aggregated into view models in the endpoint classes and then serialized back out to JSON for this app's API calls.
+Virtually all the data this app uses comes in from web requests in JSON format. None of this is ever persisted locally (though a few things are temporarily cached via [.NET's built-in IMemoryCache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory)), and the data are processed via JsonPropertyName annotations and calling JsonSerializer.Deserialize() to deserialize into data models (in HttpClient-derived classes). These data models are aggregated into view models in the endpoint classes and then serialized back out to JSON for this app's API calls.
 
-The app uses a [SQL Server](https://learn.microsoft.com/en-us/sql/relational-databases/databases/databases) database to store a tiny bit of user configration and login info. This is a bit of overkill, as it could have easily been handled using Azure Cache For Redis or SQLite (both which I have used before successfully), or other technologies as well. But I wanted to teach myself how to build an app using SQL Server from the ground up, and it works well so far.
+The app uses a [SQL Server](https://learn.microsoft.com/en-us/sql/relational-databases/databases/databases) database to store a tiny bit of user configuration and login info. This is a bit of overkill, as it could have easily been handled using Azure Cache For Redis or SQLite (both which I have used before successfully), or other technologies as well. But I wanted to teach myself how to build an app using SQL Server from the ground up, and it works well so far.
 
 Database operations are handled using [Entity Framework Core](https://learn.microsoft.com/en-us/ef/core/). I'm very comfortable using SQL directly, but I like EF Core, and I think it's a great fit for many apps, especially simple apps like this one.
 
@@ -168,9 +168,13 @@ The secrets for this app are stored in environment variables, which are handled 
 
 ### Authentication / Authorization
 
-Authentication uses HttpOnly cookies generated by [ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity), and stores user credentials in the SQL Server db. (There's no need for more complex solutions like JWTs or OIDC in a simple, single-domain app like this one, and besides, I think modern [Backend For Frontends](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends) apps make JWTs less necessary these days.)
+Authentication uses Secure, HttpOnly, and SameSite=Strict cookies generated by [ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity), and stores user credentials in the SQL Server db. (There's no need for more complex solutions like JWTs or OIDC in a simple, single-domain app like this one, and besides, I think modern [Backend For Frontends](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends) apps make JWTs less necessary these days.) Only the login and register APIs are allowed, and users have to be manually enabled by me in the database to prevent security problems. ASP.NET Core stores keys that encrypt / sign login cookies in the database, so they can be shared between servers. These keys are, themselves, encrypted with a per-server certificate that is only stored in the server's secrets, so that database access alone is not enough to forge login cookies.
 
 Authorization uses claims-based access control, which is added on using a [scaffolded ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/scaffold-identity) user with most of the rest of the scaffolding removed. The app doesn't use role-based access control as you might expect for a simple app; as mentioned earlier, probably a bit of overkill for the level of complexity of this app at the moment, but I find that claims-based access control is often a lot easier to work with down the road as an app gets more complex, and it can be tough to convert to using it later (a pain I have experienced personally). And I think the overhead isn't too bad, myself.
+
+### Security (HTTP Headers)
+
+All responses have a [Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) which only allows scripts to be loaded from the app (or one inline script, allowed by its hash). [X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options), [X-Frame-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options), [Referrer-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy), [Cross-Origin-Opener-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy), and [Permissions-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Permissions_Policy) are also used. CORS is not used, since there is no cross-site traffic (the backend and frontend are served by the same origin, of course, due to containerized deployment to a single container discussed earlier).
 
 ### Logging
 
@@ -178,7 +182,11 @@ Logs are handled using [Serilog](https://serilog.net/) for structured logging. I
 
 ### Testing
 
-Backend unit testing is done using [xUnit.net](https://xunit.net/?tabs=cs) with HTTP mocks provided via [Moq](https://github.com/devlooped/moq). Ad-hoc API testing is done using [Scalar](https://scalar.com/), since [SwaggerUI / Swashbuckle was removed by default in .NET 9](https://github.com/dotnet/aspnetcore/issues/54599). As [Microsoft recommends](https://learn.microsoft.com/en-us/ef/core/testing/testing-with-the-database), end-to-end testing is done on the backend using an actual SQL Server database. Code coverage is handled on the backend using [the built-in xUnit / dotnet test functionality](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-code-coverage?tabs=windows) and reported in PRs with [CodeCoverageSummary](https://github.com/irongut/CodeCoverageSummary/tree/v1.3.0/). The tests have a large amount of mock data generated by me by hand, and the tests can run against that mock data or live data, as desired.
+Backend unit testing is done using [xUnit.net](https://xunit.net/?tabs=cs) with HTTP mocks provided via [Moq](https://github.com/devlooped/moq). Ad-hoc API testing is done using [Scalar](https://scalar.com/), since [SwaggerUI / Swashbuckle was removed by default in .NET 9](https://github.com/dotnet/aspnetcore/issues/54599). As [Microsoft recommends](https://learn.microsoft.com/en-us/ef/core/testing/testing-with-the-database), end-to-end testing is done on the backend using an actual SQL Server database. Code coverage is handled on the backend using [Coverlet.MTP](https://www.nuget.org/packages/coverlet.MTP) and reported in PRs with [CodeCoverageSummary](https://github.com/irongut/CodeCoverageSummary/tree/v1.3.0/). The tests have a large amount of mock data generated by me by hand (later augmented some by AI), and the tests can run against that mock data or live data, as desired.
+
+### Linting
+
+Backend linting is done by the .NET SDK's built-in analyzers on each build: the recommended quality and style rules, and all security rules. All warnings become errors and fails the build locally, in Docker, and in CI. Formatting is checked in CI via `dotnet format --verify no-changes`. This is configured via Directory.Build.props and .editorconfig .
 
 ### Data Sources
 
@@ -196,7 +204,7 @@ This app displays info from the following sources:
 
 ### Framework
 
-The frontend framework is [React](https://react.dev/), and the app is written using Typescript in TSX files. It was [created using a basic template with Vite](https://vite.dev/guide/#scaffolding-your-first-vite-project) (version 7.3.1 to start, later updated to Vite 8.0.0) by running "npm create vite@latest", selecting "React" as the framework, and "Typescript" as the variant. Most of the UI was created using AI, as mentioned at the beginning of this document.
+The frontend framework is [React](https://react.dev/), and the app is written using Typescript in TSX files. It was [created using a basic template with Vite](https://vite.dev/guide/#scaffolding-your-first-vite-project) (version 7.3.1 to start, later updated to Vite 8.4.1) by running "npm create vite@latest", selecting "React" as the framework, and "Typescript" as the variant. Most of the UI was created using AI, as mentioned at the beginning of this document.
 
 ### Mobile
 
@@ -210,7 +218,7 @@ I also do a lot of ad-hoc API tests myself; the project has a full suite of [Bru
 
 ### Handling Web Requests
 
-In a local dev environment, Vite handles all requests (for fast reloading / debugging), and proxies the API requests to the [ASP.Net Core Kestrel](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel) server. [The proxy is configured using vite.config.ts](https://vite.dev/config/server-options#server-proxy). Outside of local development, the React files are copied to wwwroot (via a custom build step in the MovieInfoBackend.csproj file that runs when doing a "dotnet publish") and are therefore served statically, so in dev and stage and prod, ASP.Net Core handles all the requests statically instead. All traffic is over HTTPS using [Let's Encrypt](https://letsencrypt.org/) certs that renew every 3 months via [Acmebot for Microsoft Azure](https://github.com/shibayan/keyvault-acmebot). Routing is handled using [React Router](https://www.npmjs.com/package/react-router-dom).
+In a local dev environment, Vite handles all requests (for fast reloading / debugging), and proxies the API requests to the [ASP.Net Core Kestrel](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel) server. [The proxy is configured using vite.config.ts](https://vite.dev/config/server-options#server-proxy). Outside of local development, the React files are copied to wwwroot (via a custom build step in the MovieInfoBackend.csproj file that runs when doing a "dotnet publish") and are therefore served statically, so in dev and stage and prod, ASP.Net Core handles all the requests statically instead. All traffic is over HTTPS using [free Azure managed certificates](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates) and [fly.io's automatically provided certificate](https://fly.io/blog/always-be-connecting-with-https/) that are renewed automatically by both platforms. HTTP is always redirected to HTTPS [in the app](https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl?tabs=visual-studio#https-redirection-middleware-usehttpsredirection) (and also via [HSTS](https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl?abs=visual-studio&tabs=visual-studio#http-strict-transport-security-hsts-protocol)), even though the app's configuration in Fly.io and Azure currently never allows direct HTTP links currently, as a second form of defense just in case. Routing is handled using [React Router](https://www.npmjs.com/package/react-router-dom).
 
 ### CSS
 
@@ -263,4 +271,14 @@ flowchart TB
 
 ## Architecture: CI/CD
 
-CI/CD is performed at the PR level. All unit / integration tests (backend and frontend) are checked when a PR is created or merged. As mentioned earlier, when the PR is merged, the app is automatically built and deployed to my dev environment in Fly.io (using Fly.io's [private Docker registry](https://fly.io/docs/blueprints/using-the-fly-docker-registry/)) and all end-to-end tests are run on that Fly.io site.
+CI/CD is performed at the PR level. All unit / integration tests (backend and frontend) are checked when a PR is created or merged. As mentioned earlier, when the PR is merged, the app is automatically built and deployed to my dev environment in Fly.io (using Fly.io's [private Docker registry](https://fly.io/docs/blueprints/using-the-fly-docker-registry/)) and all end-to-end tests are run on that Fly.io site. All of this is accomplished via [GitHub Actions](https://github.com/features/actions), which are pinned specifically to commit SHA hashes, and which have their workflows linted using [actionlint](https://github.com/rhysd/actionlint), and [zizmor](https://github.com/zizmorcore/zizmor) (pedantic).
+
+## Architecture: Security Scanning
+
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/solamen2/movie-info/badge)](https://scorecard.dev/viewer/?uri=github.com/solamen2/movie-info) (click for breakdown)
+
+This project is scanned for security risks using [OpenSSF Scorecard](https://openssf.org/projects/scorecard/) via GitHub's [scorecard-action](https://github.com/ossf/scorecard-action). Secrets detection is performed via [gitleaks](https://github.com/gitleaks/gitleaks). [Dependabot](https://github.com/dependabot) is run weekly. On every PR, "npm audit" is run to check for frontend vulnerabilities, "dotnet list" is run to check for backend vulnerabilities, and [GitHub's dependency review](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review) flags any newly-added dependency vulnerabilities. [CodeQL](https://codeql.github.com/) analyzes C#, TypeScript, and GitHub Actions. [trivy](https://trivy.dev/) checks for known vulnerabilities, secrets, misconfiguration in the Dockerfile, and builds and scans the Docker image for vulnerabilities.
+
+## Architecture: Project Linting
+
+[hadolint](https://github.com/hadolint/hadolint) runs on the Dockerfile, [vale](https://vale.sh/) and [markdownlint](https://github.com/davidanson/markdownlint) run on Markdown files, [ls-lint](https://ls-lint.org/) runs on file and directory names, and [yamllint](https://yamllint.readthedocs.io/en/stable/) (strict) runs on YAML files.

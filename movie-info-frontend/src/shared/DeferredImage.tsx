@@ -62,7 +62,7 @@ function DeferredImage({
   const placeholderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (near || !placeholderRef.current) return;
+    if (near || !placeholderRef.current) return undefined;
     return observe(placeholderRef.current, () => {
       setNear(true);
     });

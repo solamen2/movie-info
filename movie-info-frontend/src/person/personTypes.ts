@@ -93,7 +93,7 @@ export function sortByDateDescending<T>(
   credits: T[],
   getDate: (credit: T) => string | null,
 ): T[] {
-  return [...credits].sort((a, b) =>
+  return credits.toSorted((a, b) =>
     (getDate(b) ?? "").localeCompare(getDate(a) ?? ""),
   );
 }

@@ -29,12 +29,15 @@ export default defineConfig({
     baseURL: process.env.CI
       ? process.env.E2E_TEST_BASE_URL
       : process.env.E2E_TEST_LOCAL_BASE_URL,
-    headless: process.env.CI ? true : false,
+    headless: Boolean(process.env.CI),
     /* The tests check colours of the dark theme, and the app follows the OS
        setting, which Playwright otherwise emulates as light */
     colorScheme: "dark",
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: "retain-on-failure",
+    /* Collect a trace of failed tests (see https://playwright.dev/docs/trace-viewer),
+       but not on CI: a trace holds everything the browser sent, the password
+       and the login cookie included, and the reports of the runs on GitHub
+       can be downloaded by anyone */
+    trace: process.env.CI ? "off" : "retain-on-failure",
   },
 
   projects: [

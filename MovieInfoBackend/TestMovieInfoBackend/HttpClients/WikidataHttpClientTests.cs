@@ -2,28 +2,16 @@ using Moq;
 using Moq.Protected;
 using MovieInfoBackend.DataModels;
 using System.Net;
-using Xunit.Abstractions;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.HttpClients;
 
 public class WikidataHttpClientTests
 {
-    private string movieResponse;
-    private string tvSeriesResponse;
-    private string emptyResponse;
-    private string malformedResponse;
-    private string wikipediaLinkResponse;
-
-    public WikidataHttpClientTests(ITestOutputHelper output)
-    {
-        // Arrange
-
-        movieResponse = ReadTestData("WikidataHttpClientMovieResponse.json");
-        tvSeriesResponse = ReadTestData("WikidataHttpClientTvSeriesResponse.json");
-        emptyResponse = ReadTestData("WikidataHttpClientEmptyResponse.json");
-        malformedResponse = ReadTestData("WikidataHttpClientMalformedResponse.json");
-        wikipediaLinkResponse = ReadTestData("WikidataHttpClientWikipediaLinkResponse.json");
-    }
+    private readonly string movieResponse = ReadTestData("WikidataHttpClientMovieResponse.json");
+    private readonly string tvSeriesResponse = ReadTestData("WikidataHttpClientTvSeriesResponse.json");
+    private readonly string emptyResponse = ReadTestData("WikidataHttpClientEmptyResponse.json");
+    private readonly string malformedResponse = ReadTestData("WikidataHttpClientMalformedResponse.json");
+    private readonly string wikipediaLinkResponse = ReadTestData("WikidataHttpClientWikipediaLinkResponse.json");
 
     private static string ReadTestData(string filename)
     {
@@ -32,17 +20,13 @@ public class WikidataHttpClientTests
         {
             testData = sr.ReadToEnd();
         }
-        if (String.IsNullOrWhiteSpace(testData))
-        {
-            throw new ArgumentException($"{filename} is not valid test data.");
-        }
-        return testData;
+        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
     }
 
     // A client whose requests all get the given response, which also records the URIs of all requests made
     private static WikidataHttpClient GetWikidataHttpClient(HttpStatusCode statusCode, string content, List<Uri?>? requestUris = null)
     {
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -56,7 +40,7 @@ public class WikidataHttpClientTests
                 Content = new StringContent(content)
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
         return new WikidataHttpClient(httpClient);
     }
 
@@ -122,7 +106,7 @@ public class WikidataHttpClientTests
     public async Task GetAspectRatios_Found_ReturnsBindingsAndQueriesByImdbId()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(HttpStatusCode.OK, movieResponse, requestUris);
 
         // Act
@@ -180,7 +164,7 @@ public class WikidataHttpClientTests
     public async Task GetAspectRatios_NotAnImdbTitleId_ReturnsNullWithoutARequest(string imdbId)
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(HttpStatusCode.OK, movieResponse, requestUris);
 
         // Act
@@ -205,7 +189,7 @@ public class WikidataHttpClientTests
     public async Task GetEnglishWikipediaLink_Found_ReturnsTheArticleLinkAndQueriesByImdbId()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(HttpStatusCode.OK, wikipediaLinkResponse, requestUris);
 
         // Act
@@ -260,7 +244,7 @@ public class WikidataHttpClientTests
     public async Task GetEnglishWikipediaLink_NotAnImdbTitleId_ReturnsNullWithoutARequest(string imdbId)
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(HttpStatusCode.OK, wikipediaLinkResponse, requestUris);
 
         // Act

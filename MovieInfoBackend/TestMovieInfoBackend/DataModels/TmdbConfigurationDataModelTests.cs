@@ -1,12 +1,13 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbConfigurationDataModelTests
 {
-    private string tmdbHttpClientConfigurationCountriesResponse;
-    private string tmdbHttpClientConfigurationLanguagesResponse;
+    private readonly string tmdbHttpClientConfigurationCountriesResponse;
+    private readonly string tmdbHttpClientConfigurationLanguagesResponse;
 
-    public TmdbConfigurationDataModelTests(ITestOutputHelper output)
+    public TmdbConfigurationDataModelTests()
     {
         // Arrange
 
@@ -36,7 +37,7 @@ public class TmdbConfigurationDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act / Assert
-        
+
         // Countries
 
         TmdbConfigurationCountriesResponseDataModel? configurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);
@@ -44,17 +45,17 @@ public class TmdbConfigurationDataModelTests
         TmdbConfigurationCountryDataModel[] countries = configurationCountriesResponse.Countries;
         Assert.NotEmpty(countries);
         TmdbConfigurationCountryDataModel firstCountry = countries[0];
-        TmdbConfigurationCountryDataModel lastCountry = countries[countries.Length - 1];
+        TmdbConfigurationCountryDataModel lastCountry = countries[^1];
         Assert.False(String.IsNullOrWhiteSpace(firstCountry.Iso31661), "First country Iso31661 must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(firstCountry.EnglishName), "First country EnglishName must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(firstCountry.NativeName), "First country NativeName must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(lastCountry.Iso31661), "Last country Iso31661 must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(lastCountry.EnglishName), "Last country EnglishName must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(lastCountry.NativeName), "Last country NativeName must not be empty");
-        TmdbConfigurationCountriesResponseDataModel.ConfigurationCountriesDictionary? configurationCountriesDictionary = configurationCountriesResponse.GetConfigurationCountriesDictionary();
+        TmdbConfigurationCountriesResponseDataModel.ConfigurationCountriesLookup? configurationCountriesDictionary = configurationCountriesResponse.GetConfigurationCountriesLookup();
         Assert.NotNull(configurationCountriesDictionary);
-        Assert.Equal(firstCountry.EnglishName, configurationCountriesDictionary.iso31661ToEnglishCountryNameDictionary[firstCountry.Iso31661]);
-        Assert.Equal(lastCountry.EnglishName, configurationCountriesDictionary.iso31661ToEnglishCountryNameDictionary[lastCountry.Iso31661]);
+        Assert.Equal(firstCountry.EnglishName, configurationCountriesDictionary.Iso31661ToEnglishCountryNameDictionary[firstCountry.Iso31661]);
+        Assert.Equal(lastCountry.EnglishName, configurationCountriesDictionary.Iso31661ToEnglishCountryNameDictionary[lastCountry.Iso31661]);
 
         // Languages
 
@@ -63,17 +64,17 @@ public class TmdbConfigurationDataModelTests
         TmdbConfigurationLanguageDataModel[] languages = configurationLanguagesResponse.Languages;
         Assert.NotEmpty(languages);
         TmdbConfigurationLanguageDataModel firstLanguage = languages[0];
-        TmdbConfigurationLanguageDataModel lastLanguage = languages[languages.Length - 1];
+        TmdbConfigurationLanguageDataModel lastLanguage = languages[^1];
         Assert.False(String.IsNullOrWhiteSpace(firstLanguage.Iso6391), "First language Iso6391 must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(firstLanguage.EnglishName), "First language EnglishName must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(firstLanguage.Name), "First language Name must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(lastLanguage.Iso6391), "Last language Iso6391 must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(lastLanguage.EnglishName), "Last language EnglishName must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(lastLanguage.Name), "Last language Name must not be empty");
-        TmdbConfigurationLanguagesResponseDataModel.ConfigurationLanguagesDictionary? configurationLanguagesDictionary = configurationLanguagesResponse.GetConfigurationLanguagesDictionary();
+        TmdbConfigurationLanguagesResponseDataModel.ConfigurationLanguagesLookup? configurationLanguagesDictionary = configurationLanguagesResponse.GetConfigurationLanguagesLookup();
         Assert.NotNull(configurationLanguagesDictionary);
-        Assert.Equal(firstLanguage.EnglishName, configurationLanguagesDictionary.iso6391ToEnglishLanguageNameDictionary[firstLanguage.Iso6391]);
-        Assert.Equal(lastLanguage.EnglishName, configurationLanguagesDictionary.iso6391ToEnglishLanguageNameDictionary[lastLanguage.Iso6391]);
+        Assert.Equal(firstLanguage.EnglishName, configurationLanguagesDictionary.Iso6391ToEnglishLanguageNameDictionary[firstLanguage.Iso6391]);
+        Assert.Equal(lastLanguage.EnglishName, configurationLanguagesDictionary.Iso6391ToEnglishLanguageNameDictionary[lastLanguage.Iso6391]);
     }
 
     [Fact]

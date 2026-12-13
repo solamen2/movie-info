@@ -7,13 +7,13 @@ namespace MovieInfoBackend.ViewModels;
 
 public record MovieViewModel
 {
-    public MovieViewModel(SuggestionViewModel suggestionViewModel, 
+    public MovieViewModel(SuggestionViewModel suggestionViewModel,
                           OmdbResponseDataModel omdbDataModel,
-                          TmdbMovieResponseDataModel tmdbMovieDataModel, 
+                          TmdbMovieResponseDataModel tmdbMovieDataModel,
                           TmdbMovieCreditsResponseDataModel tmdbMovieCreditsDataModel,
                           TmdbWatchProvidersResponseDataModel tmdbWatchProvidersDataModel,
-                          ConfigurationCountriesDictionary tmdbConfigurationCountriesDictionary,
-                          ConfigurationLanguagesDictionary tmdbConfigurationLanguagesDictionary,
+                          ConfigurationCountriesLookup tmdbConfigurationCountriesLookup,
+                          ConfigurationLanguagesLookup tmdbConfigurationLanguagesLookup,
                           string? wikipediaLink,
                           string? wikipediaPlot,
                           string? rtCriticsConsensus,
@@ -34,7 +34,7 @@ public record MovieViewModel
         this.ImdbVotes = omdbDataModel.ImdbVotes;
         this.Budget = tmdbMovieDataModel.Budget;
         this.TmdbGenres = String.Join(", ", tmdbMovieDataModel.Genres.Select(tgdm => tgdm.Name));
-        
+
         this.Homepage = tmdbMovieDataModel.Homepage;
         this.WikipediaLink = wikipediaLink;
         this.WikipediaPlot = wikipediaPlot;
@@ -42,17 +42,17 @@ public record MovieViewModel
         this.Oscars = oscars;
         this.AspectRatios = aspectRatios;
         this.OriginCountries = "";
-        FrozenDictionary<string, string>? iso31661ToEnglishCountryNameDictionary = tmdbConfigurationCountriesDictionary.iso31661ToEnglishCountryNameDictionary;
-        if (iso31661ToEnglishCountryNameDictionary != null)
-        {            
-            this.OriginCountries = String.Join(", ", tmdbMovieDataModel.OriginCountry.Select(oc => iso31661ToEnglishCountryNameDictionary[oc]));
+        FrozenDictionary<string, string>? Iso31661ToEnglishCountryNameDictionary = tmdbConfigurationCountriesLookup.Iso31661ToEnglishCountryNameDictionary;
+        if (Iso31661ToEnglishCountryNameDictionary != null)
+        {
+            this.OriginCountries = String.Join(", ", tmdbMovieDataModel.OriginCountry.Select(oc => Iso31661ToEnglishCountryNameDictionary[oc]));
         }
         this.OriginLanguage = "";
-        FrozenDictionary<string, string>? iso6391ToEnglishLanguageNameDictionary = tmdbConfigurationLanguagesDictionary.iso6391ToEnglishLanguageNameDictionary;
-        if (iso6391ToEnglishLanguageNameDictionary != null)
-        {            
+        FrozenDictionary<string, string>? Iso6391ToEnglishLanguageNameDictionary = tmdbConfigurationLanguagesLookup.Iso6391ToEnglishLanguageNameDictionary;
+        if (Iso6391ToEnglishLanguageNameDictionary != null)
+        {
             string iso6391LanguageCode = tmdbMovieDataModel.OriginalLanguage;
-            this.OriginLanguage = iso6391ToEnglishLanguageNameDictionary[iso6391LanguageCode];
+            this.OriginLanguage = Iso6391ToEnglishLanguageNameDictionary[iso6391LanguageCode];
         }
         this.OriginalTitle = tmdbMovieDataModel.OriginalTitle;
         this.TmdbPlot = tmdbMovieDataModel.Overview;
@@ -63,48 +63,23 @@ public record MovieViewModel
         this.SpokenLanguages = String.Join(", ", tmdbMovieDataModel.SpokenLanguages.Select(tsldm => tsldm.EnglishName));
         this.Status = tmdbMovieDataModel.Status;
         this.Tagline = tmdbMovieDataModel.Tagline;
-        this.Cast = tmdbMovieCreditsDataModel.Cast
-                        .Select(tmcdm => new MovieCastViewModel(tmcdm, testGuid))
-                        .ToList();
-        this.Directors = tmdbMovieCreditsDataModel.Crew
+        this.Cast = [.. tmdbMovieCreditsDataModel.Cast.Select(tmcdm => new MovieCastViewModel(tmcdm, testGuid))];
+        this.Directors = [.. tmdbMovieCreditsDataModel.Crew
                             .Where(tmcdm => tmcdm.Job == "Director")
-                            .Select(tmcdm => new MovieCrewViewModel(tmcdm))
-                            .ToList();
-        this.Writers = tmdbMovieCreditsDataModel.Crew
+                            .Select(tmcdm => new MovieCrewViewModel(tmcdm))];
+        this.Writers = [.. tmdbMovieCreditsDataModel.Crew
                             .Where(tmcdm => tmcdm.Department == "Writing")
-                            .Select(tmcdm => new MovieCrewViewModel(tmcdm))
-                            .ToList();
+                            .Select(tmcdm => new MovieCrewViewModel(tmcdm))];
         TmdbWatchProviderCountryDataModel? tmdbWatchProviderCountryDataModel = tmdbWatchProvidersDataModel?.Results?.US;
-        if (tmdbWatchProviderCountryDataModel?.Buy != null)
-        {
-            this.WatchProvidersBuy = tmdbWatchProviderCountryDataModel.Buy
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersBuy = new List<WatchProviderViewModel>();
-        }
-        if (tmdbWatchProviderCountryDataModel?.Flatrate != null)
-        {
-            this.WatchProvidersFlatrate = tmdbWatchProviderCountryDataModel.Flatrate
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersFlatrate = new List<WatchProviderViewModel>();
-        }
-        if (tmdbWatchProviderCountryDataModel?.Rent != null)
-        {
-            this.WatchProvidersRent = tmdbWatchProviderCountryDataModel.Rent
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersRent = new List<WatchProviderViewModel>();
-        }
+        this.WatchProvidersBuy = tmdbWatchProviderCountryDataModel?.Buy != null
+            ? [.. tmdbWatchProviderCountryDataModel.Buy.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
+        this.WatchProvidersFlatrate = tmdbWatchProviderCountryDataModel?.Flatrate != null
+            ? [.. tmdbWatchProviderCountryDataModel.Flatrate.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
+        this.WatchProvidersRent = tmdbWatchProviderCountryDataModel?.Rent != null
+            ? [.. tmdbWatchProviderCountryDataModel.Rent.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
     }
 
     public SuggestionImageViewModel? Image { get; }

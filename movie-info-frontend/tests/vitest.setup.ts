@@ -6,7 +6,7 @@ import { server } from "./mocks/node.ts";
 import "@testing-library/jest-dom/vitest";
 
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: "error" });
+  server.listen({ onUnhandledFrame: "error" });
 });
 afterEach(() => {
   server.resetHandlers();
@@ -27,6 +27,7 @@ window.scrollTo = () => undefined;
 // is started with a file to keep it in, and which hides jsdom's. Tests get
 // jsdom's, as the app does in a browser (the theme is saved there, see
 // utilities/theme.ts).
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vitest's jsdom environment puts this global there without declaring it
 const { jsdom } = globalThis as unknown as {
   jsdom: { window: { localStorage: Storage } };
 };
@@ -38,6 +39,7 @@ Object.defineProperty(globalThis, "localStorage", {
 // jsdom has no media queries: none ever matches, which makes the tests' screen
 // a wide one (the search box's hint depends on it, see SuggestionSearch).
 window.matchMedia = (query: string) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a test double with only what the app uses of a MediaQueryList
   ({
     matches: false,
     media: query,

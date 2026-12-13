@@ -6,7 +6,6 @@ using MovieInfoBackend.DataModels;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
 using MovieInfoBackend.ViewModels;
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
 
 namespace MovieInfoBackend.Endpoints;
@@ -14,12 +13,12 @@ namespace MovieInfoBackend.Endpoints;
 [ExcludeFromCodeCoverage]
 public class PersonEndpoint
 {
-    public static string CachePrefix = "person-";
+    public const string CachePrefix = "person-";
 
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/person", [Authorize]
-            async (
+        async (
                 string? imdbId,
                 int? tmdbId,
                 ClaimsPrincipal user,
@@ -30,7 +29,7 @@ public class PersonEndpoint
                 [FromServices] IMemoryCache cache) =>
             {
                 IResult? personViewModelJson;
-                
+
                 try
                 {
                     if (imdbId == null)
@@ -137,7 +136,8 @@ public class PersonEndpoint
 
                         personViewModelJson = Results.Json(personViewModel);
 
-                        var cacheEntryOptions = new MemoryCacheEntryOptions()
+                        MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                            .SetSize(1)
                             .SetAbsoluteExpiration(TimeSpan.FromDays(1))
                             .SetSlidingExpiration(TimeSpan.FromHours(1));
                         cache.Set(personCacheKey, personViewModelJson, cacheEntryOptions);
@@ -163,19 +163,21 @@ public class PersonEndpoint
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 
-    public async static Task<SuggestionViewModel?> GetSuggestionViewModel(string imdbId, SuggestionHttpClient suggestionHttpClient, IMemoryCache cache)
+    public static async Task<SuggestionViewModel?> GetSuggestionViewModel(string imdbId, SuggestionHttpClient suggestionHttpClient, IMemoryCache cache)
     {
-        SuggestionViewModel? personSuggestionViewModel;
         string personSuggestionCacheKey = SuggestionEndpoint.CachePrefix + imdbId;  // NOTE: We may not hit the cache that often for suggestions, but being a bit paranoid here to minimize impact
-        
-        if (!cache.TryGetValue(personSuggestionCacheKey, out personSuggestionViewModel))
+
+        if (!cache.TryGetValue(personSuggestionCacheKey, out SuggestionViewModel? personSuggestionViewModel))
         {
             SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions(imdbId);
 
             if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
+            {
                 return null;
+            }
+
             AppLog.Here().Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
-                                                                       // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
+                                                                                 // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
 
             SuggestionDataModel? suggestionDataModel = suggestionsResponse.FindByItemId(imdbId);
             if (suggestionDataModel == null)
@@ -184,8 +186,9 @@ public class PersonEndpoint
                 return null;
             }
             personSuggestionViewModel = new SuggestionViewModel(suggestionDataModel);
-            
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
+
+            MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetSize(1)
                 .SetAbsoluteExpiration(TimeSpan.FromDays(1))
                 .SetSlidingExpiration(TimeSpan.FromHours(1));
             cache.Set(personSuggestionCacheKey, personSuggestionViewModel, cacheEntryOptions);
@@ -195,14 +198,14 @@ public class PersonEndpoint
 
     // Null when the dataset couldn't be downloaded or parsed, which the callers treat as the Oscars being unavailable
     // rather than as an error
-    public async static Task<OscarsViewModel?> GetOscarsViewModel(OscarsHttpClient oscarsHttpClient)
+    public static async Task<OscarsViewModel?> GetOscarsViewModel(OscarsHttpClient oscarsHttpClient)
     {
         OscarsViewModel? oscarsViewModel;
         try
         {
             oscarsViewModel = await oscarsHttpClient.GetOscars();
         }
-        catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or Polly.CircuitBreaker.BrokenCircuitException)
         {
             AppLog.Here().Warning(e, "Downloading the Academy Awards data failed.");
             return null;
@@ -220,7 +223,7 @@ public class PersonEndpoint
         return oscarsViewModel;
     }
 
-    public async static Task<string?> GetImdbId(int tmdbId, TmdbHttpClient tmdbHttpClient, IMemoryCache cache)
+    public static async Task<string?> GetImdbId(int tmdbId, TmdbHttpClient tmdbHttpClient, IMemoryCache cache)
     {
         string imdbIdCacheKey = $"{CachePrefix}imdb-{tmdbId}";
 
@@ -228,13 +231,16 @@ public class PersonEndpoint
         {
             TmdbPersonExternalIdsResponseDataModel? externalIdsResponseDataModel = await tmdbHttpClient.GetPersonExternalIds(tmdbId);
             if (externalIdsResponseDataModel == null || string.IsNullOrEmpty(externalIdsResponseDataModel.ImdbId))
+            {
                 return null;
+            }
 
             AppLog.Here().Debug($"TMDB person external IDs response:\n\n{externalIdsResponseDataModel}\n\n");
 
             imdbId = externalIdsResponseDataModel.ImdbId;
 
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
+            MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetSize(1)
                 .SetAbsoluteExpiration(TimeSpan.FromDays(1))
                 .SetSlidingExpiration(TimeSpan.FromHours(1));
             cache.Set(imdbIdCacheKey, imdbId, cacheEntryOptions);
@@ -242,71 +248,85 @@ public class PersonEndpoint
         return imdbId;
     }
 
-    public async static Task<int?> GetTmdbId(string imdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<int?> GetTmdbId(string imdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbIdResponseDataModel? tmdbIdResponseDataModel = await tmdbHttpClient.GetFindByImdbIdResults(imdbId);
         if (tmdbIdResponseDataModel == null || tmdbIdResponseDataModel.PersonResults == null || tmdbIdResponseDataModel.PersonResults.Length <= 0)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB person find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
 
         return tmdbIdResponseDataModel.PersonResults[0].TmdbId;
     }
 
-    public async static Task<TmdbPersonResponseDataModel?> GetTmdbPersonResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbPersonResponseDataModel?> GetTmdbPersonResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbPersonResponseDataModel? tmdbPersonResponseDataModel = await tmdbHttpClient.GetPerson(tmdbId);
         if (tmdbPersonResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB person details response:\n\n{tmdbPersonResponseDataModel}\n\n");
 
         return tmdbPersonResponseDataModel;
     }
 
-    public async static Task<TmdbPersonMovieCreditsResponseDataModel?> GetTmdbPersonMovieCreditsResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbPersonMovieCreditsResponseDataModel?> GetTmdbPersonMovieCreditsResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbPersonMovieCreditsResponseDataModel? tmdbPersonMovieCreditsResponseDataModel = await tmdbHttpClient.GetPersonMovieCredits(tmdbId);
         if (tmdbPersonMovieCreditsResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB person movie credits response:\n\n{tmdbPersonMovieCreditsResponseDataModel}\n\n");
 
         return tmdbPersonMovieCreditsResponseDataModel;
     }
 
-    public async static Task<TmdbPersonTvSeriesCreditsResponseDataModel?> GetTmdbPersonTvSeriesCreditsResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbPersonTvSeriesCreditsResponseDataModel?> GetTmdbPersonTvSeriesCreditsResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbPersonTvSeriesCreditsResponseDataModel? tmdbPersonTvSeriesCreditsResponseDataModel = await tmdbHttpClient.GetPersonTvSeriesCredits(tmdbId);
         if (tmdbPersonTvSeriesCreditsResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB person TV series credits response:\n\n{tmdbPersonTvSeriesCreditsResponseDataModel}\n\n");
 
         return tmdbPersonTvSeriesCreditsResponseDataModel;
     }
 
-    public async static Task<TmdbPersonImagesResponseDataModel?> GetTmdbPersonImagesResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbPersonImagesResponseDataModel?> GetTmdbPersonImagesResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbPersonImagesResponseDataModel? tmdbPersonImagesResponseDataModel = await tmdbHttpClient.GetPersonImages(tmdbId);
         if (tmdbPersonImagesResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB person images response:\n\n{tmdbPersonImagesResponseDataModel}\n\n");
 
         return tmdbPersonImagesResponseDataModel;
     }
 
     // Returns the person's Wikipedia page link, "" when Wikipedia has no page for them, or null when the lookup failed (or had no name to search for)
-    public async static Task<string?> GetWikipediaLink(string? name, WikipediaHttpClient wikipediaHttpClient)
+    public static async Task<string?> GetWikipediaLink(string? name, WikipediaHttpClient wikipediaHttpClient)
     {
         if (name == null)
+        {
             return null;
+        }
 
         string? wikipediaLink = await wikipediaHttpClient.GetPersonLink(name);
         if (wikipediaLink == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"Wikipedia person link response:\n\n{wikipediaLink}\n\n");
 
         return wikipediaLink;

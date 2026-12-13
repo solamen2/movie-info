@@ -22,7 +22,7 @@ public static class OscarAwardsHelper
 
     private static string? ImdbIdOrNull(string? id, string prefix)
     {
-        return id != null && id.Length > prefix.Length && id.StartsWith(prefix) && id[prefix.Length..].All(char.IsDigit) ? id : null;
+        return id != null && id.Length > prefix.Length && id.StartsWith(prefix, StringComparison.Ordinal) && id[prefix.Length..].All(char.IsDigit) ? id : null;
     }
 
     // Every award in the by-year listing's order: each ceremony's categories, then its special awards
@@ -37,16 +37,14 @@ public static class OscarAwardsHelper
     public static List<OscarAwardViewModel> ForMovie(OscarsViewModel oscars, string imdbId, string title)
     {
         string titleKey = NameKey(title);
-        return All(oscars).Where(award => award.Films.Any(film => film.ImdbId != null ? film.ImdbId == imdbId : NameKey(film.Title) == titleKey))
-                          .ToList();
+        return [.. All(oscars).Where(award => award.Films.Any(film => film.ImdbId != null ? film.ImdbId == imdbId : NameKey(film.Title) == titleKey))];
     }
 
     // A person's awards, in by-year order; matched by name only when the dataset has no IMDB id for the nominee, as above
     public static List<OscarAwardViewModel> ForPerson(OscarsViewModel oscars, string imdbId, string name)
     {
         string nameKey = NameKey(name);
-        return All(oscars).Where(award => award.Nominees.Any(nominee => nominee.ImdbId != null ? nominee.ImdbId == imdbId : NameKey(nominee.Name) == nameKey))
-                          .ToList();
+        return [.. All(oscars).Where(award => award.Nominees.Any(nominee => nominee.ImdbId != null ? nominee.ImdbId == imdbId : NameKey(nominee.Name) == nameKey))];
     }
 
     private static string NameKey(string name)

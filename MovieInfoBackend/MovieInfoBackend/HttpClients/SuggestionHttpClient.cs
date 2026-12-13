@@ -2,6 +2,8 @@ using System.Text.Json;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
 
+namespace MovieInfoBackend.HttpClients;
+
 public class SuggestionHttpClient
 {
     private readonly HttpClient _httpClient;
@@ -17,7 +19,7 @@ public class SuggestionHttpClient
         _httpClient.DefaultRequestHeaders.Add(HeaderNames.Origin, "https://m.imdb.com");
         _httpClient.DefaultRequestHeaders.Add("Priority", "u=1, i");
         _httpClient.DefaultRequestHeaders.Add(HeaderNames.Referer, "https://m.imdb.com/");
-        _httpClient.DefaultRequestHeaders.Add(HeaderNames.UserAgent, 
+        _httpClient.DefaultRequestHeaders.Add(HeaderNames.UserAgent,
             "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36");
     }
 
@@ -28,10 +30,10 @@ public class SuggestionHttpClient
         {
             return null;
         }
-        
+
         string responseJsonString = await response.Content.ReadAsStringAsync();
-        
-        return GetModelFromResponse(responseJsonString);;
+
+        return GetModelFromResponse(responseJsonString);
     }
 
     public static SuggestionsResponseDataModel? GetModelFromResponse(string responseJsonString)

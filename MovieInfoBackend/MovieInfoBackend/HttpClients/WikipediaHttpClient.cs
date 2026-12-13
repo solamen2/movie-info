@@ -2,6 +2,8 @@ using System.Text.Json;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
 
+namespace MovieInfoBackend.HttpClients;
+
 public class WikipediaHttpClient
 {
     private readonly HttpClient _httpClient;
@@ -51,12 +53,9 @@ public class WikipediaHttpClient
         string responseJsonString = await response.Content.ReadAsStringAsync();
 
         WikipediaOpenSearchResponseDataModel? openSearchResponseDataModel = GetModelFromResponse(responseJsonString);
-        if (openSearchResponseDataModel == null)
-        {
-            return null;
-        }
-
-        return openSearchResponseDataModel.Links.Length > 0 ? openSearchResponseDataModel.Links[0] : "";
+        return openSearchResponseDataModel == null
+            ? null
+            : openSearchResponseDataModel.Links.Length > 0 ? openSearchResponseDataModel.Links[0] : "";
     }
 
     // The whole text of the English Wikipedia page with the given title, as plain text: no markup, references or tables,
@@ -74,12 +73,7 @@ public class WikipediaHttpClient
 
         WikipediaExtractResponseDataModel? extractResponseDataModel = GetExtractModelFromResponse(responseJsonString);
         WikipediaExtractPageDataModel[]? pages = extractResponseDataModel?.Query?.Pages;
-        if (pages == null || pages.Length == 0)
-        {
-            return null;
-        }
-
-        return pages[0].Missing ? "" : pages[0].Extract;
+        return pages == null || pages.Length == 0 ? null : pages[0].Missing ? "" : pages[0].Extract;
     }
 
     public static WikipediaExtractResponseDataModel? GetExtractModelFromResponse(string responseJsonString)
@@ -91,17 +85,14 @@ public class WikipediaHttpClient
     {
         // See WikipediaOpenSearchResponseDataModel for the shape of the response
         JsonElement[]? responseElements = JsonSerializer.Deserialize<JsonElement[]>(responseJsonString);
-        if (responseElements == null || responseElements.Length < 4)
-        {
-            return null;
-        }
-
-        return new WikipediaOpenSearchResponseDataModel
-        {
-            SearchQuery = responseElements[0].GetString() ?? "",
-            Titles = responseElements[1].Deserialize<string[]>() ?? [],
-            Descriptions = responseElements[2].Deserialize<string[]>() ?? [],
-            Links = responseElements[3].Deserialize<string[]>() ?? [],
-        };
+        return responseElements == null || responseElements.Length < 4
+            ? null
+            : new WikipediaOpenSearchResponseDataModel
+            {
+                SearchQuery = responseElements[0].GetString() ?? "",
+                Titles = responseElements[1].Deserialize<string[]>() ?? [],
+                Descriptions = responseElements[2].Deserialize<string[]>() ?? [],
+                Links = responseElements[3].Deserialize<string[]>() ?? [],
+            };
     }
 }

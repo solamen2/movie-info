@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
 
+namespace MovieInfoBackend.HttpClients;
+
 public partial class WikidataHttpClient
 {
     private const string EnglishWikipediaUrl = "https://en.wikipedia.org/";

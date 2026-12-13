@@ -1,17 +1,16 @@
-﻿using Moq;
+using Moq;
 using Moq.Protected;
 using MovieInfoBackend.DataModels;
 using System.Net;
-using Xunit.Abstractions;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.HttpClients;
 
 public class OmdbHttpClientTests
 {
-    private string malformedResponse;
-    private string errorResponse;
+    private readonly string malformedResponse;
+    private readonly string errorResponse;
 
-    public OmdbHttpClientTests(ITestOutputHelper output)
+    public OmdbHttpClientTests()
     {
         // Arrange
 
@@ -53,7 +52,7 @@ public class OmdbHttpClientTests
     public async Task GetMedia_InvalidImdbId_ReturnsNullMediaResponse()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -66,8 +65,8 @@ public class OmdbHttpClientTests
                 Content = new StringContent("Invalid response")
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        OmdbHttpClient omdbHttpClient = new OmdbHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act
         OmdbResponseDataModel? mediaResponse = await omdbHttpClient.GetMedia("");
@@ -80,7 +79,7 @@ public class OmdbHttpClientTests
     public async Task GetMedia_HttpClientInternalServerError_ReturnsNull()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -93,8 +92,8 @@ public class OmdbHttpClientTests
                 Content = new StringContent("Internal Server Error")
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        OmdbHttpClient omdbHttpClient = new OmdbHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act
         OmdbResponseDataModel? result = await omdbHttpClient.GetMedia("test query");
@@ -107,7 +106,7 @@ public class OmdbHttpClientTests
     public async Task GetMedia_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -116,8 +115,8 @@ public class OmdbHttpClientTests
                 ItExpr.IsAny<CancellationToken>())
             .ThrowsAsync(new TaskCanceledException("Request timed out"));
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        OmdbHttpClient omdbHttpClient = new OmdbHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act & Assert
         await Assert.ThrowsAsync<TaskCanceledException>(
@@ -132,7 +131,7 @@ public class OmdbHttpClientTests
     public async Task GetMedia_EdgeCaseImdbIds_ReturnEmptyResults(string query)
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -145,8 +144,8 @@ public class OmdbHttpClientTests
                 Content = new StringContent(errorResponse) // Error response (no usable fields)
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        OmdbHttpClient omdbHttpClient = new OmdbHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act
         OmdbResponseDataModel? result = await omdbHttpClient.GetMedia(query);

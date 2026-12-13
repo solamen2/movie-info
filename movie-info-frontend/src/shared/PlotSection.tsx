@@ -51,6 +51,7 @@ function PlotSection({ title, sources }: PlotSectionProps) {
           .split("\n")
           .filter((paragraph) => paragraph.trim() !== "")
           .map((paragraph, i) => (
+            // oxlint-disable-next-line react/no-array-index-key -- paragraphs have no identity but their place in the text
             <p key={i} className="detail-prose">
               {paragraph}
             </p>
