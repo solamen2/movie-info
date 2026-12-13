@@ -4,8 +4,8 @@ namespace MovieInfoBackend.ViewModels;
 
 public record PersonViewModel
 {
-    public PersonViewModel(SuggestionViewModel suggestionViewModel, 
-                           TmdbPersonResponseDataModel tmdbPersonDataModel, 
+    public PersonViewModel(SuggestionViewModel suggestionViewModel,
+                           TmdbPersonResponseDataModel tmdbPersonDataModel,
                            TmdbPersonMovieCreditsResponseDataModel tmdbPersonMovieCreditsDataModel,
                            TmdbPersonTvSeriesCreditsResponseDataModel tmdbPersonTvSeriesCreditsDataModel,
                            TmdbPersonImagesResponseDataModel tmdbPersonImagesDataModel,
@@ -18,7 +18,7 @@ public record PersonViewModel
         this.Name = suggestionViewModel.Name;
         this.ImdbRank = suggestionViewModel.Rank;
         this.KnownForMovies = suggestionViewModel.KnownFor;
-        this.AlsoKnownAs = tmdbPersonDataModel.AlsoKnownAs.ToList();
+        this.AlsoKnownAs = [.. tmdbPersonDataModel.AlsoKnownAs];
         this.Biography = tmdbPersonDataModel.Biography;
         this.Birthday = tmdbPersonDataModel.Birthday;
         this.Deathday = tmdbPersonDataModel.Deathday;
@@ -28,21 +28,11 @@ public record PersonViewModel
         this.Oscars = oscars;
         this.KnownForDepartment = tmdbPersonDataModel.KnownForDepartment;
         this.PlaceOfBirth = tmdbPersonDataModel.PlaceOfBirth;
-        this.MovieCastCredits = tmdbPersonMovieCreditsDataModel.Cast
-                                    .Select(tpmcdm => new PersonMovieCastViewModel(tpmcdm, testGuid))
-                                    .ToList();
-        this.MovieCrewCredits = tmdbPersonMovieCreditsDataModel.Crew
-                                    .Select(tpmcdm => new PersonMovieCrewViewModel(tpmcdm, testGuid))
-                                    .ToList();
-        this.TvSeriesCastCredits = tmdbPersonTvSeriesCreditsDataModel.Cast
-                                        .Select(tptscdm => new PersonTvSeriesCastViewModel(tptscdm, testGuid))
-                                        .ToList();
-        this.TvSeriesCrewCredits = tmdbPersonTvSeriesCreditsDataModel.Crew
-                                        .Select(tptscdm => new PersonTvSeriesCrewViewModel(tptscdm, testGuid))
-                                        .ToList();
-        this.ProfileImages = tmdbPersonImagesDataModel.Profiles
-                                .Select(tpdm => new PersonProfileImageViewModel(tpdm, testGuid))
-                                .ToList();
+        this.MovieCastCredits = [.. tmdbPersonMovieCreditsDataModel.Cast.Select(tpmcdm => new PersonMovieCastViewModel(tpmcdm, testGuid))];
+        this.MovieCrewCredits = [.. tmdbPersonMovieCreditsDataModel.Crew.Select(tpmcdm => new PersonMovieCrewViewModel(tpmcdm, testGuid))];
+        this.TvSeriesCastCredits = [.. tmdbPersonTvSeriesCreditsDataModel.Cast.Select(tptscdm => new PersonTvSeriesCastViewModel(tptscdm, testGuid))];
+        this.TvSeriesCrewCredits = [.. tmdbPersonTvSeriesCreditsDataModel.Crew.Select(tptscdm => new PersonTvSeriesCrewViewModel(tptscdm, testGuid))];
+        this.ProfileImages = [.. tmdbPersonImagesDataModel.Profiles.Select(tpdm => new PersonProfileImageViewModel(tpdm, testGuid))];
     }
 
     public SuggestionImageViewModel? Image { get; }

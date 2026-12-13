@@ -1,0 +1,171 @@
+---
+name: Security - Secrets And Dependencies
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "41 5 * * 1"  # Mondays: vulnerabilities get published for dependencies that haven't changed
+
+# Nothing by default: each job asks for what it needs
+permissions: {}
+
+# A newer push to the same branch or pull request replaces a run that is still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Scan the whole history for secrets (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # every commit, not only the newest
+          persist-credentials: false
+
+      # Configured in .gitleaks.toml
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"  # commenting on pull requests would need write permission
+
+  dependency-review:
+    name: Review the dependencies a pull request changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code and compare the dependencies
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review dependencies
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
+        with:
+          fail-on-severity: low
+
+  npm-audit:
+    name: Check the frontend's packages for known vulnerabilities
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "26.x"
+
+      # Reads package-lock.json; nothing is installed
+      - name: Audit packages, and check that they are who they say they are
+        working-directory: ./movie-info-frontend
+        run: |
+          npm audit --audit-level=low
+          npm audit signatures
+
+  nuget-audit:
+    name: Check the backend's packages for known vulnerabilities
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: '11.x'
+
+      - name: Restore dependencies
+        run: dotnet restore ./movie-info.sln
+
+      # "dotnet list package" succeeds whether or not it finds anything, so the output decides
+      - name: List vulnerable packages, including the ones other packages bring in
+        run: |
+          set -euo pipefail
+          dotnet list ./movie-info.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Vulnerable NuGet packages found"
+            exit 1
+          fi
+
+  trivy-repository:
+    name: Scan the repository (Trivy)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+      security-events: write  # to upload the findings to the repository's "Code scanning" page
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Known vulnerabilities in the lock files, secrets, and misconfiguration of the Dockerfile
+      - name: Run Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: fs
+          scanners: vuln,secret,misconfig
+          format: sarif
+          output: trivy-repository.sarif
+
+      - name: Upload the findings
+        if: always()
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          sarif_file: trivy-repository.sarif
+          category: trivy-repository
+
+  trivy-image:
+    name: Build the Docker image and scan it (Trivy)
+    # Not on pull requests: the build takes a while, and the Dockerfile and lock files are scanned above
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+      security-events: write  # to upload the findings to the repository's "Code scanning" page
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --tag movie-info:scan .
+
+      # Operating system packages and the app's own dependencies, as they are in the image that gets deployed
+      - name: Run Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: image
+          image-ref: movie-info:scan
+          ignore-unfixed: true  # nothing to do about a vulnerability until its fix is out
+          format: sarif
+          output: trivy-image.sarif
+
+      - name: Upload the findings
+        if: always()
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image

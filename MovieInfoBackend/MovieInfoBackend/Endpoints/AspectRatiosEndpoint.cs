@@ -12,7 +12,7 @@ public class AspectRatiosEndpoint
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/aspectratios", [Authorize]
-            (ClaimsPrincipal user) =>
+        (ClaimsPrincipal user) =>
             {
                 string username = user?.Identity?.Name ?? "<no username found>";
                 AppLog.Here().Debug($"Username: {username}");

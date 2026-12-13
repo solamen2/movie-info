@@ -1,12 +1,13 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbMovieDataModelTests
 {
-    private string tmdbHttpClientMovieCreditsResponse;
-    private string tmdbHttpClientMovieResponse;
+    private readonly string tmdbHttpClientMovieCreditsResponse;
+    private readonly string tmdbHttpClientMovieResponse;
 
-    public TmdbMovieDataModelTests(ITestOutputHelper output)
+    public TmdbMovieDataModelTests()
     {
         // Arrange
 
@@ -36,10 +37,10 @@ public class TmdbMovieDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
-        
+
         TmdbMovieResponseDataModel? movieResponse = TmdbHttpClient.GetMovieModelFromResponse(tmdbHttpClientMovieResponse);
         TmdbMovieCreditsResponseDataModel? movieCreditsResponse = TmdbHttpClient.GetMovieCreditsModelFromResponse(tmdbHttpClientMovieCreditsResponse);
-        
+
         // Assert
 
         // Movie
@@ -71,7 +72,7 @@ public class TmdbMovieDataModelTests
         Assert.False(String.IsNullOrWhiteSpace(movieResponse.Title), "Movie Title must not be empty");
         Assert.True(movieResponse.VoteAverage >= 0.0, "Movie VoteAverage must not be a negative decimal number");
         Assert.True(movieResponse.VoteCount >= 0, "Movie VoteCount must not be a negative number");
-        
+
         // Movie credits
         Assert.NotNull(movieCreditsResponse);
         Assert.True(movieCreditsResponse.Id > 0, "Movie credits Id must be a positive number");
@@ -103,12 +104,12 @@ public class TmdbMovieDataModelTests
     public void TmdbMovieDataModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Act
-        
+
         TmdbMovieResponseDataModel? movieResponse = TmdbHttpClient.GetMovieModelFromResponse(tmdbHttpClientMovieResponse);
         TmdbMovieCreditsResponseDataModel? movieCreditsResponse = TmdbHttpClient.GetMovieCreditsModelFromResponse(tmdbHttpClientMovieCreditsResponse);
-        
+
         // Assert
-        
+
         Assert.NotNull(movieResponse);
         Assert.NotNull(movieCreditsResponse);
         Assert.Equal(

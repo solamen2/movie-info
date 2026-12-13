@@ -1,30 +1,21 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
-using MovieInfoBackend.Auth;
 using MovieInfoBackend.Helpers;
 
-public class AdditionalUserClaimsPrincipalFactory
-        : UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>
-{
-    public AdditionalUserClaimsPrincipalFactory(
-        UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole> roleManager,
-        IOptions<IdentityOptions> optionsAccessor)
-        : base(userManager, roleManager, optionsAccessor)
-    { }
+namespace MovieInfoBackend.Auth;
 
-    public async override Task<ClaimsPrincipal> CreateAsync(ApplicationUser user)
+public class AdditionalUserClaimsPrincipalFactory(
+    UserManager<ApplicationUser> userManager,
+    RoleManager<IdentityRole> roleManager,
+    IOptions<IdentityOptions> optionsAccessor)
+    : UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>(userManager, roleManager, optionsAccessor)
+{
+    public override async Task<ClaimsPrincipal> CreateAsync(ApplicationUser user)
     {
         ClaimsPrincipal principal = await base.CreateAsync(user);
 
-        ClaimsIdentity? identity = principal.Identity as ClaimsIdentity;
-
-        if (identity == null)
-        {
-            throw new Exception("ClaimsIdentity was null");
-        }
-
+        ClaimsIdentity? identity = principal.Identity as ClaimsIdentity ?? throw new InvalidOperationException("ClaimsIdentity was null");
         List<Claim> claims = [];
 
         // NOTE: Because claims are stored in a cookie, they are only ever updated at login

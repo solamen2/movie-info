@@ -47,6 +47,85 @@ function findCard(panel: HTMLElement, testId: string, text: string) {
   return card;
 }
 
+const tvSeriesCrew = (
+  tmdbId: number,
+  name: string,
+  department: string,
+  job: string,
+) => ({
+  id: `tw${String(tmdbId)}`,
+  tmdbId,
+  originalName: name,
+  posterPath: null,
+  firstAirDate: "2001-01-01",
+  name,
+  department,
+  episodeCount: 1,
+  firstCreditAirDate: null,
+  job,
+});
+
+async function renderPersonWithCrewCredits() {
+  const [movieCredit] = personDataJson1.movieCrewCredits;
+  const movieCrew = (
+    tmdbId: number,
+    title: string,
+    department: string,
+    job: string,
+  ) => ({
+    ...movieCredit,
+    id: `mw${String(tmdbId)}`,
+    tmdbId,
+    title,
+    originalTitle: title,
+    department,
+    job,
+  });
+  server.use(
+    http.get("/api/person", () =>
+      HttpResponse.json({
+        ...personDataJson1,
+        movieCrewCredits: [
+          movieCredit,
+          movieCrew(82002, "Directed Film", "Directing", "Director"),
+          movieCrew(82003, "Assisted Film", "Directing", "Assistant Director"),
+          movieCrew(82004, "Written Film", "Writing", "Screenplay"),
+          movieCrew(82005, "Novel Film", "Writing", "Novel"),
+        ],
+        tvSeriesCrewCredits: [
+          tvSeriesCrew(83101, "Directed Show", "Directing", "Director"),
+          tvSeriesCrew(83102, "Written Show", "Writing", "Writer"),
+          tvSeriesCrew(83103, "Created Show", "Creator", "Creator"),
+          tvSeriesCrew(83104, "Produced Show", "Production", "Producer"),
+        ],
+      }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <PersonPanel itemId="nm9000000" />
+    </MemoryRouter>,
+  );
+  return await screen.findByTestId("person-panel");
+}
+
+function cardTitles(testId: string) {
+  return screen
+    .queryAllByTestId(testId)
+    .map((c) => c.querySelector(".credit-card-name")?.textContent ?? "")
+    .toSorted((a, b) => a.localeCompare(b));
+}
+
+function filterGroup(sectionTitle: string) {
+  const body = screen.getByText(sectionTitle).closest("details")?.lastChild;
+  const group = body?.firstChild;
+  if (!(group instanceof HTMLElement)) {
+    throw new Error(`${sectionTitle} filter not found`);
+  }
+  expect(group).toHaveAttribute("role", "group");
+  return within(group);
+}
+
 describe("PersonPanel", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -765,86 +844,6 @@ describe("PersonPanel", () => {
   });
 
   describe("When a crew credits section's filter buttons are used", () => {
-    async function renderPersonWithCrewCredits() {
-      const [movieCredit] = personDataJson1.movieCrewCredits;
-      const movieCrew = (
-        tmdbId: number,
-        title: string,
-        department: string,
-        job: string,
-      ) => ({
-        ...movieCredit,
-        id: `mw${String(tmdbId)}`,
-        tmdbId,
-        title,
-        originalTitle: title,
-        department,
-        job,
-      });
-      const tvSeriesCrew = (
-        tmdbId: number,
-        name: string,
-        department: string,
-        job: string,
-      ) => ({
-        id: `tw${String(tmdbId)}`,
-        tmdbId,
-        originalName: name,
-        posterPath: null,
-        firstAirDate: "2001-01-01",
-        name,
-        department,
-        episodeCount: 1,
-        firstCreditAirDate: null,
-        job,
-      });
-      server.use(
-        http.get("/api/person", () =>
-          HttpResponse.json({
-            ...personDataJson1,
-            movieCrewCredits: [
-              movieCredit,
-              movieCrew(82002, "Directed Film", "Directing", "Director"),
-              movieCrew(
-                82003,
-                "Assisted Film",
-                "Directing",
-                "Assistant Director",
-              ),
-              movieCrew(82004, "Written Film", "Writing", "Screenplay"),
-              movieCrew(82005, "Novel Film", "Writing", "Novel"),
-            ],
-            tvSeriesCrewCredits: [
-              tvSeriesCrew(83101, "Directed Show", "Directing", "Director"),
-              tvSeriesCrew(83102, "Written Show", "Writing", "Writer"),
-              tvSeriesCrew(83103, "Created Show", "Creator", "Creator"),
-              tvSeriesCrew(83104, "Produced Show", "Production", "Producer"),
-            ],
-          }),
-        ),
-      );
-      render(
-        <MemoryRouter>
-          <PersonPanel itemId="nm9000000" />
-        </MemoryRouter>,
-      );
-      return await screen.findByTestId("person-panel");
-    }
-
-    function cardTitles(testId: string) {
-      return screen
-        .queryAllByTestId(testId)
-        .map((c) => c.querySelector(".credit-card-name")?.textContent ?? "")
-        .sort((a, b) => a.localeCompare(b));
-    }
-
-    function filterGroup(sectionTitle: string) {
-      const body = screen.getByText(sectionTitle).closest("details")?.lastChild;
-      const group = body?.firstChild as HTMLElement;
-      expect(group).toHaveAttribute("role", "group");
-      return within(group);
-    }
-
     it("Should offer No filter, Director and Writer just under Movie Crew Credits, each role with its number of credits, with No filter chosen", async () => {
       await renderPersonWithCrewCredits();
       const group = filterGroup("Movie Crew Credits");

@@ -10,8 +10,20 @@ public class OscarCategoriesHelperTests
     {
         return new OscarsRowDataModel
         {
-            Ceremony = 1, Year = "1927/28", Class = className, CanonicalCategory = canonicalCategory, Category = category ?? canonicalCategory,
-            Films = [], FilmIds = [], Name = "", Nominees = [], NomineeIds = [], Winner = false, Detail = null, Note = null, Citation = null,
+            Ceremony = 1,
+            Year = "1927/28",
+            Class = className,
+            CanonicalCategory = canonicalCategory,
+            Category = category ?? canonicalCategory,
+            Films = [],
+            FilmIds = [],
+            Name = "",
+            Nominees = [],
+            NomineeIds = [],
+            Winner = false,
+            Detail = null,
+            Note = null,
+            Citation = null,
         };
     }
 

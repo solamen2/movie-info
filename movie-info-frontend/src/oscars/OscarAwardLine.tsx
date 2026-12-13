@@ -57,9 +57,11 @@ function Credit({ award, name }: { award: OscarAward; name: string }) {
     <>
       {parts.map((part, i) =>
         part.nominee === null ? (
+          // oxlint-disable-next-line react/no-array-index-key -- the parts are pieces of one text, told apart only by their place in it
           <span key={i}>{part.text}</span>
         ) : (
           <OscarItemLink
+            // oxlint-disable-next-line react/no-array-index-key -- as above
             key={i}
             text={part.text}
             panelKind="person"
@@ -75,6 +77,7 @@ function Films({ award }: { award: OscarAward }) {
   return (
     <>
       {award.films.map((film, i) => (
+        // oxlint-disable-next-line react/no-array-index-key -- a film may have no IMDB id, and titles can repeat; the list never changes
         <span key={i}>
           {i > 0 && ", "}
           <OscarItemLink
@@ -177,6 +180,7 @@ function OscarAwardLine({ award, context }: OscarAwardLineProps) {
             <span className="oscar-award-secondary">
               (
               {pieces.slice(1).map((piece, i) => (
+                // oxlint-disable-next-line react/no-array-index-key -- the pieces are rendered content with no identity, in a fixed order
                 <span key={i}>
                   {i > 0 && SEPARATOR}
                   {piece}
@@ -188,6 +192,7 @@ function OscarAwardLine({ award, context }: OscarAwardLineProps) {
         </>
       ) : (
         pieces.map((piece, i) => (
+          // oxlint-disable-next-line react/no-array-index-key -- as above
           <span key={i}>
             {i > 0 && SEPARATOR}
             {piece}

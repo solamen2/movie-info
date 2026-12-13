@@ -5,7 +5,7 @@ namespace MovieInfoBackend.DataModels;
 public record OmdbRatingDataModel
 {
     [JsonPropertyName("Source")]
-    public required string Source { get; init;}
+    public required string Source { get; init; }
 
     [JsonPropertyName("Value")]
     public required string Value { get; init; }

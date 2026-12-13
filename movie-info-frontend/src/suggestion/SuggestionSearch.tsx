@@ -161,7 +161,7 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
   }
 
   useEffect(() => {
-    if (query === "") return;
+    if (query === "") return undefined;
     const controller = new AbortController();
 
     async function runSearch() {
@@ -182,15 +182,16 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
         if (
           !Array.isArray(data) ||
           !data.every(
-            (item) => isJsonObject(item) && typeof item.itemID === "string",
+            (item): item is Suggestion =>
+              isJsonObject(item) && typeof item.itemID === "string",
           )
         ) {
           throw new UnexpectedAnswerError("a list of search results");
         }
-        setResults(data as Suggestion[]);
-      } catch (error) {
+        setResults(data);
+      } catch (searchError) {
         if (!controller.signal.aborted) {
-          setError(describeFailedRequest("Search", error));
+          setError(describeFailedRequest("Search", searchError));
         }
       }
     }
@@ -199,6 +200,7 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
     return () => {
       controller.abort();
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- searchAttempt re-runs a search whose query is unchanged (see handleSearch)
   }, [query, searchAttempt]);
 
   // Typing a query and then pausing submits it, exactly like the Search
@@ -210,7 +212,9 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
   });
 
   useEffect(() => {
-    if (searchQuery === query || searchQuery.trim() === "") return;
+    if (searchQuery === query || searchQuery.trim() === "") {
+      return undefined;
+    }
     const timeoutId = window.setTimeout(() => {
       onTypingPaused();
     }, SEARCH_AUTO_SUBMIT_MS);
@@ -251,8 +255,8 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
   }
 
   function handleCardClick(item: Suggestion) {
-    const itemId = item.itemID;
-    if (targetItemId === itemId) {
+    const clickedItemId = item.itemID;
+    if (targetItemId === clickedItemId) {
       // Clicking the selected card again undoes the navigation that selected
       // it, exactly like the browser's back button.
       void navigate(-1);
@@ -261,8 +265,8 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
     const itemPanelKind = panelKindOf(item);
     void navigate(
       itemPanelKind
-        ? detailPath(itemPanelKind, itemId, query)
-        : selectedCardPath(query, itemId),
+        ? detailPath(itemPanelKind, clickedItemId, query)
+        : selectedCardPath(query, clickedItemId),
     );
   }
 

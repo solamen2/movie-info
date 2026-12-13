@@ -46,6 +46,7 @@ function checkAnswer<K extends keyof DetailKinds>(
   } else if (!isJsonObject(answer)) {
     throw new UnexpectedAnswerError("an item");
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the answer's form is checked; its fields are taken on trust from the backend
   return answer as DetailKinds[K];
 }
 
@@ -75,6 +76,7 @@ export function useDetailData<K extends keyof DetailKinds>(
 ): { data: DetailKinds[K] | null; error: string } {
   const [state, setState] = useState<DetailData<K>>(() => ({
     url,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the cache holds every kind by URL, and a URL only ever has answers of its own kind
     data: (cache.get(url) as DetailKinds[K] | undefined) ?? null,
     error: "",
   }));
@@ -85,13 +87,14 @@ export function useDetailData<K extends keyof DetailKinds>(
   if (state.url !== url) {
     setState({
       url,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above: a URL's cached answer is of its own kind
       data: (cache.get(url) as DetailKinds[K] | undefined) ?? null,
       error: "",
     });
   }
 
   useEffect(() => {
-    if (cache.has(url)) return;
+    if (cache.has(url)) return undefined;
     const controller = new AbortController();
 
     async function load() {

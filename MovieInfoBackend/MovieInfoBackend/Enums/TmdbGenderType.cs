@@ -1,3 +1,5 @@
+namespace MovieInfoBackend.Enums;
+
 public enum TmdbGenderType
 {
     NotSetNotSpecified = 0,

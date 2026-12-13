@@ -1,16 +1,16 @@
+using System.Globalization;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.ViewModels;
-using Xunit.Abstractions;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.ViewModels;
 
 public class TvSeasonViewModelTests
 {
-    private string tmdbHttpClientTvSeasonResponse;
-    private string tmdbHttpClientTvSeasonWatchProvidersResponse;
+    private readonly string tmdbHttpClientTvSeasonResponse;
+    private readonly string tmdbHttpClientTvSeasonWatchProvidersResponse;
 
-    public TvSeasonViewModelTests(ITestOutputHelper output)
-    {   
+    public TvSeasonViewModelTests()
+    {
         // Arrange
 
         string testTvSeasonDataFilename = "TmdbHttpClientTvSeasonResponse.json";
@@ -48,24 +48,24 @@ public class TvSeasonViewModelTests
 
         // Act
 
-        TvSeasonViewModel tvSeasonViewModel = new(tmdbTvSeasonResponse, 
+        TvSeasonViewModel tvSeasonViewModel = new(tmdbTvSeasonResponse,
                                                   tmdbTvSeasonWatchProvidersResponse);
-        
+
         // Assert
-        
+
         Assert.NotNull(tvSeasonViewModel);
 
         // NOTE: Only checking fields which are transformed by the view model. Other fields have been covered by data model tests or ToString() test below
         Assert.NotNull(tvSeasonViewModel.FirstAirDate);
         DateOnly FirstAirDateNotNull = (DateOnly)tvSeasonViewModel.FirstAirDate;
-        Assert.Equal("10/02/2001", FirstAirDateNotNull.ToString("MM/dd/yyy"));
+        Assert.Equal("10/02/2001", FirstAirDateNotNull.ToString("MM/dd/yyy", CultureInfo.InvariantCulture));
         Assert.NotNull(tvSeasonViewModel.Episodes);
         List<TvSeasonEpisodeViewModel> episodes = tvSeasonViewModel.Episodes;
         Assert.NotNull(episodes[0]);
         TvSeasonEpisodeViewModel firstEpisode = episodes[0];
         Assert.NotNull(firstEpisode.AirDate);
         DateOnly AirDateNotNull = (DateOnly)firstEpisode.AirDate;
-        Assert.Equal("10/02/2001", AirDateNotNull.ToString("MM/dd/yyy"));
+        Assert.Equal("10/02/2001", AirDateNotNull.ToString("MM/dd/yyy", CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -75,14 +75,14 @@ public class TvSeasonViewModelTests
 
         TmdbWatchProvidersResponseDataModel? tmdbTvSeasonWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeasonWatchProvidersResponse);
         Assert.NotNull(tmdbTvSeasonWatchProvidersResponse);
-        
-        var tmdbTvSeasonResponseDataModel = new TmdbTvSeasonResponseDataModel
+
+        TmdbTvSeasonResponseDataModel tmdbTvSeasonResponseDataModel = new()
         {
             Id1 = "52599e1d19c295731c089eb9",
             AirDate = "",  // Testing this value
-            Episodes = new TmdbTvSeasonEpisodeDataModel[]
-            {
-                new TmdbTvSeasonEpisodeDataModel {
+            Episodes =
+            [
+                new() {
                     AirDate = "",  // Testing this value
                     EpisodeNumber = 30,
                     EpisodeType = "standard",
@@ -96,9 +96,9 @@ public class TvSeasonViewModelTests
                     StillPath = "/lnyeVvoR1WSsLJqhXzpBn0Us2iJ.jpg",
                     VoteAverage = 8.6,
                     VoteCount = 19,
-                    Crew = new TmdbTvSeasonEpisodeCrewDataModel[]
-                    {
-                        new TmdbTvSeasonEpisodeCrewDataModel {
+                    Crew =
+                    [
+                        new() {
                             Department = "Writing",
                             Job = "Writer",
                             CreditId = "5253387019c2957940053f6b",
@@ -111,20 +111,20 @@ public class TvSeasonViewModelTests
                             Popularity = 0.4174,
                             ProfilePath = "/4V371yAWCJ1s2cVCamX5eYjMNVc.jpg"
                         }
-                    },
-                    GuestStars = new TmdbTvSeasonEpisodeGuestStarDataModel[] {}
+                    ],
+                    GuestStars = []
                 }
-            },
+            ],
             Name = "Season 6",
-            Networks = new TmdbNetworkDataModel[]
-            {
-                new TmdbNetworkDataModel {
+            Networks =
+            [
+                new() {
                     Id = 40,
                     LogoPath = "/333LtWX9Z7H9uRrNcCl1JcTvdpR.png",
                     Name = "UPN",
                     OriginCountry = "US"
                 }
-            },
+            ],
             Overview = "Very elated with having Example Character back from the dead, her friends cannot wonder if she may have been in a better place.",
             Id2 = 59470,
             PosterPath = "/aAJLnT7nSD5JaZcyUElyp4dYpmq.jpg",
@@ -132,13 +132,13 @@ public class TvSeasonViewModelTests
             VoteAverage = 7.7
         };
 
-        var tmdbTvSeasonResponseDataModel2 = new TmdbTvSeasonResponseDataModel
+        TmdbTvSeasonResponseDataModel tmdbTvSeasonResponseDataModel2 = new()
         {
             Id1 = "52599e1d19c295731c089eb9",
             AirDate = "N/A",  // Testing this value
-            Episodes = new TmdbTvSeasonEpisodeDataModel[]
-            {
-                new TmdbTvSeasonEpisodeDataModel {
+            Episodes =
+            [
+                new() {
                     AirDate = "N/A",  // Testing this value
                     EpisodeNumber = 31,
                     EpisodeType = "finale",
@@ -152,9 +152,9 @@ public class TvSeasonViewModelTests
                     StillPath = "/lnyeVvoR1WSsLJqhXzpBn0Us2iJ.jpg",
                     VoteAverage = 8.5,
                     VoteCount = 21,
-                    Crew = new TmdbTvSeasonEpisodeCrewDataModel[]
-                    {
-                        new TmdbTvSeasonEpisodeCrewDataModel {
+                    Crew =
+                    [
+                        new() {
                             Department = "Writing",
                             Job = "Writer",
                             CreditId = "5253387019c2957940053f6b",
@@ -167,20 +167,20 @@ public class TvSeasonViewModelTests
                             Popularity = 0.4174,
                             ProfilePath = "/4V371yAWCJ1s2cVCamX5eYjMNVc.jpg"
                         }
-                    },
-                    GuestStars = new TmdbTvSeasonEpisodeGuestStarDataModel[] {}
+                    ],
+                    GuestStars = []
                 }
-            },
+            ],
             Name = "Season 6",
-            Networks = new TmdbNetworkDataModel[]
-            {
-                new TmdbNetworkDataModel {
+            Networks =
+            [
+                new() {
                     Id = 40,
                     LogoPath = "/333LtWX9Z7H9uRrNcCl1JcTvdpR.png",
                     Name = "UPN",
                     OriginCountry = "US"
                 }
-            },
+            ],
             Overview = "Not elated with having Example Character back from the dead, her friends will now wonder if she may have been in a better place.",
             Id2 = 59470,
             PosterPath = "/aAJLnT7nSD5JaZcyUElyp4dYpmq.jpg",
@@ -190,11 +190,11 @@ public class TvSeasonViewModelTests
 
         // Act
 
-        TvSeasonViewModel tvSeasonViewModel = new(tmdbTvSeasonResponseDataModel, 
+        TvSeasonViewModel tvSeasonViewModel = new(tmdbTvSeasonResponseDataModel,
                                                   tmdbTvSeasonWatchProvidersResponse);
-        TvSeasonViewModel tvSeasonViewModel2 = new(tmdbTvSeasonResponseDataModel2, 
+        TvSeasonViewModel tvSeasonViewModel2 = new(tmdbTvSeasonResponseDataModel2,
                                                   tmdbTvSeasonWatchProvidersResponse);
-        
+
         // Assert
 
         Assert.NotNull(tvSeasonViewModel);
@@ -221,12 +221,12 @@ public class TvSeasonViewModelTests
 
         // Act
 
-        TvSeasonViewModel tvSeasonViewModel = new(tmdbTvSeasonResponse, 
+        TvSeasonViewModel tvSeasonViewModel = new(tmdbTvSeasonResponse,
                                                   tmdbTvSeasonWatchProvidersResponse,
                                                   default(Guid));
-        
+
         // Assert
-        
+
         Assert.NotNull(tvSeasonViewModel);
 
         Assert.Equal(

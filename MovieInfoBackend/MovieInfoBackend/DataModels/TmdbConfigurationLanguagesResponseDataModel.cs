@@ -13,29 +13,25 @@ public record TmdbConfigurationLanguagesResponseDataModel
         return $"Languages:\n*****\n{string.Join("\n\n", Languages)}";
     }
 
-    public class ConfigurationLanguagesDictionary {
-        public FrozenDictionary<string, string> iso6391ToEnglishLanguageNameDictionary { get; }
-
-        public ConfigurationLanguagesDictionary(FrozenDictionary<string, string> dict)
-        {
-            iso6391ToEnglishLanguageNameDictionary = dict;
-        }
+    public class ConfigurationLanguagesLookup(FrozenDictionary<string, string> dict)
+    {
+        public FrozenDictionary<string, string> Iso6391ToEnglishLanguageNameDictionary { get; } = dict;
     }
 
-    public ConfigurationLanguagesDictionary? GetConfigurationLanguagesDictionary()
-    {   
+    public ConfigurationLanguagesLookup? GetConfigurationLanguagesLookup()
+    {
         if (Languages == null || Languages.Length <= 0)
         {
             return null;
         }
 
-        Dictionary<string, string> iso6391ToEnglishLanguageNameDictionary = new Dictionary<string, string>();
+        Dictionary<string, string> Iso6391ToEnglishLanguageNameDictionary = [];
 
         foreach (TmdbConfigurationLanguageDataModel language in Languages)
         {
-            iso6391ToEnglishLanguageNameDictionary[language.Iso6391] = language.EnglishName;
+            Iso6391ToEnglishLanguageNameDictionary[language.Iso6391] = language.EnglishName;
         }
 
-        return new ConfigurationLanguagesDictionary(iso6391ToEnglishLanguageNameDictionary.ToFrozenDictionary());
+        return new ConfigurationLanguagesLookup(Iso6391ToEnglishLanguageNameDictionary.ToFrozenDictionary());
     }
 }

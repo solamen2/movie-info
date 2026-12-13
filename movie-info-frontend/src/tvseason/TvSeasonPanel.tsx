@@ -85,7 +85,7 @@ function TvSeasonPanel({
   }
 
   const posterUrl = getTmdbImageUrl(tvSeason.posterPath, "w500");
-  const sortedEpisodes = [...tvSeason.episodes].sort(
+  const sortedEpisodes = tvSeason.episodes.toSorted(
     (a, b) => a.episodeNumber - b.episodeNumber,
   );
 

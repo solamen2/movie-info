@@ -1,0 +1,24 @@
+# Editor settings shared by everyone working on the repo (https://editorconfig.org)
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+
+[*.{cs,csproj,props,sln}]
+indent_size = 4
+
+[*.cs]
+# This codebase declares namespaces as "namespace X;" (the analyzers' own default is the older block form)
+csharp_style_namespace_declarations = file_scoped
+
+[*.{ts,tsx,js,json,css,html,yml,yaml,md,toml}]
+indent_size = 2
+
+[*.md]
+# Two trailing spaces are a line break in Markdown
+trim_trailing_whitespace = false
+
+[MovieInfoBackend/MovieInfoBackend/Migrations/*.cs]
+# Written by Entity Framework ("dotnet ef migrations add"), so the formatter and the analyzers leave them alone
+generated_code = true

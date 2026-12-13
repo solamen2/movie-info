@@ -18,7 +18,7 @@ public record SuggestionImageViewModel
             throw new ArgumentException("Image width must be a number greater than 0!");
         }
     }
-    
+
     public int Height { get; }
     public string ImageURL { get; }
     public int Width { get; }

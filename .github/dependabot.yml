@@ -1,0 +1,42 @@
+---
+# Weekly pull requests for outdated dependencies (https://docs.github.com/en/code-security/dependabot)
+# "cooldown" waits until a release is a week old, so that a release that turns out to be malicious or broken has
+# time to be found and withdrawn first. (Security updates are not held back by it.)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /movie-info-frontend
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      nuget:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

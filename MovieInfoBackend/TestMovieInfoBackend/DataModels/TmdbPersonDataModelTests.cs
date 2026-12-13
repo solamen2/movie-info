@@ -1,14 +1,15 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbPersonDataModelTests
 {
-    private string tmdbHttpClientPersonImagesResponse;
-    private string tmdbHttpClientPersonMovieCreditsResponse;
-    private string tmdbHttpClientPersonResponse;
-    private string tmdbHttpClientPersonTvSeriesCreditsResponse;
+    private readonly string tmdbHttpClientPersonImagesResponse;
+    private readonly string tmdbHttpClientPersonMovieCreditsResponse;
+    private readonly string tmdbHttpClientPersonResponse;
+    private readonly string tmdbHttpClientPersonTvSeriesCreditsResponse;
 
-    public TmdbPersonDataModelTests(ITestOutputHelper output)
+    public TmdbPersonDataModelTests()
     {
         // Arrange
 
@@ -60,7 +61,7 @@ public class TmdbPersonDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
-        
+
         TmdbPersonImagesResponseDataModel? personImagesResponse = TmdbHttpClient.GetPersonImagesModelFromResponse(tmdbHttpClientPersonImagesResponse);
         TmdbPersonMovieCreditsResponseDataModel? personMovieCreditsResponse = TmdbHttpClient.GetPersonMovieCreditsModelFromResponse(tmdbHttpClientPersonMovieCreditsResponse);
         TmdbPersonResponseDataModel? personResponse = TmdbHttpClient.GetPersonModelFromResponse(tmdbHttpClientPersonResponse);
@@ -175,7 +176,7 @@ public class TmdbPersonDataModelTests
     public void TmdbPersonDataModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Act
-        
+
         TmdbPersonImagesResponseDataModel? personImagesResponse = TmdbHttpClient.GetPersonImagesModelFromResponse(tmdbHttpClientPersonImagesResponse);
         TmdbPersonMovieCreditsResponseDataModel? personMovieCreditsResponse = TmdbHttpClient.GetPersonMovieCreditsModelFromResponse(tmdbHttpClientPersonMovieCreditsResponse);
         TmdbPersonResponseDataModel? personResponse = TmdbHttpClient.GetPersonModelFromResponse(tmdbHttpClientPersonResponse);

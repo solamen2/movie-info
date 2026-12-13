@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import {
   describeFailedRequest,
   describeFailedResponse,
+  isJsonObject,
+  UnexpectedAnswerError,
 } from "../utilities/utilities";
 import type { Inflation } from "./inflationTypes";
 
@@ -21,12 +23,29 @@ export function clearInflationDataCache() {
   pending = null;
 }
 
+// Checked as far as telling the two series apart from some other answer; what
+// is in them is taken on trust from the backend.
+function isInflation(answer: unknown): answer is Inflation {
+  return (
+    isJsonObject(answer) &&
+    isJsonObject(answer.seasonallyAdjusted) &&
+    isJsonObject(answer.notSeasonallyAdjusted)
+  );
+}
+
 async function fetchInflation(): Promise<Inflation> {
   let response: Response;
   let data: Inflation | null = null;
   try {
     response = await fetch(INFLATION_URL);
-    if (response.ok) data = (await response.json()) as Inflation | null;
+    if (response.ok) {
+      const answer: unknown = await response.json();
+      if (isInflation(answer)) {
+        data = answer;
+      } else if (answer != null) {
+        throw new UnexpectedAnswerError("inflation data");
+      }
+    }
   } catch (error) {
     throw new Error(describeFailedRequest("Loading inflation data", error), {
       cause: error,

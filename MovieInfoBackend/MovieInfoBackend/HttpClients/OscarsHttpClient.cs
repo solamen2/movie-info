@@ -3,15 +3,17 @@ using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.ViewModels;
 
+namespace MovieInfoBackend.HttpClients;
+
 // Downloads the Academy Awards dataset at https://github.com/DLu/oscar_data (one tab separated file of every nomination)
 public class OscarsHttpClient
 {
     private readonly HttpClient _httpClient;
     private readonly IMemoryCache _cache;
-    public static string CacheKey = "oscars";
-    public readonly TimeSpan AbsoluteExpirationTime = TimeSpan.FromDays(7);  // The dataset is updated after each ceremony, so weekly is plenty
+    public const string CacheKey = "oscars";
+    public TimeSpan AbsoluteExpirationTime { get; } = TimeSpan.FromDays(7);  // The dataset is updated after each ceremony, so weekly is plenty
     // So that concurrent requests while the dataset isn't cached download and parse it only once
-    private static readonly SemaphoreSlim LoadLock = new SemaphoreSlim(1, 1);
+    private static readonly SemaphoreSlim LoadLock = new(1, 1);
 
     public const string FileName = "oscars.csv";
 
@@ -34,9 +36,8 @@ public class OscarsHttpClient
     // it isn't cached (or the cache has expired, after a week). Null when the download or parse failed, which isn't cached.
     public async Task<OscarsViewModel?> GetOscars()
     {
-        OscarsViewModel? oscarsViewModel;
 
-        if (!_cache.TryGetValue(CacheKey, out oscarsViewModel))
+        if (!_cache.TryGetValue(CacheKey, out OscarsViewModel? oscarsViewModel))
         {
             await LoadLock.WaitAsync();
             try
@@ -50,7 +51,8 @@ public class OscarsHttpClient
                     }
                     oscarsViewModel = new OscarsViewModel(oscarsResponseDataModel.Rows);
 
-                    var cacheEntryOptions = new MemoryCacheEntryOptions()
+                    MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                        .SetSize(1)
                         .SetAbsoluteExpiration(AbsoluteExpirationTime);
                     _cache.Set(CacheKey, oscarsViewModel, cacheEntryOptions);
                 }
@@ -83,7 +85,7 @@ public class OscarsHttpClient
     {
         string[] lines = responseTsvString.Split('\n');
         string[] header = lines[0].TrimEnd('\r').Split('\t');
-        Dictionary<string, int> columns = new Dictionary<string, int>();
+        Dictionary<string, int> columns = [];
         for (int i = 0; i < header.Length; i++)
         {
             columns.TryAdd(header[i].Trim(), i);
@@ -93,7 +95,7 @@ public class OscarsHttpClient
             return null;
         }
 
-        List<OscarsRowDataModel> rows = new List<OscarsRowDataModel>();
+        List<OscarsRowDataModel> rows = [];
         foreach (string rawLine in lines.Skip(1))
         {
             string line = rawLine.TrimEnd('\r');
@@ -102,7 +104,10 @@ public class OscarsHttpClient
                 continue;
             }
             string[] cells = line.Split('\t');
-            string Cell(string column) => columns[column] < cells.Length ? Unescape(cells[columns[column]]) : "";
+            string Cell(string column)
+            {
+                return columns[column] < cells.Length ? Unescape(cells[columns[column]]) : "";
+            }
 
             if (!int.TryParse(Cell("Ceremony"), out int ceremony))
             {

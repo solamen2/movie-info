@@ -9,6 +9,7 @@ import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
 import ExternalLinkRow from "../shared/ExternalLinkRow";
 import FilterablePeopleList from "../shared/FilterablePeopleList";
+import { homepageFact } from "../shared/homepageFact";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
 import { knownForActorsFact, peopleFact } from "../shared/linkFacts";
 import PlotSection from "../shared/PlotSection";
@@ -29,9 +30,9 @@ import CastCard from "./CastCard";
 import InflationAdjustedMoney from "./InflationAdjustedMoney";
 import { parseYearMonth } from "./inflationUtils";
 import MovieOscars from "./MovieOscars";
-import { imdbTitleUrl } from "./movieTypes";
 
 import "../shared/shared.css";
+import { imdbTitleUrl } from "./movieTypes";
 import RtCriticsConsensus from "./RtCriticsConsensus";
 
 interface MoviePanelProps {
@@ -75,7 +76,7 @@ function MoviePanel({ itemId }: MoviePanelProps) {
   }
 
   const imdbUrl = imdbTitleUrl(movie.imdbId);
-  const sortedCast = [...movie.cast].sort(
+  const sortedCast = movie.cast.toSorted(
     (a, b) => a.billedOrder - b.billedOrder,
   );
 
@@ -121,16 +122,7 @@ function MoviePanel({ itemId }: MoviePanelProps) {
     ["Genres", displayGenres(movie.tmdbGenres, movie.omdbGenres)],
     ["Budget", moneyFact(movie.budget, "budget")],
     ["Revenue", moneyFact(movie.revenue, "revenue")],
-    [
-      "Homepage",
-      movie.homepage ? (
-        <a href={movie.homepage} target="_blank" rel="noopener">
-          {movie.homepage}
-        </a>
-      ) : (
-        "—"
-      ),
-    ],
+    ["Homepage", homepageFact(movie.homepage)],
     ["Origin Countries", displayText(movie.originCountries)],
     ["Production Countries", displayText(movie.productionCountries)],
     ["Origin Language", displayText(movie.originLanguage)],

@@ -87,10 +87,10 @@ function TvEpisodePanel({
   }
 
   const stillUrl = getTmdbImageUrl(tvEpisode.stillPath, "w300");
-  const sortedCast = [...tvEpisode.cast].sort(
+  const sortedCast = tvEpisode.cast.toSorted(
     (a, b) => a.billedOrder - b.billedOrder,
   );
-  const sortedGuestStars = [...tvEpisode.guestStars].sort(
+  const sortedGuestStars = tvEpisode.guestStars.toSorted(
     (a, b) => a.billedOrder - b.billedOrder,
   );
 

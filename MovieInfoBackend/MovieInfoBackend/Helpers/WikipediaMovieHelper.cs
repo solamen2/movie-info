@@ -125,12 +125,7 @@ public static partial class WikipediaMovieHelper
 
         string title = line[2..^2].Trim();
         // More "=" at either end make it a heading further down: a subsection's
-        if (title == "" || title.StartsWith('=') || title.EndsWith('='))
-        {
-            return null;
-        }
-
-        return title;
+        return title == "" || title.StartsWith('=') || title.EndsWith('=') ? null : title;
     }
 
     // The title of the heading of a section within a section (at any depth), which is a line of its own:
@@ -138,12 +133,9 @@ public static partial class WikipediaMovieHelper
     private static string? GetSubheadingTitle(string line)
     {
         line = line.Trim();
-        if (line.Length < 6 || !line.StartsWith("===", StringComparison.Ordinal) || !line.EndsWith("===", StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        return line.Trim('=').Trim();
+        return line.Length < 6 || !line.StartsWith("===", StringComparison.Ordinal) || !line.EndsWith("===", StringComparison.Ordinal)
+            ? null
+            : line.Trim('=').Trim();
     }
 
     // The quoted consensus in a paragraph about the film's Rotten Tomatoes score, e.g.

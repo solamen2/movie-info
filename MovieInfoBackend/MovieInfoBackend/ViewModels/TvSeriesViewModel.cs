@@ -9,13 +9,13 @@ namespace MovieInfoBackend.ViewModels;
 public record TvSeriesViewModel
 {
     // NOTE: If searching for an episode title in a TV show gets implemented later as a feature, don't forget to download all episodes in that case only
-    public TvSeriesViewModel(SuggestionViewModel suggestionViewModel, 
+    public TvSeriesViewModel(SuggestionViewModel suggestionViewModel,
                              OmdbResponseDataModel omdbDataModel,
-                             TmdbTvSeriesResponseDataModel tmdbTvSeriesDataModel, 
+                             TmdbTvSeriesResponseDataModel tmdbTvSeriesDataModel,
                              TmdbTvSeriesAggregateCreditsResponseDataModel tmdbTvSeriesAggregateCreditsDataModel,
                              TmdbWatchProvidersResponseDataModel tmdbWatchProvidersDataModel,
-                             ConfigurationCountriesDictionary tmdbConfigurationCountriesDictionary,
-                             ConfigurationLanguagesDictionary tmdbConfigurationLanguagesDictionary,
+                             ConfigurationCountriesLookup tmdbConfigurationCountriesLookup,
+                             ConfigurationLanguagesLookup tmdbConfigurationLanguagesLookup,
                              string? wikipediaLink,
                              List<AspectRatioViewModel>? aspectRatios,
                              Guid? testGuid = null)
@@ -27,117 +27,68 @@ public record TvSeriesViewModel
         this.KnownForActors = suggestionViewModel.KnownFor;
         this.Years = suggestionViewModel.Years;
         this.Rated = omdbDataModel.Rated;
-        if (String.IsNullOrWhiteSpace(omdbDataModel.Runtime) || omdbDataModel.Runtime == "N/A")
-        {
-            this.OmdbAverageEpisodeRuntimeNumber = 0;
-        }
-        else
-        {
-            this.OmdbAverageEpisodeRuntimeNumber = int.Parse(new string(omdbDataModel.Runtime.Where(char.IsDigit).ToArray()));
-        }
+        this.OmdbAverageEpisodeRuntimeNumber = String.IsNullOrWhiteSpace(omdbDataModel.Runtime) || omdbDataModel.Runtime == "N/A"
+            ? 0
+            : int.Parse(new string([.. omdbDataModel.Runtime.Where(char.IsDigit)]), CultureInfo.InvariantCulture);
         this.OmdbGenres = omdbDataModel.Genre;
         this.OmdbOverview = omdbDataModel.Plot;
         this.ImdbRating = omdbDataModel.ImdbRating;
         this.ImdbVotes = omdbDataModel.ImdbVotes;
-        this.Creators = tmdbTvSeriesDataModel.CreatedBy
-                            .Select(tcdm => new TmdbCreatorViewModel(tcdm))
-                            .ToList();
-        this.TmdbEpisodeRunTimes = tmdbTvSeriesDataModel.EpisodeRunTime.ToList();
+        this.Creators = [.. tmdbTvSeriesDataModel.CreatedBy.Select(tcdm => new TmdbCreatorViewModel(tcdm))];
+        this.TmdbEpisodeRunTimes = [.. tmdbTvSeriesDataModel.EpisodeRunTime];
         string? firstAirDateString = tmdbTvSeriesDataModel.FirstAirDate;
-        if (String.IsNullOrWhiteSpace(firstAirDateString) || firstAirDateString == "N/A")
-        {
-            this.FirstAirDate = null;
-        }
-        else
-        {
-            this.FirstAirDate = DateOnly.ParseExact(firstAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
+        this.FirstAirDate = String.IsNullOrWhiteSpace(firstAirDateString) || firstAirDateString == "N/A"
+            ? null
+            : DateOnly.ParseExact(firstAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         this.TmdbGenres = String.Join(", ", tmdbTvSeriesDataModel.Genres.Select(tgdm => tgdm.Name));
-        
+
         this.Homepage = tmdbTvSeriesDataModel.Homepage;
         this.WikipediaLink = wikipediaLink;
         this.AspectRatios = aspectRatios;
         this.TmdbId = tmdbTvSeriesDataModel.Id;
-        FrozenDictionary<string, string>? iso6391ToEnglishLanguageNameDictionary = tmdbConfigurationLanguagesDictionary.iso6391ToEnglishLanguageNameDictionary;
+        FrozenDictionary<string, string>? Iso6391ToEnglishLanguageNameDictionary = tmdbConfigurationLanguagesLookup.Iso6391ToEnglishLanguageNameDictionary;
         string? lastAirDateString = tmdbTvSeriesDataModel.LastAirDate;
-        if (String.IsNullOrWhiteSpace(lastAirDateString) || lastAirDateString == "N/A")
-        {
-            this.LastAirDate = null;
-        }
-        else
-        {
-            this.LastAirDate = DateOnly.ParseExact(lastAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
+        this.LastAirDate = String.IsNullOrWhiteSpace(lastAirDateString) || lastAirDateString == "N/A"
+            ? null
+            : DateOnly.ParseExact(lastAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         string? nextAirDateString = tmdbTvSeriesDataModel.NextEpisodeToAir?.AirDate;
-        if (String.IsNullOrWhiteSpace(nextAirDateString) || nextAirDateString == "N/A")
-        {
-            this.NextAirDate = null;
-        }
-        else
-        {
-            this.NextAirDate = DateOnly.ParseExact(nextAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
-        this.Networks = tmdbTvSeriesDataModel.Networks
-                            .Select(tndm => new NetworkViewModel(tndm, testGuid))
-                            .ToList();
+        this.NextAirDate = String.IsNullOrWhiteSpace(nextAirDateString) || nextAirDateString == "N/A"
+            ? null
+            : DateOnly.ParseExact(nextAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        this.Networks = [.. tmdbTvSeriesDataModel.Networks.Select(tndm => new NetworkViewModel(tndm, testGuid))];
         this.NumberOfEpisodes = tmdbTvSeriesDataModel.NumberOfEpisodes;
         this.NumberOfSeasons = tmdbTvSeriesDataModel.NumberOfSeasons;
         this.OriginCountries = "";
-        FrozenDictionary<string, string>? iso31661ToEnglishCountryNameDictionary = tmdbConfigurationCountriesDictionary.iso31661ToEnglishCountryNameDictionary;
-        if (iso31661ToEnglishCountryNameDictionary != null)
-        {            
-            this.OriginCountries = String.Join(", ", tmdbTvSeriesDataModel.OriginCountry.Select(oc => iso31661ToEnglishCountryNameDictionary[oc]));
+        FrozenDictionary<string, string>? Iso31661ToEnglishCountryNameDictionary = tmdbConfigurationCountriesLookup.Iso31661ToEnglishCountryNameDictionary;
+        if (Iso31661ToEnglishCountryNameDictionary != null)
+        {
+            this.OriginCountries = String.Join(", ", tmdbTvSeriesDataModel.OriginCountry.Select(oc => Iso31661ToEnglishCountryNameDictionary[oc]));
         }
         this.OriginLanguage = "";
-        if (iso6391ToEnglishLanguageNameDictionary != null)
-        {            
+        if (Iso6391ToEnglishLanguageNameDictionary != null)
+        {
             string iso6391LanguageCode = tmdbTvSeriesDataModel.OriginalLanguage;
-            this.OriginLanguage = iso6391ToEnglishLanguageNameDictionary[iso6391LanguageCode];
+            this.OriginLanguage = Iso6391ToEnglishLanguageNameDictionary[iso6391LanguageCode];
         }
         this.OriginalName = tmdbTvSeriesDataModel.OriginalName;
         this.TmdbOverview = tmdbTvSeriesDataModel.Overview;
         this.ProductionCountries = String.Join(", ", tmdbTvSeriesDataModel.ProductionCountries.Select(tpcdm => tpcdm.Name));
-        this.Seasons = tmdbTvSeriesDataModel.Seasons
-                            .Select(ttsdm => new TvSeriesSeasonViewModel(ttsdm, testGuid))
-                            .ToList();
+        this.Seasons = [.. tmdbTvSeriesDataModel.Seasons.Select(ttsdm => new TvSeriesSeasonViewModel(ttsdm, testGuid))];
         this.SpokenLanguages = String.Join(", ", tmdbTvSeriesDataModel.SpokenLanguages.Select(tsldm => tsldm.EnglishName));
         this.Status = tmdbTvSeriesDataModel.Status;
         this.Tagline = tmdbTvSeriesDataModel.Tagline;
         this.TvSeriesType = tmdbTvSeriesDataModel.Type;
-        this.Cast = tmdbTvSeriesAggregateCreditsDataModel.Cast
-                        .Select(ttsacdm => new TvSeriesCastViewModel(ttsacdm, testGuid))
-                        .ToList();
+        this.Cast = [.. tmdbTvSeriesAggregateCreditsDataModel.Cast.Select(ttsacdm => new TvSeriesCastViewModel(ttsacdm, testGuid))];
         TmdbWatchProviderCountryDataModel? tmdbWatchProviderCountryDataModel = tmdbWatchProvidersDataModel?.Results?.US;
-        if (tmdbWatchProviderCountryDataModel?.Buy != null)
-        {
-            this.WatchProvidersBuy = tmdbWatchProviderCountryDataModel.Buy
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersBuy = new List<WatchProviderViewModel>();
-        }
-        if (tmdbWatchProviderCountryDataModel?.Flatrate != null)
-        {
-            this.WatchProvidersFlatrate = tmdbWatchProviderCountryDataModel.Flatrate
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersFlatrate = new List<WatchProviderViewModel>();
-        }
-        if (tmdbWatchProviderCountryDataModel?.Rent != null)
-        {
-            this.WatchProvidersRent = tmdbWatchProviderCountryDataModel.Rent
-                                        .Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))
-                                        .ToList();
-        }
-        else
-        {
-            this.WatchProvidersRent = new List<WatchProviderViewModel>();
-        }
+        this.WatchProvidersBuy = tmdbWatchProviderCountryDataModel?.Buy != null
+            ? [.. tmdbWatchProviderCountryDataModel.Buy.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
+        this.WatchProvidersFlatrate = tmdbWatchProviderCountryDataModel?.Flatrate != null
+            ? [.. tmdbWatchProviderCountryDataModel.Flatrate.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
+        this.WatchProvidersRent = tmdbWatchProviderCountryDataModel?.Rent != null
+            ? [.. tmdbWatchProviderCountryDataModel.Rent.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
+            : [];
     }
 
     public SuggestionImageViewModel? Image { get; }

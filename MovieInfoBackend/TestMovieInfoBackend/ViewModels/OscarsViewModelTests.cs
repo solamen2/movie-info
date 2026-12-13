@@ -1,7 +1,6 @@
 using System.Text.Json;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.ViewModels;
-using Xunit.Abstractions;
 
 namespace TestMovieInfoBackend.ViewModels;
 
@@ -9,7 +8,7 @@ public class OscarsViewModelTests
 {
     private readonly OscarsViewModel oscarsViewModel;
 
-    public OscarsViewModelTests(ITestOutputHelper output)
+    public OscarsViewModelTests()
     {
         // Arrange
 

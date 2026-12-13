@@ -11,7 +11,7 @@ export type Theme = (typeof THEMES)[number];
 export const THEME_STORAGE_KEY = "theme";
 
 function isTheme(value: unknown): value is Theme {
-  return THEMES.includes(value as Theme);
+  return (THEMES as readonly unknown[]).includes(value);
 }
 
 // Storage can be unavailable (e.g. blocked by the browser's privacy

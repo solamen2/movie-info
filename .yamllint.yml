@@ -1,0 +1,9 @@
+---
+# YAML linting (https://yamllint.readthedocs.io), run with --strict, so warnings fail too
+extends: default
+rules:
+  # Shell commands and URLs in the workflows don't wrap
+  line-length: disable
+  # "on:" in GitHub workflows is a key, not a boolean
+  truthy:
+    check-keys: false

@@ -1,0 +1,10 @@
+# Secret detection (https://github.com/gitleaks/gitleaks). Run on every commit by pre-commit (see
+# .pre-commit-config.yaml) and over the whole history in CI (see .github/workflows/security-scans.yml).
+title = "movie-info"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Saved copies of pages from bls.gov, which carry the site's own public analytics key"
+paths = ['''MovieInfoBackend/TestMovieInfoBackend/TestData/InflationHttpClient.*Response\.html''']

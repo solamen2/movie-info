@@ -1,13 +1,14 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class OmdbDataModelTests
 {
-    private string omdbHttpClientMovieResponse;
-    private string omdbHttpClientTvEpisodeResponse;
-    private string omdbHttpClientTvSeriesResponse;
+    private readonly string omdbHttpClientMovieResponse;
+    private readonly string omdbHttpClientTvEpisodeResponse;
+    private readonly string omdbHttpClientTvSeriesResponse;
 
-    public OmdbDataModelTests(ITestOutputHelper output)
+    public OmdbDataModelTests()
     {
         // Arrange
 
@@ -47,13 +48,13 @@ public class OmdbDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
-        
+
         OmdbResponseDataModel? omdbMovieResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientMovieResponse);
         OmdbResponseDataModel? omdbTvEpisodeResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientTvEpisodeResponse);
         OmdbResponseDataModel? omdbTvSeriesResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientTvSeriesResponse);
-        
+
         // Assert
-        
+
         // Movie
         Assert.NotNull(omdbMovieResponse);
         Assert.False(String.IsNullOrWhiteSpace(omdbMovieResponse.Title), "Movie Title must not be empty");

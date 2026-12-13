@@ -91,5 +91,5 @@ export function displayEpisodeCount(count: number): string {
 export function sortSeasons(seasons: TvSeriesSeason[]): TvSeriesSeason[] {
   const seasonSortKey = (s: TvSeriesSeason) =>
     s.seasonNumber === 0 ? Number.MAX_SAFE_INTEGER : s.seasonNumber;
-  return [...seasons].sort((a, b) => seasonSortKey(a) - seasonSortKey(b));
+  return seasons.toSorted((a, b) => seasonSortKey(a) - seasonSortKey(b));
 }

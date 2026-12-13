@@ -1,12 +1,13 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class SuggestionDataModelTests
 {
-    private string suggestionHttpClientResponse1;
-    private string suggestionHttpClientResponse2;
+    private readonly string suggestionHttpClientResponse1;
+    private readonly string suggestionHttpClientResponse2;
 
-    public SuggestionDataModelTests(ITestOutputHelper output)
+    public SuggestionDataModelTests()
     {
         // Arrange
 
@@ -207,7 +208,7 @@ public class SuggestionDataModelTests
                 Assert.False(String.IsNullOrWhiteSpace(suggestion8.Name), "Short Name must not be empty");
                 MediaResultType? mediaType = MediaResultType.GetMediaType(suggestion8.MediaType);
                 Assert.NotNull(mediaType);
-                Assert.Equal(MediaResultType.Short.Value, mediaType.Value);
+                Assert.Equal(MediaResultType.ShortFilm.Value, mediaType.Value);
                 Assert.True(suggestion8.Rank > 0, "Short Rank must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestion8.KnownFor), "Short KnownFor must not be empty");
                 Assert.True(suggestion8.Year > 0, "Short Year must be a positive number");
@@ -331,7 +332,7 @@ public class SuggestionDataModelTests
     public void SuggestionImageDataModel_EdgeCaseValues_HandlesCorrectly()
     {
         // Arrange & Act
-        var imageDataModel = new SuggestionImageDataModel
+        SuggestionImageDataModel imageDataModel = new()
         {
             Height = 1,
             Width = 1,
@@ -350,7 +351,7 @@ public class SuggestionDataModelTests
     public void SuggestionDataModel_ExtremeValues_HandlesCorrectly()
     {
         // Arrange
-        var suggestionDataModel = new SuggestionDataModel
+        SuggestionDataModel suggestionDataModel = new()
         {
             ItemID = "tt" + new string('9', 1000), // Very long ID
             Name = new string('A', 10000), // Very long name
@@ -397,7 +398,7 @@ public class SuggestionDataModelTests
     public void SuggestionsResponseDataModel_NullSuggestions_HandlesCorrectly()
     {
         // Arrange & Act
-        var responseModel = new SuggestionsResponseDataModel
+        SuggestionsResponseDataModel responseModel = new()
         {
             Suggestions = null
         };
@@ -414,7 +415,7 @@ public class SuggestionDataModelTests
     public void SuggestionsResponseDataModel_EmptySuggestions_HandlesCorrectly()
     {
         // Arrange & Act
-        var responseModel = new SuggestionsResponseDataModel
+        SuggestionsResponseDataModel responseModel = new()
         {
             Suggestions = []
         };
@@ -432,7 +433,7 @@ public class SuggestionDataModelTests
     public void FindByItemId_SpotlightItemFirst_ReturnsMatchingSuggestion()
     {
         // Arrange
-        var responseModel = new SuggestionsResponseDataModel
+        SuggestionsResponseDataModel responseModel = new()
         {
             Suggestions =
             [
@@ -457,7 +458,7 @@ public class SuggestionDataModelTests
     public void FindByItemId_DifferentCase_ReturnsMatchingSuggestion(string itemId, string searchedItemId)
     {
         // Arrange
-        var responseModel = new SuggestionsResponseDataModel
+        SuggestionsResponseDataModel responseModel = new()
         {
             Suggestions = [new SuggestionDataModel { ItemID = itemId, Name = "Example" }]
         };
@@ -470,12 +471,12 @@ public class SuggestionDataModelTests
     public void FindByItemId_NoMatchOrNoSuggestions_ReturnsNull()
     {
         // Arrange
-        var withOtherItems = new SuggestionsResponseDataModel
+        SuggestionsResponseDataModel withOtherItems = new()
         {
             Suggestions = [new SuggestionDataModel { ItemID = "/toronto/", Name = "Toronto Int’l Film Festival" }]
         };
-        var withNullSuggestions = new SuggestionsResponseDataModel { Suggestions = null };
-        var withEmptySuggestions = new SuggestionsResponseDataModel { Suggestions = [] };
+        SuggestionsResponseDataModel withNullSuggestions = new() { Suggestions = null };
+        SuggestionsResponseDataModel withEmptySuggestions = new() { Suggestions = [] };
 
         // Act & Assert
         Assert.Null(withOtherItems.FindByItemId("nm0333410"));

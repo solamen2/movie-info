@@ -1,12 +1,13 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbTvEpisodeDataModelTests
 {
-    private string tmdbHttpClientTvEpisodeCreditsResponse;
-    private string tmdbHttpClientTvEpisodeResponse;
+    private readonly string tmdbHttpClientTvEpisodeCreditsResponse;
+    private readonly string tmdbHttpClientTvEpisodeResponse;
 
-    public TmdbTvEpisodeDataModelTests(ITestOutputHelper output)
+    public TmdbTvEpisodeDataModelTests()
     {
         // Arrange
 
@@ -36,10 +37,10 @@ public class TmdbTvEpisodeDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
-        
+
         TmdbTvEpisodeCreditsResponseDataModel? tvEpisodeCreditsResponse = TmdbHttpClient.GetTvEpisodeCreditsModelFromResponse(tmdbHttpClientTvEpisodeCreditsResponse);
         TmdbTvEpisodeResponseDataModel? tvEpisodeResponse = TmdbHttpClient.GetTvEpisodeModelFromResponse(tmdbHttpClientTvEpisodeResponse);
-        
+
         // Assert
 
         // TV episode credits
@@ -126,12 +127,12 @@ public class TmdbTvEpisodeDataModelTests
     public void TmdbTvEpisodeDataModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Act
-        
+
         TmdbTvEpisodeCreditsResponseDataModel? tvEpisodeCreditsResponse = TmdbHttpClient.GetTvEpisodeCreditsModelFromResponse(tmdbHttpClientTvEpisodeCreditsResponse);
         TmdbTvEpisodeResponseDataModel? tvEpisodeResponse = TmdbHttpClient.GetTvEpisodeModelFromResponse(tmdbHttpClientTvEpisodeResponse);
-        
+
         // Assert
-        
+
         Assert.NotNull(tvEpisodeCreditsResponse);
         Assert.NotNull(tvEpisodeResponse);
         Assert.Equal(
