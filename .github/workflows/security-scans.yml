@@ -72,11 +72,17 @@ jobs:
         with:
           node-version: "26.x"
 
-      # Reads package-lock.json; nothing is installed
-      - name: Audit packages, and check that they are who they say they are
+      # Reads package-lock.json; nothing needs to be installed
+      - name: Audit packages
+        working-directory: ./movie-info-frontend
+        run: npm audit --audit-level=low
+
+      # The signature check only looks at installed packages, so they are installed first: exactly the versions
+      # in package-lock.json, and without running any package's install scripts
+      - name: Check that the packages are who they say they are
         working-directory: ./movie-info-frontend
         run: |
-          npm audit --audit-level=low
+          npm ci --ignore-scripts
           npm audit signatures
 
   nuget-audit:

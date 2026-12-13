@@ -1,0 +1,6 @@
+---
+# Settings for the CodeQL workflow (.github/workflows/codeql.yml)
+paths-ignore:
+  # Written by the msw package ("npx msw init"), not by this project, and only ever registered in local
+  # development with mocked HTTP calls (see src/main.tsx)
+  - movie-info-frontend/public/mockServiceWorker.js
