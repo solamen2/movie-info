@@ -24,6 +24,8 @@ public class SuggestionEndpoint
                 [FromServices] SuggestionHttpClient suggestionHttpClient,
                 [FromServices] IMemoryCache cache) =>
             {
+                searchQuery = RequestTextHelper.WithoutLineBreaks(searchQuery);
+
                 try
                 {
                     string suggestionsCacheKey = CachePrefix + searchQuery;  // NOTE: We may not hit the cache that often for suggestions, but being a bit paranoid here to minimize impact
