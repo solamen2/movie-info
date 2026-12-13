@@ -32,6 +32,7 @@ public class MovieEndpoint
                 [FromServices] OscarsHttpClient oscarsHttpClient,
                 [FromServices] IMemoryCache cache) =>
             {
+                imdbId = RequestTextHelper.WithoutLineBreaks(imdbId);
                 IResult? movieViewModelJson;
 
                 try

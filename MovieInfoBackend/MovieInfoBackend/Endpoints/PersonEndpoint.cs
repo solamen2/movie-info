@@ -28,6 +28,7 @@ public class PersonEndpoint
                 [FromServices] OscarsHttpClient oscarsHttpClient,
                 [FromServices] IMemoryCache cache) =>
             {
+                imdbId = RequestTextHelper.WithoutLineBreaks(imdbId);
                 IResult? personViewModelJson;
 
                 try
