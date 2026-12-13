@@ -28,6 +28,10 @@ RUN dotnet publish -a $TARGETARCH --no-restore -o /app -c Release
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:11.0@sha256:ec42ae2b180bd5ac1bb71d9aa746edacde13428a75ebc4d859917742a63edc30 AS deploy
+# Security updates to the operating system's packages that came out after the base image above was built
+# hadolint ignore=DL3005
+RUN apt-get update -yq && apt-get upgrade -yq --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 ENV ASPNETCORE_HTTP_PORT=8080
 EXPOSE 8080
 WORKDIR /app

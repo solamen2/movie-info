@@ -31,6 +31,7 @@ public class TvSeriesEndpoint
                 [FromServices] WikidataHttpClient wikidataHttpClient,
                 [FromServices] IMemoryCache cache) =>
             {
+                imdbId = RequestTextHelper.WithoutLineBreaks(imdbId);
                 IResult? tvSeriesViewModelJson;
 
                 try

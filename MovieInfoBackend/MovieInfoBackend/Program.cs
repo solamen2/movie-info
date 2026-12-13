@@ -52,9 +52,14 @@ try
     AppLog.Here().Information("Starting app...");
     app.Run();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)  // which "dotnet ef" stops the app with, on purpose
 {
     AppLog.Here().Fatal(ex, "Application terminated unexpectedly");
+
+    // The logger only exists once the app is built, so a failure before then (bad configuration, say) would
+    // leave no trace in the logs without this. The exit code tells the host that this was not a normal stop.
+    Console.Error.WriteLine($"Application terminated unexpectedly: {ex}");
+    Environment.ExitCode = 1;
 }
 finally
 {
