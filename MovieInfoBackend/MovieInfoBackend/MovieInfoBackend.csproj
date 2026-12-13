@@ -5,6 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <DockerfileRunArguments>-p 8080:8080</DockerfileRunArguments>
     <SpaRoot>movie-info-frontend</SpaRoot>
+    <!-- The platforms the Docker image is built for (see the Dockerfile), so that packages.lock.json also covers
+         the packages that are specific to them: a locked-mode restore for a platform that is not in it fails -->
+    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
