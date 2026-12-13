@@ -38,8 +38,9 @@ jobs:
         with:
           dotnet-version: '11.x'
 
+      # "locked-mode": exactly the packages in the packages.lock.json files, each checked against its recorded hash
       - name: Restore dependencies
-        run: dotnet restore ./movie-info.sln
+        run: dotnet restore ./movie-info.sln --locked-mode
 
       - name: Build the solution
         run: dotnet build ./movie-info.sln --configuration Release --no-restore
