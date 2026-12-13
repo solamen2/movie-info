@@ -1,17 +1,16 @@
-﻿using Moq;
+using Moq;
 using Moq.Protected;
 using MovieInfoBackend.DataModels;
 using System.Net;
-using Xunit.Abstractions;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.HttpClients;
 
 public class SuggestionHttpClientTests
 {
-    private string malformedResponse;
-    private string errorResponse1;
+    private readonly string malformedResponse;
+    private readonly string errorResponse1;
 
-    public SuggestionHttpClientTests(ITestOutputHelper output)
+    public SuggestionHttpClientTests()
     {
         // Arrange
 
@@ -53,7 +52,7 @@ public class SuggestionHttpClientTests
     public async Task GetSuggestions_InvalidSearchQuery_ReturnsNullSuggestionsResponse()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -66,8 +65,8 @@ public class SuggestionHttpClientTests
                 Content = new StringContent("Invalid response")
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        SuggestionHttpClient suggestionHttpClient = new SuggestionHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act
         SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions("");
@@ -80,7 +79,7 @@ public class SuggestionHttpClientTests
     public async Task GetSuggestions_HttpClientInternalServerError_ReturnsNull()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -93,8 +92,8 @@ public class SuggestionHttpClientTests
                 Content = new StringContent("Internal Server Error")
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        SuggestionHttpClient suggestionHttpClient = new SuggestionHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act
         SuggestionsResponseDataModel? result = await suggestionHttpClient.GetSuggestions("test query");
@@ -107,7 +106,7 @@ public class SuggestionHttpClientTests
     public async Task GetSuggestions_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -116,8 +115,8 @@ public class SuggestionHttpClientTests
                 ItExpr.IsAny<CancellationToken>())
             .ThrowsAsync(new TaskCanceledException("Request timed out"));
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        SuggestionHttpClient suggestionHttpClient = new SuggestionHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act & Assert
         await Assert.ThrowsAsync<TaskCanceledException>(
@@ -132,7 +131,7 @@ public class SuggestionHttpClientTests
     public async Task GetSuggestions_EdgeCaseSearchQueries_ReturnEmptyResults(string query)
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -145,8 +144,8 @@ public class SuggestionHttpClientTests
                 Content = new StringContent(errorResponse1) // Empty response
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        SuggestionHttpClient suggestionHttpClient = new SuggestionHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act
         SuggestionsResponseDataModel? result = await suggestionHttpClient.GetSuggestions(query);
@@ -168,7 +167,7 @@ public class SuggestionHttpClientTests
     {
         // Arrange
         Uri? requestUri = null;
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -182,8 +181,8 @@ public class SuggestionHttpClientTests
                 Content = new StringContent(errorResponse1)
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
-        SuggestionHttpClient suggestionHttpClient = new SuggestionHttpClient(httpClient);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act
         SuggestionsResponseDataModel? result = await suggestionHttpClient.GetSuggestions(query);
@@ -198,7 +197,7 @@ public class SuggestionHttpClientTests
     public void SuggestionHttpClient_ToString_HandlesNullSuggestions()
     {
         // Arrange
-        var model = new SuggestionsResponseDataModel { Suggestions = null };
+        SuggestionsResponseDataModel model = new() { Suggestions = null };
 
         // Act & Assert - Should not throw an exception
         string result = model.ToString();

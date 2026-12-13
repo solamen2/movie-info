@@ -57,9 +57,9 @@ function InfoPopup({
   }, [shown]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     function onPointerDown(e: PointerEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) {
+      if (!(e.target instanceof Node && rootRef.current?.contains(e.target))) {
         setOpen(false);
       }
     }

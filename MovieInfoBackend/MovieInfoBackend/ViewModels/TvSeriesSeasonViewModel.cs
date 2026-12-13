@@ -1,6 +1,7 @@
+using MovieInfoBackend.DataModels;
 using System.Globalization;
 
-namespace MovieInfoBackend.DataModels;
+namespace MovieInfoBackend.ViewModels;
 
 public record TvSeriesSeasonViewModel
 {
@@ -10,21 +11,16 @@ public record TvSeriesSeasonViewModel
     {
         this.ID = testGuid ?? Guid.NewGuid();
         string? firstAirDateString = tmdbTvSeasonDataModel.AirDate;
-        if (String.IsNullOrWhiteSpace(firstAirDateString) || firstAirDateString == "N/A")
-        {
-            this.FirstAirDate = null;
-        }
-        else
-        {
-            this.FirstAirDate = DateOnly.ParseExact(firstAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
+        this.FirstAirDate = String.IsNullOrWhiteSpace(firstAirDateString) || firstAirDateString == "N/A"
+            ? null
+            : DateOnly.ParseExact(firstAirDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         this.EpisodeCount = tmdbTvSeasonDataModel.EpisodeCount;
         this.Name = tmdbTvSeasonDataModel.Name;
         this.Overview = tmdbTvSeasonDataModel.Overview;
         this.PosterPath = tmdbTvSeasonDataModel.PosterPath;
         this.SeasonNumber = tmdbTvSeasonDataModel.SeasonNumber;
     }
-    
+
     public Guid ID { get; }
     public DateOnly? FirstAirDate { get; }
     public int EpisodeCount { get; }

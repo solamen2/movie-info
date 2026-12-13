@@ -13,12 +13,12 @@ namespace MovieInfoBackend.Endpoints;
 [ExcludeFromCodeCoverage]
 public class TvSeasonEndpoint
 {
-    public static string CachePrefix = "tv_season-";
+    public const string CachePrefix = "tv_season-";
 
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/tvseason", [Authorize]
-            async (
+        async (
                 int tmdbTvSeriesId,
                 int seasonNumber,
                 ClaimsPrincipal user,
@@ -26,7 +26,7 @@ public class TvSeasonEndpoint
                 [FromServices] IMemoryCache cache) =>
             {
                 IResult? tvSeasonViewModelJson;
-                
+
                 try
                 {
                     // NOTE: We may not hit the cache that often, but being a bit paranoid here to minimize impact
@@ -71,7 +71,8 @@ public class TvSeasonEndpoint
 
                         tvSeasonViewModelJson = Results.Json(tvSeasonViewModel);
 
-                        var cacheEntryOptions = new MemoryCacheEntryOptions()
+                        MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                            .SetSize(1)
                             .SetAbsoluteExpiration(TimeSpan.FromDays(1))
                             .SetSlidingExpiration(TimeSpan.FromHours(1));
                         cache.Set(tvSeasonCacheKey, tvSeasonViewModelJson, cacheEntryOptions);
@@ -97,23 +98,27 @@ public class TvSeasonEndpoint
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 
-    public async static Task<TmdbTvSeasonResponseDataModel?> GetTmdbTvSeasonResponseDataModel(int tmdbTvSeriesId, int seasonNumber, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbTvSeasonResponseDataModel?> GetTmdbTvSeasonResponseDataModel(int tmdbTvSeriesId, int seasonNumber, TmdbHttpClient tmdbHttpClient)
     {
         TmdbTvSeasonResponseDataModel? tmdbTvSeasonResponseDataModel = await tmdbHttpClient.GetTvSeason(tmdbTvSeriesId, seasonNumber);
         if (tmdbTvSeasonResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB TV season details response:\n\n{tmdbTvSeasonResponseDataModel}\n\n");
 
         return tmdbTvSeasonResponseDataModel;
     }
 
-    public async static Task<TmdbWatchProvidersResponseDataModel?> GetWatchProvidersResponseDataModel(int tmdbTvSeriesId, int seasonNumber, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbWatchProvidersResponseDataModel?> GetWatchProvidersResponseDataModel(int tmdbTvSeriesId, int seasonNumber, TmdbHttpClient tmdbHttpClient)
     {
         TmdbWatchProvidersResponseDataModel? tmdbTvSeasonWatchProvidersResponseDataModel = await tmdbHttpClient.GetTvSeasonWatchProviders(tmdbTvSeriesId, seasonNumber);
         if (tmdbTvSeasonWatchProvidersResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB TV season watch providers response:\n\n{tmdbTvSeasonWatchProvidersResponseDataModel}\n\n");
 
         return tmdbTvSeasonWatchProvidersResponseDataModel;

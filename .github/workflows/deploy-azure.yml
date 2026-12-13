@@ -1,3 +1,4 @@
+---
 # Manually triggered promote + deploy to Azure Container Apps.
 #
 # 1. Promotes the image on Docker Hub (manifest-only copy, nothing is rebuilt):
@@ -35,14 +36,21 @@ on:
           - stage
           - prod
 
-permissions:
-  id-token: write   # needed for OIDC login to Azure
-  contents: read
+# Nothing by default: the job asks for what it needs
+permissions: {}
+
+# One deploy to an environment at a time; a second one waits for the first to finish
+concurrency:
+  group: deploy-azure-${{ inputs.environment }}
+  cancel-in-progress: false
 
 jobs:
   deploy:
     name: Deploy ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write  # needed for OIDC login to Azure
+      contents: read  # the default for a job, kept when any permission is listed
     environment: ${{ inputs.environment }}
     env:
       RESOURCE_GROUP: movieinfo
@@ -56,21 +64,21 @@ jobs:
 
     steps:
       - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Log in to the Fly.io registry
         if: inputs.environment == 'stage'
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: registry.fly.io
           username: x
           password: ${{ secrets.FLY_API_TOKEN }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
 
       - name: Promote ${{ env.SOURCE_IMAGE }} to ${{ env.IMAGE_REPO }}:${{ env.IMAGE_TAG }}
         run: |
@@ -82,11 +90,11 @@ jobs:
               | jq -r '.manifests[]? | "\(.platform.os)/\(.platform.architecture)"')
             for p in $REQUIRED_PLATFORMS; do
               if ! grep -qx "$p" <<< "$found"; then
-                echo "::error::$1 has no $p manifest (found: $(echo $found))"
+                echo "::error::$1 has no $p manifest (found: ${found//$'\n'/ })"
                 exit 1
               fi
             done
-            echo "$1 platforms: $(echo $found)"
+            echo "$1 platforms: ${found//$'\n'/ }"
           }
 
           check_platforms "$SOURCE_IMAGE"
@@ -120,7 +128,7 @@ jobs:
           docker buildx imagetools create --tag "$IMAGE_REPO:$DEPLOY_TAG" "$IMAGE_REPO@$DIGEST"
 
       - name: Log in to Azure
-        uses: azure/login@v2
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906  # v3.1.0
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -130,9 +138,10 @@ jobs:
         id: patch
         env:
           DEPLOY_TAG: ${{ steps.digest.outputs.deploy_tag }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
         run: |
           set -euo pipefail
-          URL="https://management.azure.com/subscriptions/${{ secrets.AZURE_SUBSCRIPTION_ID }}/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.App/containerApps/$APP_NAME?api-version=$API_VERSION"
+          URL="https://management.azure.com/subscriptions/$AZURE_SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.App/containerApps/$APP_NAME?api-version=$API_VERSION"
           IMAGE="registry.hub.docker.com/$IMAGE_REPO:$DEPLOY_TAG"
 
           CURRENT=$(az rest --method get --url "$URL" --query "properties.template.containers[0].image" -o tsv)
@@ -158,11 +167,12 @@ jobs:
         if: steps.patch.outputs.changed == 'true'
         env:
           DEPLOY_TAG: ${{ steps.digest.outputs.deploy_tag }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
         run: |
           set -euo pipefail
-          URL="https://management.azure.com/subscriptions/${{ secrets.AZURE_SUBSCRIPTION_ID }}/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.App/containerApps/$APP_NAME/revisions?api-version=$API_VERSION"
+          URL="https://management.azure.com/subscriptions/$AZURE_SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.App/containerApps/$APP_NAME/revisions?api-version=$API_VERSION"
           IMAGE="registry.hub.docker.com/$IMAGE_REPO:$DEPLOY_TAG"
-          for i in $(seq 1 40); do
+          for _ in $(seq 1 40); do
             REV=$(az rest --method get --url "$URL" -o json \
               | jq -c --arg img "$IMAGE" '[.value[] | select(.properties.template.containers[0].image==$img)] | last | {name, state:.properties.provisioningState, running:.properties.runningState, error:.properties.provisioningError}')
             echo "$REV"
@@ -182,11 +192,15 @@ jobs:
         if: steps.patch.outputs.changed == 'true'
         env:
           FQDN: ${{ steps.patch.outputs.fqdn }}
+          DEPLOY_TAG: ${{ steps.digest.outputs.deploy_tag }}
+          DIGEST: ${{ steps.digest.outputs.digest }}
         run: |
           set -euo pipefail
           sleep 10
           ASSET=$(curl -fsS "https://$FQDN/" | grep -o 'assets/index-[A-Za-z0-9_-]*\.js' | head -1 || true)
           echo "https://$FQDN/ is serving: ${ASSET:-<no asset hash found>}"
-          echo "### Deployed ${{ env.APP_NAME }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- image: \`${{ env.IMAGE_REPO }}:${{ steps.digest.outputs.deploy_tag }}\` (digest \`${{ steps.digest.outputs.digest }}\`)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- frontend bundle: \`${ASSET:-unknown}\`" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Deployed $APP_NAME"
+            echo "- image: \`$IMAGE_REPO:$DEPLOY_TAG\` (digest \`$DIGEST\`)"
+            echo "- frontend bundle: \`${ASSET:-unknown}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

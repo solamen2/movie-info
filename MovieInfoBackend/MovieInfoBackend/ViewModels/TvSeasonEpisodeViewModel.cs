@@ -11,14 +11,9 @@ public record TvSeasonEpisodeViewModel
     {
         this.ID = testGuid ?? Guid.NewGuid();
         string? airDateString = tmdbTvSeasonEpisodeDataModel.AirDate;
-        if (String.IsNullOrWhiteSpace(airDateString) || airDateString == "N/A")
-        {
-            this.AirDate = null;
-        }
-        else
-        {
-            this.AirDate = DateOnly.ParseExact(airDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
+        this.AirDate = String.IsNullOrWhiteSpace(airDateString) || airDateString == "N/A"
+            ? null
+            : DateOnly.ParseExact(airDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         this.EpisodeNumber = tmdbTvSeasonEpisodeDataModel.EpisodeNumber;
         this.EpisodeType = tmdbTvSeasonEpisodeDataModel.EpisodeType;
         this.Title = tmdbTvSeasonEpisodeDataModel.Name;
@@ -26,21 +21,19 @@ public record TvSeasonEpisodeViewModel
         this.Runtime = tmdbTvSeasonEpisodeDataModel.Runtime;
         this.SeasonNumber = tmdbTvSeasonEpisodeDataModel.SeasonNumber;
         this.StillPath = tmdbTvSeasonEpisodeDataModel.StillPath;
-        this.Directors = tmdbTvSeasonEpisodeDataModel.Crew
+        this.Directors = [.. tmdbTvSeasonEpisodeDataModel.Crew
                             .Where(ttscdm => ttscdm.Job == "Director")
-                            .Select(ttscdm => new TvSeasonEpisodeCrewViewModel(ttscdm))
-                            .ToList();
-        this.Writers = tmdbTvSeasonEpisodeDataModel.Crew
+                            .Select(ttscdm => new TvSeasonEpisodeCrewViewModel(ttscdm))];
+        this.Writers = [.. tmdbTvSeasonEpisodeDataModel.Crew
                             .Where(ttscdm => ttscdm.Department == "Writing")
-                            .Select(ttscdm => new TvSeasonEpisodeCrewViewModel(ttscdm))
-                            .ToList();
+                            .Select(ttscdm => new TvSeasonEpisodeCrewViewModel(ttscdm))];
     }
 
     public Guid ID { get; }
     public DateOnly? AirDate { get; }
     public int EpisodeNumber { get; }
     public string EpisodeType { get; }
-    public string Title { get; } 
+    public string Title { get; }
     public string TmdbOverview { get; }
     public int? Runtime { get; }
     public int SeasonNumber { get; }

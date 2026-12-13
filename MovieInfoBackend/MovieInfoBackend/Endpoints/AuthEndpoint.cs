@@ -17,7 +17,8 @@ public class AuthEndpoint
             [FromBody] EmptyBodyRequest emptyBodyRequest,
             ClaimsPrincipal user) =>
             {
-                try {
+                try
+                {
                     if (emptyBodyRequest != null)
                     {
                         await signInManager.SignOutAsync();
@@ -46,5 +47,5 @@ public class AuthEndpoint
 
 public class EmptyBodyRequest
 {
-    
+
 }

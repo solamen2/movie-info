@@ -1,32 +1,53 @@
+---
 # Made with help from https://playwright.dev/docs/ci#via-containers
 name: "CI - Run Playwright End-To-End Tests On Fly.Io Dev Instance"
 on:
+  # For testing if something breaks:
+  # pull_request:
+  #   branches:
+  #     - main
   push:
     branches:
       - main
-  #pull_request:  # For testing if something breaks
-  #branches:
-  #- main
+
+# The jobs only read the repository; everything else they do uses the secrets passed to them
+permissions:
+  contents: read
+
+# A push while this is running waits its turn, so that two deploys never overlap
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   deploy-dev:
-    uses: ./.github/workflows/fly-build-push-and-deploy.yml
-    secrets: inherit
+    name: Deploy to the Fly.io dev instance
+    # zizmor would have this as "$/.github/…" (GitHub's newer syntax for a workflow of the same repository), which
+    # actionlint doesn't know yet, so it stays in the form both GitHub and actionlint accept
+    uses: ./.github/workflows/fly-build-push-and-deploy.yml  # zizmor: ignore[self-repository]
+    # Only the secret that workflow needs, not every secret of the repository
+    secrets:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
   test:
+    name: Run Playwright end-to-end tests
     needs: deploy-dev
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble # NOTE: Update this when updating Playwright! Much faster than installing each time
+      # NOTE: Update this when updating Playwright, tag and digest both! Much faster than installing each time.
+      # The digest is the "Digest:" line of: docker buildx imagetools inspect mcr.microsoft.com/playwright:<tag>
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
       options: --user 1001
 
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: "25.x"
+          node-version: "26.x"
 
       - name: Install dependencies
         working-directory: ./movie-info-frontend
@@ -43,7 +64,7 @@ jobs:
           E2E_TEST_USERNAME: ${{ secrets.E2E_TEST_USERNAME }}
           E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: playwright-mock-report
@@ -61,7 +82,7 @@ jobs:
           E2E_TEST_USERNAME: ${{ secrets.E2E_TEST_USERNAME }}
           E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: playwright-real-report

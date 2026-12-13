@@ -1,14 +1,15 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbExternalIdDataModelTests
 {
-    private string tmdbHttpClientMovieExternalIdsResponse;
-    private string tmdbHttpClientPersonExternalIdsResponse;
-    private string tmdbHttpClientTvEpisodeExternalIdsResponse;
-    private string tmdbHttpClientTvSeriesExternalIdsResponse;
+    private readonly string tmdbHttpClientMovieExternalIdsResponse;
+    private readonly string tmdbHttpClientPersonExternalIdsResponse;
+    private readonly string tmdbHttpClientTvEpisodeExternalIdsResponse;
+    private readonly string tmdbHttpClientTvSeriesExternalIdsResponse;
 
-    public TmdbExternalIdDataModelTests(ITestOutputHelper output)
+    public TmdbExternalIdDataModelTests()
     {
         // Arrange
 
@@ -58,7 +59,7 @@ public class TmdbExternalIdDataModelTests
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
-        
+
         TmdbMovieExternalIdsResponseDataModel? movieExternalIdsResponse = TmdbHttpClient.GetMovieExternalIdsModelFromResponse(tmdbHttpClientMovieExternalIdsResponse);
         TmdbPersonExternalIdsResponseDataModel? personExternalIdsResponse = TmdbHttpClient.GetPersonExternalIdsModelFromResponse(tmdbHttpClientPersonExternalIdsResponse);
         TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse = TmdbHttpClient.GetTvEpisodeExternalIdsModelFromResponse(tmdbHttpClientTvEpisodeExternalIdsResponse);
@@ -84,7 +85,7 @@ public class TmdbExternalIdDataModelTests
         Assert.False(String.IsNullOrWhiteSpace(tvEpisodeExternalIdsResponse.ImdbId), "TV Episode ImdbId must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(tvEpisodeExternalIdsResponse.FreebaseMid), "TV Episode FreebaseMid must not be empty");
         Assert.False(String.IsNullOrWhiteSpace(tvEpisodeExternalIdsResponse.FreebaseId), "TV Episode FreebaseId must not be empty");
-        
+
         // TV Series
         Assert.NotNull(tvSeriesExternalIdsResponse);
         Assert.True(tvSeriesExternalIdsResponse.TmdbId > 0, "TV Series TmdbId must be a positive number");
@@ -98,7 +99,7 @@ public class TmdbExternalIdDataModelTests
     public void TmdbExternalIdDataModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Act
-        
+
         TmdbMovieExternalIdsResponseDataModel? movieExternalIdsResponse = TmdbHttpClient.GetMovieExternalIdsModelFromResponse(tmdbHttpClientMovieExternalIdsResponse);
         TmdbPersonExternalIdsResponseDataModel? personExternalIdsResponse = TmdbHttpClient.GetPersonExternalIdsModelFromResponse(tmdbHttpClientPersonExternalIdsResponse);
         TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse = TmdbHttpClient.GetTvEpisodeExternalIdsModelFromResponse(tmdbHttpClientTvEpisodeExternalIdsResponse);
@@ -107,7 +108,7 @@ public class TmdbExternalIdDataModelTests
         // Assert
 
         Assert.NotNull(movieExternalIdsResponse);
-        Assert.NotNull(personExternalIdsResponse);      
+        Assert.NotNull(personExternalIdsResponse);
         Assert.NotNull(tvEpisodeExternalIdsResponse);
         Assert.NotNull(tvSeriesExternalIdsResponse);
 

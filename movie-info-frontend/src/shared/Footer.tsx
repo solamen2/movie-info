@@ -33,8 +33,8 @@ function Footer() {
         await new Promise((f) => setTimeout(f, 5000));
       }
       await navigate("/login");
-    } catch (error) {
-      setError(describeFailedRequest("Logout", error));
+    } catch (logoutError) {
+      setError(describeFailedRequest("Logout", logoutError));
     }
   }
 

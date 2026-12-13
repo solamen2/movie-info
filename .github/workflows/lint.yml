@@ -1,0 +1,99 @@
+---
+name: CI - Lint
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+# Nothing by default: each job asks for what it needs
+permissions: {}
+
+# A newer push to the same branch or pull request replaces a run that is still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pre-commit:
+    name: Run the pre-commit hooks on every file
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # For the ls-lint hook
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "26.x"
+
+      # The hooks are in .pre-commit-config.yaml: workflow, Dockerfile, YAML, Markdown, prose and file name linting.
+      # (Its secret detection only looks at what is being committed; the whole history is scanned in
+      # security-scans.yml.)
+      - name: Run pre-commit
+        uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd  # v3.0.1
+
+  frontend:
+    name: Lint, format check and type check the frontend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+    defaults:
+      run:
+        working-directory: ./movie-info-frontend
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "26.x"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (Oxlint)
+        run: npm run lint
+
+      - name: Check formatting (Oxfmt)
+        run: npm run format:check
+
+      - name: Type check (TypeScript)
+        run: npx tsc -b
+
+  backend:
+    name: Analyze and format check the backend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: '11.x'
+
+      - name: Restore dependencies
+        run: dotnet restore ./movie-info.sln
+
+      # The analyzers are set up in MovieInfoBackend/Directory.Build.props, and their findings are build errors
+      - name: Build with the code analyzers
+        run: dotnet build ./movie-info.sln --no-restore
+
+      - name: Check formatting and code style
+        run: dotnet format ./movie-info.sln --no-restore --verify-no-changes

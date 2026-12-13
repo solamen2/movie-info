@@ -9,7 +9,7 @@ public record TmdbCreatorViewModel
         this.TmdbId = tmdbCreatorDataModel.Id;
         this.Name = tmdbCreatorDataModel.Name;
     }
-    
+
     public int TmdbId { get; }
     public string Name { get; }
 

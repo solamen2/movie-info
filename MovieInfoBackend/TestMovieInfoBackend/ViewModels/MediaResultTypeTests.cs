@@ -1,3 +1,5 @@
+namespace TestMovieInfoBackend.ViewModels;
+
 public class MediaResultTypeTests
 {
     [Fact]

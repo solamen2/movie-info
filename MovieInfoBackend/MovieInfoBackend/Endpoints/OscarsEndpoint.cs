@@ -14,7 +14,7 @@ public class OscarsEndpoint
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/oscars", [Authorize]
-            async (
+        async (
                 ClaimsPrincipal user,
                 [FromServices] OscarsHttpClient oscarsHttpClient) =>
             {
@@ -51,14 +51,14 @@ public class OscarsEndpoint
 
     // Null when the dataset couldn't be downloaded or parsed, which the callers treat as the Oscars being unavailable
     // rather than as an error
-    public async static Task<OscarsViewModel?> GetOscarsViewModel(OscarsHttpClient oscarsHttpClient)
+    public static async Task<OscarsViewModel?> GetOscarsViewModel(OscarsHttpClient oscarsHttpClient)
     {
         OscarsViewModel? oscarsViewModel;
         try
         {
             oscarsViewModel = await oscarsHttpClient.GetOscars();
         }
-        catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is Polly.CircuitBreaker.BrokenCircuitException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or Polly.CircuitBreaker.BrokenCircuitException)
         {
             AppLog.Here().Warning(e, "Downloading the Academy Awards data failed.");
             return null;

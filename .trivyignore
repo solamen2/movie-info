@@ -1,0 +1,6 @@
+# Findings that Trivy (.github/workflows/security-scans.yml) should not report, each with the reason
+
+# "Add HEALTHCHECK instruction in your Dockerfile": only Docker itself and Docker Swarm act on that instruction.
+# Fly.io and Azure Container Apps both ignore it and use their own checks (fly.toml checks the /healthz route),
+# and it would need curl or wget added to the image just to run.
+DS-0026

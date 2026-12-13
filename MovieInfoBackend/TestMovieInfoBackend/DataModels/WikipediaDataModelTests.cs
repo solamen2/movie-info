@@ -1,22 +1,13 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class WikipediaDataModelTests
 {
-    private string wikipediaHttpClientMovieResponse;
-    private string wikipediaHttpClientPersonResponse;
-    private string wikipediaHttpClientTvSeriesResponse;
-    private string wikipediaHttpClientEmptyResponse;
-
-    public WikipediaDataModelTests(ITestOutputHelper output)
-    {
-        // Arrange
-
-        wikipediaHttpClientMovieResponse = ReadTestData("WikipediaHttpClientMovieResponse.json");
-        wikipediaHttpClientPersonResponse = ReadTestData("WikipediaHttpClientPersonResponse.json");
-        wikipediaHttpClientTvSeriesResponse = ReadTestData("WikipediaHttpClientTvSeriesResponse.json");
-        wikipediaHttpClientEmptyResponse = ReadTestData("WikipediaHttpClientEmptyResponse.json");
-    }
+    private readonly string wikipediaHttpClientMovieResponse = ReadTestData("WikipediaHttpClientMovieResponse.json");
+    private readonly string wikipediaHttpClientPersonResponse = ReadTestData("WikipediaHttpClientPersonResponse.json");
+    private readonly string wikipediaHttpClientTvSeriesResponse = ReadTestData("WikipediaHttpClientTvSeriesResponse.json");
+    private readonly string wikipediaHttpClientEmptyResponse = ReadTestData("WikipediaHttpClientEmptyResponse.json");
 
     private static string ReadTestData(string filename)
     {
@@ -25,11 +16,7 @@ public class WikipediaDataModelTests
         {
             testData = sr.ReadToEnd();
         }
-        if (String.IsNullOrWhiteSpace(testData))
-        {
-            throw new ArgumentException($"{filename} is not valid test data.");
-        }
-        return testData;
+        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
     }
 
     [Fact]

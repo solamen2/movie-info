@@ -22,6 +22,10 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
 });
 
+const mediaOf = (scheme: string) =>
+  document.querySelector<HTMLMetaElement>(`meta[data-theme-color="${scheme}"]`)
+    ?.media;
+
 describe("Footer", () => {
   it("Should show the links and the logout button on the search page, after a separator", () => {
     renderApp();
@@ -191,10 +195,6 @@ describe("Footer", () => {
       meta.media = `(prefers-color-scheme: ${scheme})`;
       document.head.append(meta);
     }
-    const mediaOf = (scheme: string) =>
-      document.querySelector<HTMLMetaElement>(
-        `meta[data-theme-color="${scheme}"]`,
-      )?.media;
     renderApp();
 
     fireEvent.click(themeButton("Light"));

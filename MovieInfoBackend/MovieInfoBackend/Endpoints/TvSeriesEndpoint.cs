@@ -6,7 +6,6 @@ using MovieInfoBackend.DataModels;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
 using MovieInfoBackend.ViewModels;
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
 using static MovieInfoBackend.DataModels.TmdbConfigurationCountriesResponseDataModel;
 using static MovieInfoBackend.DataModels.TmdbConfigurationLanguagesResponseDataModel;
@@ -16,12 +15,12 @@ namespace MovieInfoBackend.Endpoints;
 [ExcludeFromCodeCoverage]
 public class TvSeriesEndpoint
 {
-    public static string CachePrefix = "tv_series-";
+    public const string CachePrefix = "tv_series-";
 
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/tvseries", [Authorize]
-            async (
+        async (
                 string? imdbId,
                 int? tmdbId,
                 ClaimsPrincipal user,
@@ -33,7 +32,7 @@ public class TvSeriesEndpoint
                 [FromServices] IMemoryCache cache) =>
             {
                 IResult? tvSeriesViewModelJson;
-                
+
                 try
                 {
                     if (imdbId == null)
@@ -59,8 +58,8 @@ public class TvSeriesEndpoint
 
                         Task<SuggestionViewModel?> suggestionTask = GetSuggestionViewModel(imdbId, suggestionHttpClient, cache);
                         Task<OmdbResponseDataModel?> omdbTvSeriesTask = GetOmdbResponseDataModel(imdbId, omdbHttpClient);
-                        Task<ConfigurationCountriesDictionary?> tmdbCountriesTask = GetConfigurationCountriesDictionary(tmdbHttpClient);
-                        Task<ConfigurationLanguagesDictionary?> tmdbLanguagesTask = GetConfigurationLanguagesDictionary(tmdbHttpClient);
+                        Task<ConfigurationCountriesLookup?> tmdbCountriesTask = GetConfigurationCountriesLookup(tmdbHttpClient);
+                        Task<ConfigurationLanguagesLookup?> tmdbLanguagesTask = GetConfigurationLanguagesLookup(tmdbHttpClient);
                         Task<List<AspectRatioViewModel>?> aspectRatiosTask = MovieEndpoint.GetAspectRatios(imdbId, wikidataHttpClient);
                         int? tmdbTvSeriesIdNullable = tmdbId ?? await GetTmdbId(imdbId, tmdbHttpClient);
                         if (tmdbTvSeriesIdNullable == null)
@@ -80,8 +79,8 @@ public class TvSeriesEndpoint
                         await Task.WhenAll(omdbTvSeriesTask, tmdbCountriesTask, tmdbLanguagesTask, aspectRatiosTask, tmdbTvSeriesTask, tmdbTvSeriesAggregateCreditsTask, tmdbTvSeriesWatchProvidersTask, wikipediaLinkTask);
 
                         OmdbResponseDataModel? omdbTvSeriesResponseDataModel = await omdbTvSeriesTask;
-                        ConfigurationCountriesDictionary? tmdbConfigurationCountriesDictionary = await tmdbCountriesTask;
-                        ConfigurationLanguagesDictionary? tmdbConfigurationLanguagesDictionary = await tmdbLanguagesTask;
+                        ConfigurationCountriesLookup? tmdbConfigurationCountriesLookup = await tmdbCountriesTask;
+                        ConfigurationLanguagesLookup? tmdbConfigurationLanguagesLookup = await tmdbLanguagesTask;
                         TmdbTvSeriesResponseDataModel? tmdbTvSeriesResponseDataModel = await tmdbTvSeriesTask;
                         TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbTvSeriesAggregateCreditsResponseDataModel = await tmdbTvSeriesAggregateCreditsTask;
                         TmdbWatchProvidersResponseDataModel? tmdbTvSeriesWatchProvidersResponseDataModel = await tmdbTvSeriesWatchProvidersTask;
@@ -96,11 +95,11 @@ public class TvSeriesEndpoint
                         {
                             AppLog.Here().Debug($"TV series OmdbResponseDataModel for search '{imdbId}' was null!");
                         }
-                        if (tmdbConfigurationCountriesDictionary == null)
+                        if (tmdbConfigurationCountriesLookup == null)
                         {
                             AppLog.Here().Debug($"Configuration countries dictionary while searching for '{imdbId}' was null!");
                         }
-                        if (tmdbConfigurationLanguagesDictionary == null)
+                        if (tmdbConfigurationLanguagesLookup == null)
                         {
                             AppLog.Here().Debug($"Configuration languages dictionary while searching for '{imdbId}' was null!");
                         }
@@ -131,21 +130,21 @@ public class TvSeriesEndpoint
                             && tmdbTvSeriesResponseDataModel != null
                             && tmdbTvSeriesAggregateCreditsResponseDataModel != null
                             && tmdbTvSeriesWatchProvidersResponseDataModel != null
-                            && tmdbConfigurationCountriesDictionary != null
-                            && tmdbConfigurationLanguagesDictionary != null)
+                            && tmdbConfigurationCountriesLookup != null
+                            && tmdbConfigurationLanguagesLookup != null)
                         {
                             if (omdbTvSeriesResponseDataModel == null)  // Still lots of good info if this is null, so use an empty object
                             {
                                 omdbTvSeriesResponseDataModel = OmdbResponseDataModel.GetEmptyOmdbResponseDataModel();
                             }
-                            
+
                             tvSeriesViewModel = new TvSeriesViewModel(tvSeriesSuggestionViewModel,
                                                                       omdbTvSeriesResponseDataModel,
                                                                       tmdbTvSeriesResponseDataModel,
                                                                       tmdbTvSeriesAggregateCreditsResponseDataModel,
                                                                       tmdbTvSeriesWatchProvidersResponseDataModel,
-                                                                      tmdbConfigurationCountriesDictionary,
-                                                                      tmdbConfigurationLanguagesDictionary,
+                                                                      tmdbConfigurationCountriesLookup,
+                                                                      tmdbConfigurationLanguagesLookup,
                                                                       wikipediaLink,
                                                                       aspectRatios);
                         }
@@ -156,7 +155,8 @@ public class TvSeriesEndpoint
 
                         tvSeriesViewModelJson = Results.Json(tvSeriesViewModel);
 
-                        var cacheEntryOptions = new MemoryCacheEntryOptions()
+                        MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                            .SetSize(1)
                             .SetAbsoluteExpiration(TimeSpan.FromDays(1))
                             .SetSlidingExpiration(TimeSpan.FromHours(1));
                         cache.Set(tvSeriesCacheKey, tvSeriesViewModelJson, cacheEntryOptions);
@@ -182,19 +182,21 @@ public class TvSeriesEndpoint
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 
-    public async static Task<SuggestionViewModel?> GetSuggestionViewModel(string imdbId, SuggestionHttpClient suggestionHttpClient, IMemoryCache cache)
+    public static async Task<SuggestionViewModel?> GetSuggestionViewModel(string imdbId, SuggestionHttpClient suggestionHttpClient, IMemoryCache cache)
     {
-        SuggestionViewModel? tvSeriesSuggestionViewModel;
         string tvSeriesSuggestionCacheKey = CachePrefix + imdbId;  // NOTE: We may not hit the cache that often for suggestions, but being a bit paranoid here to minimize impact
-        
-        if (!cache.TryGetValue(tvSeriesSuggestionCacheKey, out tvSeriesSuggestionViewModel))
+
+        if (!cache.TryGetValue(tvSeriesSuggestionCacheKey, out SuggestionViewModel? tvSeriesSuggestionViewModel))
         {
             SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions(imdbId);
 
             if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
+            {
                 return null;
+            }
+
             AppLog.Here().Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
-                                                                       // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
+                                                                                 // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
 
             SuggestionDataModel? suggestionDataModel = suggestionsResponse.FindByItemId(imdbId);
             if (suggestionDataModel == null)
@@ -203,8 +205,9 @@ public class TvSeriesEndpoint
                 return null;
             }
             tvSeriesSuggestionViewModel = new SuggestionViewModel(suggestionDataModel);
-            
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
+
+            MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetSize(1)
                 .SetAbsoluteExpiration(TimeSpan.FromDays(1))
                 .SetSlidingExpiration(TimeSpan.FromHours(1));
             cache.Set(tvSeriesSuggestionCacheKey, tvSeriesSuggestionViewModel, cacheEntryOptions);
@@ -212,36 +215,38 @@ public class TvSeriesEndpoint
         return tvSeriesSuggestionViewModel;
     }
 
-    public async static Task<OmdbResponseDataModel?> GetOmdbResponseDataModel(string imdbId, OmdbHttpClient omdbHttpClient)
+    public static async Task<OmdbResponseDataModel?> GetOmdbResponseDataModel(string imdbId, OmdbHttpClient omdbHttpClient)
     {
         OmdbResponseDataModel? omdbTvSeriesDataModelResponse = await omdbHttpClient.GetMedia(imdbId);
         if (omdbTvSeriesDataModelResponse == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"OMDB TV series data response:\n\n{omdbTvSeriesDataModelResponse}\n\n");
 
         return omdbTvSeriesDataModelResponse;
     }
 
-    public async static Task<ConfigurationCountriesDictionary?> GetConfigurationCountriesDictionary(TmdbHttpClient tmdbHttpClient)
+    public static async Task<ConfigurationCountriesLookup?> GetConfigurationCountriesLookup(TmdbHttpClient tmdbHttpClient)
     {
-        ConfigurationCountriesDictionary? tmdbConfigurationCountriesDictionary = await tmdbHttpClient.GetCountries();
-        
-        AppLog.Here().Debug($"TMDB configuration countries dictionary:\n\n{tmdbConfigurationCountriesDictionary}\n\n");
+        ConfigurationCountriesLookup? tmdbConfigurationCountriesLookup = await tmdbHttpClient.GetCountries();
 
-        return tmdbConfigurationCountriesDictionary;
+        AppLog.Here().Debug($"TMDB configuration countries dictionary:\n\n{tmdbConfigurationCountriesLookup}\n\n");
+
+        return tmdbConfigurationCountriesLookup;
     }
 
-    public async static Task<ConfigurationLanguagesDictionary?> GetConfigurationLanguagesDictionary(TmdbHttpClient tmdbHttpClient)
+    public static async Task<ConfigurationLanguagesLookup?> GetConfigurationLanguagesLookup(TmdbHttpClient tmdbHttpClient)
     {
-        ConfigurationLanguagesDictionary? tmdbConfigurationLanguagesDictionary = await tmdbHttpClient.GetLanguages();
-        
-        AppLog.Here().Debug($"TMDB configuration languages dictionary:\n\n{tmdbConfigurationLanguagesDictionary}\n\n");
+        ConfigurationLanguagesLookup? tmdbConfigurationLanguagesLookup = await tmdbHttpClient.GetLanguages();
 
-        return tmdbConfigurationLanguagesDictionary;
+        AppLog.Here().Debug($"TMDB configuration languages dictionary:\n\n{tmdbConfigurationLanguagesLookup}\n\n");
+
+        return tmdbConfigurationLanguagesLookup;
     }
 
-    public async static Task<string?> GetImdbId(int tmdbId, TmdbHttpClient tmdbHttpClient, IMemoryCache cache)
+    public static async Task<string?> GetImdbId(int tmdbId, TmdbHttpClient tmdbHttpClient, IMemoryCache cache)
     {
         string imdbIdCacheKey = $"{CachePrefix}imdb-{tmdbId}";
 
@@ -249,13 +254,16 @@ public class TvSeriesEndpoint
         {
             TmdbTvSeriesExternalIdsResponseDataModel? externalIdsResponseDataModel = await tmdbHttpClient.GetTvSeriesExternalIds(tmdbId);
             if (externalIdsResponseDataModel == null || string.IsNullOrEmpty(externalIdsResponseDataModel.ImdbId))
+            {
                 return null;
+            }
 
             AppLog.Here().Debug($"TMDB TV series external IDs response:\n\n{externalIdsResponseDataModel}\n\n");
 
             imdbId = externalIdsResponseDataModel.ImdbId;
 
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
+            MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetSize(1)
                 .SetAbsoluteExpiration(TimeSpan.FromDays(1))
                 .SetSlidingExpiration(TimeSpan.FromHours(1));
             cache.Set(imdbIdCacheKey, imdbId, cacheEntryOptions);
@@ -263,60 +271,72 @@ public class TvSeriesEndpoint
         return imdbId;
     }
 
-    public async static Task<int?> GetTmdbId(string imdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<int?> GetTmdbId(string imdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbIdResponseDataModel? tmdbIdResponseDataModel = await tmdbHttpClient.GetFindByImdbIdResults(imdbId);
         if (tmdbIdResponseDataModel == null || tmdbIdResponseDataModel.TvResults == null || tmdbIdResponseDataModel.TvResults.Length <= 0)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB TV series find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
 
         return tmdbIdResponseDataModel.TvResults[0].TmdbId;
     }
 
-    public async static Task<TmdbTvSeriesResponseDataModel?> GetTmdbTvSeriesResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbTvSeriesResponseDataModel?> GetTmdbTvSeriesResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbTvSeriesResponseDataModel? tmdbTvSeriesResponseDataModel = await tmdbHttpClient.GetTvSeries(tmdbId);
         if (tmdbTvSeriesResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB TV series details response:\n\n{tmdbTvSeriesResponseDataModel}\n\n");
 
         return tmdbTvSeriesResponseDataModel;
     }
 
-    public async static Task<TmdbTvSeriesAggregateCreditsResponseDataModel?> GetTmdbTvSeriesAggregateCreditsResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbTvSeriesAggregateCreditsResponseDataModel?> GetTmdbTvSeriesAggregateCreditsResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbTvSeriesAggregateCreditsResponseDataModel = await tmdbHttpClient.GetTvSeriesAggregateCredits(tmdbId);
         if (tmdbTvSeriesAggregateCreditsResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB TV series aggregate credits response:\n\n{tmdbTvSeriesAggregateCreditsResponseDataModel}\n\n");
 
         return tmdbTvSeriesAggregateCreditsResponseDataModel;
     }
 
-    public async static Task<TmdbWatchProvidersResponseDataModel?> GetWatchProvidersResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
+    public static async Task<TmdbWatchProvidersResponseDataModel?> GetWatchProvidersResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbWatchProvidersResponseDataModel? tmdbTvSeriesWatchProvidersResponseDataModel = await tmdbHttpClient.GetTvSeriesWatchProviders(tmdbId);
         if (tmdbTvSeriesWatchProvidersResponseDataModel == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"TMDB TV series watch providers response:\n\n{tmdbTvSeriesWatchProvidersResponseDataModel}\n\n");
 
         return tmdbTvSeriesWatchProvidersResponseDataModel;
     }
 
     // Returns the TV series' Wikipedia page link, "" when Wikipedia has no page for it, or null when the lookup failed (or had no name to search for)
-    public async static Task<string?> GetWikipediaLink(string? name, WikipediaHttpClient wikipediaHttpClient)
+    public static async Task<string?> GetWikipediaLink(string? name, WikipediaHttpClient wikipediaHttpClient)
     {
         if (name == null)
+        {
             return null;
+        }
 
         string? wikipediaLink = await wikipediaHttpClient.GetTvSeriesLink(name);
         if (wikipediaLink == null)
+        {
             return null;
-        
+        }
+
         AppLog.Here().Debug($"Wikipedia TV series link response:\n\n{wikipediaLink}\n\n");
 
         return wikipediaLink;

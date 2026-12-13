@@ -12,14 +12,9 @@ public record TvEpisodeViewModel
                               Guid? testGuid = null)
     {
         this.Rated = omdbDataModel.Rated;
-        if (String.IsNullOrWhiteSpace(omdbDataModel.Runtime) || omdbDataModel.Runtime == "N/A")
-        {
-            this.OmdbAverageEpisodeRuntimeNumber = 0;
-        }
-        else
-        {
-            this.OmdbAverageEpisodeRuntimeNumber = int.Parse(new string(omdbDataModel.Runtime.Where(char.IsDigit).ToArray()));
-        }
+        this.OmdbAverageEpisodeRuntimeNumber = String.IsNullOrWhiteSpace(omdbDataModel.Runtime) || omdbDataModel.Runtime == "N/A"
+            ? 0
+            : int.Parse(new string([.. omdbDataModel.Runtime.Where(char.IsDigit)]), CultureInfo.InvariantCulture);
         this.OmdbGenres = omdbDataModel.Genre;
         this.KnownForActors = omdbDataModel.Actors;
         this.OmdbOverview = omdbDataModel.Plot;
@@ -27,14 +22,9 @@ public record TvEpisodeViewModel
         this.ImdbVotes = omdbDataModel.ImdbVotes;
         this.ImdbId = omdbDataModel.ImdbId;
         string? airDateString = tmdbTvEpisodeDataModel.AirDate;
-        if (String.IsNullOrWhiteSpace(airDateString) || airDateString == "N/A")
-        {
-            this.AirDate = null;
-        }
-        else
-        {
-            this.AirDate = DateOnly.ParseExact(airDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
+        this.AirDate = String.IsNullOrWhiteSpace(airDateString) || airDateString == "N/A"
+            ? null
+            : DateOnly.ParseExact(airDateString, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         this.EpisodeNumber = tmdbTvEpisodeDataModel.EpisodeNumber;
         this.EpisodeType = tmdbTvEpisodeDataModel.EpisodeType;
         this.Title = tmdbTvEpisodeDataModel.Name;
@@ -42,20 +32,14 @@ public record TvEpisodeViewModel
         this.Runtime = tmdbTvEpisodeDataModel.Runtime;
         this.SeasonNumber = tmdbTvEpisodeDataModel.SeasonNumber;
         this.StillPath = tmdbTvEpisodeDataModel.StillPath;
-        this.Cast = tmdbTvEpisodeCreditsDataModel.Cast
-                        .Select(tteccdm => new TvEpisodeCastViewModel(tteccdm, testGuid))
-                        .ToList();
-        this.Directors = tmdbTvEpisodeCreditsDataModel.Crew
+        this.Cast = [.. tmdbTvEpisodeCreditsDataModel.Cast.Select(tteccdm => new TvEpisodeCastViewModel(tteccdm, testGuid))];
+        this.Directors = [.. tmdbTvEpisodeCreditsDataModel.Crew
                             .Where(tteccdm => tteccdm.Job == "Director")
-                            .Select(tteccdm => new TvEpisodeCrewViewModel(tteccdm))
-                            .ToList();
-        this.Writers = tmdbTvEpisodeCreditsDataModel.Crew
+                            .Select(tteccdm => new TvEpisodeCrewViewModel(tteccdm))];
+        this.Writers = [.. tmdbTvEpisodeCreditsDataModel.Crew
                             .Where(tteccdm => tteccdm.Department == "Writing")
-                            .Select(tteccdm => new TvEpisodeCrewViewModel(tteccdm))
-                            .ToList();
-        this.GuestStars = tmdbTvEpisodeCreditsDataModel.GuestStars
-                            .Select(ttecgsdm => new TvEpisodeGuestStarViewModel(ttecgsdm, testGuid))
-                            .ToList();
+                            .Select(tteccdm => new TvEpisodeCrewViewModel(tteccdm))];
+        this.GuestStars = [.. tmdbTvEpisodeCreditsDataModel.GuestStars.Select(ttecgsdm => new TvEpisodeGuestStarViewModel(ttecgsdm, testGuid))];
     }
 
     public string Rated { get; }
@@ -69,7 +53,7 @@ public record TvEpisodeViewModel
     public DateOnly? AirDate { get; }
     public int EpisodeNumber { get; }
     public string EpisodeType { get; }
-    public string Title { get; } 
+    public string Title { get; }
     public string TmdbOverview { get; }
     public int? Runtime { get; }
     public int SeasonNumber { get; }

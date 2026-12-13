@@ -3,7 +3,7 @@ using MovieInfoBackend.DataModels;
 namespace MovieInfoBackend.ViewModels;
 
 public record MovieCastViewModel
-{    
+{
     public MovieCastViewModel(TmdbMovieCastDataModel movieCastDataModel,
                               Guid? testGuid = null)
     {

@@ -1,0 +1,45 @@
+---
+name: Security - OpenSSF Scorecard
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays
+
+# Nothing by default: the job asks for what it needs
+permissions: {}
+
+# One at a time; a newer run replaces one that is still going
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  analysis:
+    name: Score the repository's security practices
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+      security-events: write  # to upload the findings to the repository's "Code scanning" page
+      id-token: write  # to prove to scorecard.dev that the published score comes from this repository
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the analysis
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5  # v2.6.0
+        with:
+          results_file: scorecard.sarif
+          results_format: sarif
+          # Publishes the score at scorecard.dev, which is also what a score badge in the README shows
+          publish_results: true
+
+      - name: Upload the findings
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          sarif_file: scorecard.sarif
+          category: scorecard

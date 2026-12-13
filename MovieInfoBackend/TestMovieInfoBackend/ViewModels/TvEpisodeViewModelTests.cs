@@ -1,18 +1,17 @@
 using System.Globalization;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.ViewModels;
-using Xunit.Abstractions;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.ViewModels;
 
 public class TvEpisodeViewModelTests
 {
-    private string omdbHttpClientTvEpisodeResponse;
-    private string tmdbHttpClientTvEpisodeResponse;
-    private string tmdbHttpClientTvEpisodeCreditsResponse;
+    private readonly string omdbHttpClientTvEpisodeResponse;
+    private readonly string tmdbHttpClientTvEpisodeResponse;
+    private readonly string tmdbHttpClientTvEpisodeCreditsResponse;
 
-    public TvEpisodeViewModelTests(ITestOutputHelper output)
-    {        
+    public TvEpisodeViewModelTests()
+    {
         // Arrange
 
         string testOmdbTvEpisodeDataFilename = "OmdbHttpClientTvEpisodeResponse.json";
@@ -51,7 +50,7 @@ public class TvEpisodeViewModelTests
     public void GetViewModelFromDataModel_ValidDataModel_ReturnsValidViewModel()
     {
         // Arrange (continued)
-        
+
         OmdbResponseDataModel? omdbTvEpisodeResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientTvEpisodeResponse);
         Assert.NotNull(omdbTvEpisodeResponse);
 
@@ -63,19 +62,19 @@ public class TvEpisodeViewModelTests
 
         // Act
 
-        TvEpisodeViewModel tvEpisodeViewModel = new(omdbTvEpisodeResponse, 
+        TvEpisodeViewModel tvEpisodeViewModel = new(omdbTvEpisodeResponse,
                                                     tmdbTvEpisodeResponse,
                                                     tmdbTvEpisodeCreditsResponse);
-        
+
         // Assert
-        
+
         Assert.NotNull(tvEpisodeViewModel);
 
         // NOTE: Only checking fields which are transformed by the view model. Other fields have been covered by data model tests or ToString() test below
         Assert.Equal(50, tvEpisodeViewModel.Runtime);
         Assert.NotNull(tvEpisodeViewModel.AirDate);
         DateOnly AirDateNotNull = (DateOnly)tvEpisodeViewModel.AirDate;
-        Assert.Equal("11/06/2001", AirDateNotNull.ToString("MM/dd/yyy"));
+        Assert.Equal("11/06/2001", AirDateNotNull.ToString("MM/dd/yyy", CultureInfo.InvariantCulture));
         Assert.Equal("Example Creator Martinez", tvEpisodeViewModel.Directors[0].Name);
         Assert.Equal("Example Creator Martinez", tvEpisodeViewModel.Writers[0].Name);
     }
@@ -87,8 +86,8 @@ public class TvEpisodeViewModelTests
 
         TmdbTvEpisodeCreditsResponseDataModel? tvEpisodeCreditsResponse = TmdbHttpClient.GetTvEpisodeCreditsModelFromResponse(tmdbHttpClientTvEpisodeCreditsResponse);
         Assert.NotNull(tvEpisodeCreditsResponse);
-        
-        var omdbTvEpisodeResponseDataModel = new OmdbResponseDataModel
+
+        OmdbResponseDataModel omdbTvEpisodeResponseDataModel = new()
         {
             Title = "Example TV Episode 3",
             Year = "N/A",  // Testing this value
@@ -106,14 +105,13 @@ public class TvEpisodeViewModelTests
             Country = "United States",
             Awards = "N/A",
             Poster = "https://m.media-amazon.com/images/M/MV5BZTVkOWEzNzUtMjVkOS00Y2QzLTk2MGQtN2VkOGE3NTBjODI5XkEyXkFqcGdeQXVyMDM2NDM2MQ@@._V1_SX300.jpg",
-            Ratings = new OmdbRatingDataModel[]
-            {
-                new OmdbRatingDataModel
-                {
+            Ratings =
+            [
+                new() {
                     Source = "Internet Movie Database",
                     Value = "9.5/10"
                 }
-            },
+            ],
             Metascore = "N/A",
             ImdbRating = "9.5",
             ImdbVotes = "11006",
@@ -123,12 +121,12 @@ public class TvEpisodeViewModelTests
             Response = "True"
         };
 
-        var tmdbTvEpisodeResponseDataModel1 = new TmdbTvEpisodeResponseDataModel
+        TmdbTvEpisodeResponseDataModel tmdbTvEpisodeResponseDataModel1 = new()
         {
             AirDate = "N/A",  // Testing this value
-            Crew = new TmdbTvEpisodeCrewDataModel[]
-            {
-                new TmdbTvEpisodeCrewDataModel {
+            Crew =
+            [
+                new() {
                     Department = "Writing",
                     Job = "Writer",
                     CreditId = "5253387019c2957940053fa5",
@@ -141,7 +139,7 @@ public class TvEpisodeViewModelTests
                     Popularity = 1.5599,
                     ProfilePath = "/6PJwHV17KTuTRQaqrXBtVCwchcU.jpg"
                 }
-            },
+            ],
             EpisodeNumber = 31,
             EpisodeType = "standard",
             GuestStars = [],
@@ -156,14 +154,14 @@ public class TvEpisodeViewModelTests
             VoteCount = 43
         };
 
-        var omdbEmptyTvEpisodeResponseDataModel = OmdbResponseDataModel.GetEmptyOmdbResponseDataModel();
+        OmdbResponseDataModel omdbEmptyTvEpisodeResponseDataModel = OmdbResponseDataModel.GetEmptyOmdbResponseDataModel();
 
-        var tmdbTvEpisodeResponseDataModel2 = new TmdbTvEpisodeResponseDataModel
+        TmdbTvEpisodeResponseDataModel tmdbTvEpisodeResponseDataModel2 = new()
         {
             AirDate = "",  // Testing this value
-            Crew = new TmdbTvEpisodeCrewDataModel[]
-            {
-                new TmdbTvEpisodeCrewDataModel {
+            Crew =
+            [
+                new() {
                     Department = "Writing",
                     Job = "Writer",
                     CreditId = "5253387019c2957940053fa5",
@@ -176,7 +174,7 @@ public class TvEpisodeViewModelTests
                     Popularity = 1.5599,
                     ProfilePath = "/6PJwHV17KTuTRQaqrXBtVCwchcU.jpg"
                 }
-            },
+            ],
             EpisodeNumber = 30,
             EpisodeType = "standard",
             GuestStars = [],
@@ -193,11 +191,11 @@ public class TvEpisodeViewModelTests
 
         // Act
 
-        TvEpisodeViewModel tvEpisodeViewModel = new(omdbTvEpisodeResponseDataModel, 
+        TvEpisodeViewModel tvEpisodeViewModel = new(omdbTvEpisodeResponseDataModel,
                                                     tmdbTvEpisodeResponseDataModel1,
                                                     tvEpisodeCreditsResponse);
 
-        TvEpisodeViewModel tvEpisodeViewModel2 = new(omdbEmptyTvEpisodeResponseDataModel, 
+        TvEpisodeViewModel tvEpisodeViewModel2 = new(omdbEmptyTvEpisodeResponseDataModel,
                                                     tmdbTvEpisodeResponseDataModel2,
                                                     tvEpisodeCreditsResponse);
 
@@ -218,7 +216,7 @@ public class TvEpisodeViewModelTests
     public void TvEpisodeViewModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Arrange (continued)
-        
+
         OmdbResponseDataModel? omdbTvEpisodeResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientTvEpisodeResponse);
         Assert.NotNull(omdbTvEpisodeResponse);
 
@@ -230,13 +228,13 @@ public class TvEpisodeViewModelTests
 
         // Act
 
-        TvEpisodeViewModel tvEpisodeViewModel = new(omdbTvEpisodeResponse, 
+        TvEpisodeViewModel tvEpisodeViewModel = new(omdbTvEpisodeResponse,
                                                     tmdbTvEpisodeResponse,
                                                     tmdbTvEpisodeCreditsResponse,
                                                     default(Guid));
-        
+
         // Assert
-        
+
         Assert.NotNull(tvEpisodeViewModel);
 
         Assert.Equal(

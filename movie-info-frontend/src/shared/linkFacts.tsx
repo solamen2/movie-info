@@ -17,6 +17,7 @@ interface Person {
 
 function commaSeparated(items: ReactNode[]): ReactNode {
   return items.map((item, i) => (
+    // oxlint-disable-next-line react/no-array-index-key -- the items are rendered content with no identity, in a fixed order
     <Fragment key={i}>
       {i > 0 && ", "}
       {item}

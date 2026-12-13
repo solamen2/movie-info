@@ -12,30 +12,26 @@ public record TmdbConfigurationCountriesResponseDataModel
     {
         return $"Countries:\n*****\n{string.Join("\n\n", Countries)}";
     }
-    
-    public class ConfigurationCountriesDictionary {
-        public FrozenDictionary<string, string> iso31661ToEnglishCountryNameDictionary { get; }
 
-        public ConfigurationCountriesDictionary(FrozenDictionary<string, string> dict)
-        {
-            iso31661ToEnglishCountryNameDictionary = dict;
-        }
+    public class ConfigurationCountriesLookup(FrozenDictionary<string, string> dict)
+    {
+        public FrozenDictionary<string, string> Iso31661ToEnglishCountryNameDictionary { get; } = dict;
     }
 
-    public ConfigurationCountriesDictionary? GetConfigurationCountriesDictionary()
-    {   
+    public ConfigurationCountriesLookup? GetConfigurationCountriesLookup()
+    {
         if (Countries == null || Countries.Length <= 0)
         {
             return null;
         }
 
-        Dictionary<string, string> iso31661ToEnglishCountryNameDictionary = new Dictionary<string, string>();
+        Dictionary<string, string> Iso31661ToEnglishCountryNameDictionary = [];
 
         foreach (TmdbConfigurationCountryDataModel country in Countries)
         {
-            iso31661ToEnglishCountryNameDictionary[country.Iso31661] = country.EnglishName;
+            Iso31661ToEnglishCountryNameDictionary[country.Iso31661] = country.EnglishName;
         }
 
-        return new ConfigurationCountriesDictionary(iso31661ToEnglishCountryNameDictionary.ToFrozenDictionary());
+        return new ConfigurationCountriesLookup(Iso31661ToEnglishCountryNameDictionary.ToFrozenDictionary());
     }
 }

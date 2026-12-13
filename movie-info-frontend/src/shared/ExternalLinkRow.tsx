@@ -9,7 +9,12 @@ const COPY_FEEDBACK_MS = 1500;
 // without any editing, while pasting into a plain-text field gives the URL.
 // Browsers without the rich clipboard API just get the URL.
 async function copyLink(url: string): Promise<void> {
-  const anchor = `<a href="${url}">Link</a>`;
+  // Built as an element, not as text, so that a URL with a quote or an angle
+  // bracket in it can't add markup of its own to what gets pasted
+  const anchorElement = document.createElement("a");
+  anchorElement.href = url;
+  anchorElement.textContent = "Link";
+  const anchor = anchorElement.outerHTML;
   if (
     typeof ClipboardItem === "undefined" ||
     !("write" in navigator.clipboard)

@@ -1,0 +1,31 @@
+<Project>
+  <!-- Applies to every project under this folder -->
+  <PropertyGroup>
+    <!-- Code analysis: the .NET SDK's recommended rules at their newest, as errors, so that the build fails on them
+         rather than letting them pile up. ("latest-all" also exists, but is meant for libraries with a public API.) -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- All of the SDK's security rules (CA2xxx / CA3xxx / CA5xxx: injection, weak cryptography, unsafe
+         deserialization and the like), most of which are not in the recommended set. This has to be the "Level"
+         property: AnalysisModeSecurity is ignored when AnalysisLevel names a mode ("-recommended") itself. -->
+    <AnalysisLevelSecurity>latest-all</AnalysisLevelSecurity>
+    <!-- Code style rules (IDExxxx): the SDK's recommended set, checked by the build too and not only by the editor.
+         The level is set explicitly because, before .NET 12, the build only applies the set when it is, while the
+         editor always applies it: without this the editor shows errors that the build does not. -->
+    <AnalysisLevelStyle>latest-recommended</AnalysisLevelStyle>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The build can only check for unnecessary "using" lines (IDE0005) when this is on. The documentation file
+         itself is not used, so missing XML comments (CS1591) are not reported. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- Warns at restore about known vulnerabilities in packages, including the ones other packages bring in. These
+         stay warnings: a vulnerability published tomorrow must not break a build of today's code. CI reports them
+         (see .github/workflows/security-scans.yml). -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

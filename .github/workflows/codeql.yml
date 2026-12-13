@@ -1,0 +1,51 @@
+---
+name: Security - CodeQL
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "23 5 * * 1"  # Mondays: new queries find things in code that hasn't changed
+
+# Nothing by default: the job asks for what it needs
+permissions: {}
+
+# A newer push to the same branch or pull request replaces a run that is still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze ${{ matrix.language }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read  # to check out the code
+      security-events: write  # to upload the findings to the repository's "Code scanning" page
+    strategy:
+      fail-fast: false
+      matrix:
+        # "actions" is the workflows in this folder
+        language: [csharp, javascript-typescript, actions]
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none  # none of the three needs building to be analyzed
+          queries: security-extended  # more queries than the default set, at the cost of some false positives
+          config-file: ./.github/codeql/codeql-config.yml
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934  # v4.39.5
+        with:
+          category: "/language:${{ matrix.language }}"

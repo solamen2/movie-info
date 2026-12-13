@@ -137,12 +137,12 @@ describe("oscarYearElementId", () => {
   });
 });
 
-describe("oscarCountLabel", () => {
-  const awards = (wins: number, nominations: number) => [
-    ...Array.from({ length: wins }, () => ({ winner: true })),
-    ...Array.from({ length: nominations }, () => ({ winner: false })),
-  ];
+const awards = (wins: number, nominations: number) => [
+  ...Array.from({ length: wins }, () => ({ winner: true })),
+  ...Array.from({ length: nominations }, () => ({ winner: false })),
+];
 
+describe("oscarCountLabel", () => {
   it("Should count the wins and the nominations that did not win", () => {
     expect(oscarCountLabel(awards(4, 7))).toBe("4 wins, 7 noms");
   });

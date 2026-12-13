@@ -47,6 +47,62 @@ function findCard(panel: HTMLElement, testId: string, text: string) {
   return card;
 }
 
+function getFact(panel: HTMLElement, label: string): HTMLElement {
+  const fact = [...panel.querySelectorAll<HTMLElement>(".detail-fact")].find(
+    (f) => f.querySelector("dt")?.textContent === label,
+  );
+  if (!fact) {
+    throw new Error(`${label} fact not found`);
+  }
+  return fact;
+}
+
+function getSelects(fact: HTMLElement, name: string) {
+  return {
+    month: within(fact).getByRole<HTMLSelectElement>("combobox", {
+      name: new RegExp(`^${name} month$`, "i"),
+    }),
+    year: within(fact).getByRole<HTMLSelectElement>("combobox", {
+      name: new RegExp(`^${name} year$`, "i"),
+    }),
+  };
+}
+
+// Renders the panel and waits for the inflation data (the dropdowns) too
+async function renderMovieFacts(awaitedDropdown = "Budget month") {
+  render(
+    <MemoryRouter>
+      <MoviePanel itemId={movieDataJson1.imdbId} />
+    </MemoryRouter>,
+  );
+  const panel = await screen.findByTestId("movie-panel");
+  await within(panel).findByRole("combobox", { name: awaitedDropdown });
+  return {
+    panel,
+    budget: getFact(panel, "Budget"),
+    revenue: getFact(panel, "Revenue"),
+  };
+}
+
+async function renderMovieAndGetFilter() {
+  render(
+    <MemoryRouter>
+      <MoviePanel itemId="tt0000001" />
+    </MemoryRouter>,
+  );
+  const panel = await screen.findByTestId("movie-panel");
+  const filter = within(panel).getByRole("searchbox", {
+    name: "Filter cast",
+  });
+  return { panel, filter };
+}
+
+function castNames() {
+  return screen
+    .queryAllByTestId("cast-card")
+    .map((c) => c.querySelector(".person-card-name")?.textContent);
+}
+
 describe("MoviePanel", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -824,43 +880,6 @@ describe("MoviePanel", () => {
   // value (year - 1900) * 10 + month, e.g. Sep 2016 = 1169 and Jan 2020 = 1201
   // (see tests/mocks/handlers.ts).
   describe("When the movie has a budget, a revenue, and a release date", () => {
-    function getFact(panel: HTMLElement, label: string): HTMLElement {
-      const fact = [
-        ...panel.querySelectorAll<HTMLElement>(".detail-fact"),
-      ].find((f) => f.querySelector("dt")?.textContent === label);
-      if (!fact) {
-        throw new Error(`${label} fact not found`);
-      }
-      return fact;
-    }
-
-    function getSelects(fact: HTMLElement, name: string) {
-      return {
-        month: within(fact).getByRole<HTMLSelectElement>("combobox", {
-          name: new RegExp(`^${name} month$`, "i"),
-        }),
-        year: within(fact).getByRole<HTMLSelectElement>("combobox", {
-          name: new RegExp(`^${name} year$`, "i"),
-        }),
-      };
-    }
-
-    // Renders the panel and waits for the inflation data (the dropdowns) too
-    async function renderMovieFacts(waitFor = "Budget month") {
-      render(
-        <MemoryRouter>
-          <MoviePanel itemId={movieDataJson1.imdbId} />
-        </MemoryRouter>,
-      );
-      const panel = await screen.findByTestId("movie-panel");
-      await within(panel).findByRole("combobox", { name: waitFor });
-      return {
-        panel,
-        budget: getFact(panel, "Budget"),
-        revenue: getFact(panel, "Revenue"),
-      };
-    }
-
     it("Should show the amounts as they are, with the release month and year selected", async () => {
       const { budget, revenue } = await renderMovieFacts();
 
@@ -1529,25 +1548,6 @@ describe("MoviePanel", () => {
   });
 
   describe("When text is typed into the Cast section's filter", () => {
-    async function renderMovieAndGetFilter() {
-      render(
-        <MemoryRouter>
-          <MoviePanel itemId="tt0000001" />
-        </MemoryRouter>,
-      );
-      const panel = await screen.findByTestId("movie-panel");
-      const filter = within(panel).getByRole("searchbox", {
-        name: "Filter cast",
-      });
-      return { panel, filter };
-    }
-
-    function castNames() {
-      return screen
-        .queryAllByTestId("cast-card")
-        .map((c) => c.querySelector(".person-card-name")?.textContent);
-    }
-
     it("Should sit just under the Cast heading, above the cards, showing everyone to begin with", async () => {
       const { filter } = await renderMovieAndGetFilter();
 

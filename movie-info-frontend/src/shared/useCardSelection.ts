@@ -182,21 +182,16 @@ export function useCardSelection({
 
   const pendingPhase = selection.pendingPhase;
   useEffect(() => {
-    if (!pendingPhase) return;
+    if (!pendingPhase) return undefined;
     const timeoutId = window.setTimeout(
       () => {
         setSelection((prev) => {
-          switch (pendingPhase.kind) {
-            case "expand":
-              return expandCard(prev);
-            case "deselect":
-              return deselectCard(prev);
-            case "replace":
-              return {
-                ...atOnce(pendingPhase.id, opensPanel),
-                previouslySelectedId: prev.selectedId,
-              };
-          }
+          if (pendingPhase.kind === "expand") return expandCard(prev);
+          if (pendingPhase.kind === "deselect") return deselectCard(prev);
+          return {
+            ...atOnce(pendingPhase.id, opensPanel),
+            previouslySelectedId: prev.selectedId,
+          };
         });
       },
       pendingPhase.kind === "expand" ? CARD_FLY_MS : CARD_RESIZE_MS,

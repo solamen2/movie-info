@@ -251,7 +251,7 @@ public record TmdbWatchProvidersResultsDataModel
     public TmdbWatchProviderCountryDataModel? ZM { get; init; }
     [JsonPropertyName("ZW")]
     public TmdbWatchProviderCountryDataModel? ZW { get; init; }
-    
+
     public override string ToString()
     {
         return $"US:\n*****\n{US}";

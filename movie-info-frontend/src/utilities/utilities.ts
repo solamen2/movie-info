@@ -258,9 +258,9 @@ export async function getErrorResponseMessage(
   try {
     const body: unknown = JSON.parse(text);
     if (typeof body === "string") return body || null;
-    if (body !== null && typeof body === "object") {
+    if (isJsonObject(body)) {
       for (const key of ["message", "error", "detail", "title"]) {
-        const value = (body as Record<string, unknown>)[key];
+        const value = body[key];
         if (typeof value === "string" && value !== "") return value;
       }
     }
@@ -345,4 +345,16 @@ export class UnexpectedAnswerError extends Error {
 
 export function isJsonObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+// Whether a URL that came in as data is an ordinary web address. Anything
+// else (javascript:, data:, a path within this site...) must not become a
+// link: the homepages are entered by TMDB's contributors, i.e. by anyone.
+export function isWebUrl(url: string): boolean {
+  try {
+    const protocol = new URL(url).protocol;
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false; // not a full URL at all
+  }
 }

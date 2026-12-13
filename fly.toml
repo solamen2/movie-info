@@ -11,7 +11,10 @@ primary_region = 'sjc'
   build-target = "deploy"
 
 [env]
-  ASPNETCORE_ENVIRONMENT = "Development"
+  # "Dev" is the environment of this site, on Fly.io, only: no other site and no developer's machine uses it.
+  # Not "Development" (a developer's machine), which shows the details of errors to whoever causes them. "Dev" logs
+  # just as much; see appsettings.Dev.json in the backend.
+  ASPNETCORE_ENVIRONMENT = "Dev"
 
 [http_service]
   internal_port = 8080

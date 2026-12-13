@@ -1,17 +1,16 @@
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.ViewModels;
-using Xunit.Abstractions;
 
-namespace TestMovieInfoBackend.DataModels;
+namespace TestMovieInfoBackend.ViewModels;
 
 public class SuggestionViewModelTests
 {
-    private string suggestionHttpClientResponse1;
-    private string suggestionHttpClientResponse2;
-    private string noSuggestionsErrorResponse;
-    private string badDataErrorResponse;
+    private readonly string suggestionHttpClientResponse1;
+    private readonly string suggestionHttpClientResponse2;
+    private readonly string noSuggestionsErrorResponse;
+    private readonly string badDataErrorResponse;
 
-    public SuggestionViewModelTests(ITestOutputHelper output)
+    public SuggestionViewModelTests()
     {
         // Arrange
 
@@ -222,7 +221,7 @@ public class SuggestionViewModelTests
                 Assert.Equal(SearchResultType.Media, suggestionViewModel8.SearchType);
                 MediaResultType? mediaType = suggestionViewModel8.MediaType;
                 Assert.NotNull(mediaType);
-                Assert.Equal(MediaResultType.Short.Value, mediaType.Value);
+                Assert.Equal(MediaResultType.ShortFilm.Value, mediaType.Value);
                 Assert.True(suggestionViewModel8.Rank > 0, "Short Rank must be a positive number");
                 Assert.False(String.IsNullOrWhiteSpace(suggestionViewModel8.KnownFor), "Short KnownFor must not be empty");
                 Assert.True(suggestionViewModel8.Year > 0, "Short Year must be a positive number");
@@ -409,13 +408,13 @@ public class SuggestionViewModelTests
     public void SuggestionImageViewModel_NegativeImageValues_ThrowsException()
     {
         // Arrange
-        SuggestionImageDataModel badHeightImageDataModel = new SuggestionImageDataModel
+        SuggestionImageDataModel badHeightImageDataModel = new()
         {
             Height = -1,
             Width = 1,
             ImageURL = ""
         };
-        SuggestionImageDataModel badWidthImageDataModel = new SuggestionImageDataModel
+        SuggestionImageDataModel badWidthImageDataModel = new()
         {
             Height = 0,
             Width = -1,
@@ -434,8 +433,8 @@ public class SuggestionViewModelTests
     public void SuggestionViewModel_NullOrEmptyItemId_ThrowsArgumentException(string? invalidItemId)
     {
         // Arrange
-        #pragma warning disable CS8601 // Possible null reference assignment.
-        var suggestionDataModel = new SuggestionDataModel
+#pragma warning disable CS8601 // Possible null reference assignment.
+        SuggestionDataModel suggestionDataModel = new()
         {
             ItemID = invalidItemId,
             Name = "Test",
@@ -446,7 +445,7 @@ public class SuggestionViewModelTests
             Years = null,
             Image = null
         };
-        #pragma warning restore CS8601 // Possible null reference assignment.
+#pragma warning restore CS8601 // Possible null reference assignment.
 
         // Act & Assert
         Assert.Throws<ArgumentException>(() => new SuggestionViewModel(suggestionDataModel));
@@ -456,7 +455,7 @@ public class SuggestionViewModelTests
     public void SuggestionViewModel_EdgeCaseValuesForViewModel_GeneratesValidModelValues()
     {
         // Arrange
-        var suggestionDataModel = new SuggestionDataModel
+        SuggestionDataModel suggestionDataModel = new()
         {
             ItemID = "tt0000001",
             Name = "Edge Case Movie",
@@ -469,10 +468,10 @@ public class SuggestionViewModelTests
         };
 
         // Act
-        var viewModel = new SuggestionViewModel(suggestionDataModel);
+        SuggestionViewModel viewModel = new(suggestionDataModel);
 
         // Assert
-        
+
         Assert.Equal(SearchResultType.Media, viewModel.SearchType);
         Assert.Equal(MediaResultType.Movie.Value, viewModel.MediaType?.Value);
         Assert.Equal(0, viewModel.Rank);
@@ -489,7 +488,7 @@ public class SuggestionViewModelTests
 
         SuggestionDataModel[]? suggestions1 = actual1?.Suggestions;
         Assert.Equal(8, suggestions1?.Length);
-        
+
         SuggestionDataModel? suggestionTvSeriesDataModel = suggestions1?[2];
         Assert.NotNull(suggestionTvSeriesDataModel);
 

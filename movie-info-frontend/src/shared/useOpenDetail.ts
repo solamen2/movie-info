@@ -41,10 +41,10 @@ export function useOpenDetail(): (
 
   useEffect(() => {
     const step = pending.current;
-    if (!step) return;
+    if (!step) return undefined;
     if (step.fromUrl !== currentUrl) {
       pending.current = null;
-      return;
+      return undefined;
     }
     const timeoutId = window.setTimeout(() => {
       pending.current = null;

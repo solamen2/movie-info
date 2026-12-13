@@ -4,25 +4,16 @@ using Moq;
 using Moq.Protected;
 using MovieInfoBackend.DataModels;
 using System.Net;
-using Xunit.Abstractions;
 
 namespace TestMovieInfoBackend.HttpClients;
 
 public class InflationHttpClientTests
 {
-    private string seasonallyAdjustedResponse;
-    private string notSeasonallyAdjustedResponse;
+    private readonly string seasonallyAdjustedResponse = ReadTestData("InflationHttpClientSeasonallyAdjustedResponse.html");
+    private readonly string notSeasonallyAdjustedResponse = ReadTestData("InflationHttpClientNotSeasonallyAdjustedResponse.html");
 
     private const string SeasonallyAdjustedUri = "https://data.bls.gov/timeseries/CUSR0000SA0?years_option=all_years";
     private const string NotSeasonallyAdjustedUri = "https://data.bls.gov/timeseries/CUUR0000SA0?years_option=all_years";
-
-    public InflationHttpClientTests(ITestOutputHelper output)
-    {
-        // Arrange
-
-        seasonallyAdjustedResponse = ReadTestData("InflationHttpClientSeasonallyAdjustedResponse.html");
-        notSeasonallyAdjustedResponse = ReadTestData("InflationHttpClientNotSeasonallyAdjustedResponse.html");
-    }
 
     private static string ReadTestData(string filename)
     {
@@ -31,26 +22,22 @@ public class InflationHttpClientTests
         {
             testData = sr.ReadToEnd();
         }
-        if (String.IsNullOrWhiteSpace(testData))
-        {
-            throw new ArgumentException($"{filename} is not valid test data.");
-        }
-        return testData;
+        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
     }
 
     // Each test gets its own (empty) cache, like the app's singleton IMemoryCache
     private static IMemoryCache GetMemoryCache()
     {
-        ServiceCollection services = new ServiceCollection();
+        ServiceCollection services = new();
         services.AddMemoryCache();
         ServiceProvider serviceProvider = services.BuildServiceProvider();
         return serviceProvider.GetRequiredService<IMemoryCache>();
     }
 
     // A client whose requests get the response for the series they ask for (by URI); recordRequest is called once per request made
-    private static InflationHttpClient GetInflationHttpClient(IDictionary<string, (HttpStatusCode statusCode, string content)> responsesByUri, IMemoryCache cache, Action<Uri?>? recordRequest = null)
+    private static InflationHttpClient GetInflationHttpClient(Dictionary<string, (HttpStatusCode statusCode, string content)> responsesByUri, IMemoryCache cache, Action<Uri?>? recordRequest = null)
     {
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new Mock<HttpMessageHandler>();
+        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
             .Protected()
             .Setup<Task<HttpResponseMessage>>(
@@ -60,7 +47,7 @@ public class InflationHttpClientTests
             .Callback<HttpRequestMessage, CancellationToken>((request, _) => recordRequest?.Invoke(request.RequestUri))
             .ReturnsAsync((HttpRequestMessage request, CancellationToken _) =>
             {
-                (HttpStatusCode statusCode, string content) = responsesByUri.TryGetValue(request.RequestUri?.AbsoluteUri ?? "", out var response)
+                (HttpStatusCode statusCode, string content) = responsesByUri.TryGetValue(request.RequestUri?.AbsoluteUri ?? "", out (HttpStatusCode statusCode, string content) response)
                     ? response
                     : (HttpStatusCode.NotFound, "Not Found");
                 return new HttpResponseMessage
@@ -70,7 +57,7 @@ public class InflationHttpClientTests
                 };
             });
 
-        HttpClient httpClient = new HttpClient(httpMessageHandlerMock.Object);
+        HttpClient httpClient = new(httpMessageHandlerMock.Object);
         return new InflationHttpClient(httpClient, cache);
     }
 
@@ -155,8 +142,8 @@ public class InflationHttpClientTests
         // Assert
         Assert.NotNull(seasonallyAdjusted);
         Assert.NotNull(notSeasonallyAdjusted);
-        Assert.Equal(new decimal?[] { 21.48m, 21.62m, 22.00m, 22.00m, 21.95m, 22.08m, 22.23m, 22.40m, 22.84m, 22.91m, 23.06m, 23.41m }, FindRow(seasonallyAdjusted, 1947).Months);
-        Assert.Equal(new decimal?[] { 9.8m, 9.8m, 9.8m, 9.8m, 9.7m, 9.8m, 9.9m, 9.9m, 10.0m, 10.0m, 10.1m, 10.0m }, FindRow(notSeasonallyAdjusted, 1913).Months);
+        Assert.Equal([21.48m, 21.62m, 22.00m, 22.00m, 21.95m, 22.08m, 22.23m, 22.40m, 22.84m, 22.91m, 23.06m, 23.41m], FindRow(seasonallyAdjusted, 1947).Months);
+        Assert.Equal([9.8m, 9.8m, 9.8m, 9.8m, 9.7m, 9.8m, 9.9m, 9.9m, 10.0m, 10.0m, 10.1m, 10.0m], FindRow(notSeasonallyAdjusted, 1913).Months);
         Assert.Equal(318.961m, FindRow(seasonallyAdjusted, 2025).Months[0]);  // Three decimals nowadays
         Assert.Equal(317.671m, FindRow(notSeasonallyAdjusted, 2025).Months[0]);
     }
@@ -215,7 +202,7 @@ public class InflationHttpClientTests
         Assert.False(model.IsSeasonallyAdjusted);
         BlsTimeSeriesRowDataModel row = Assert.Single(model.Rows);
         Assert.Equal(2024, row.Year);
-        Assert.Equal(new decimal?[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12.5m }, row.Months);
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12.5m], row.Months);
     }
 
     [Theory]
@@ -276,7 +263,7 @@ public class InflationHttpClientTests
     public async Task GetInflation_Ok_ReturnsBothSeriesFromTheirPages()
     {
         // Arrange
-        List<Uri?> requestUris = new List<Uri?>();
+        List<Uri?> requestUris = [];
         InflationHttpClient inflationHttpClient = GetInflationHttpClient(GetMemoryCache(), uri => { lock (requestUris) { requestUris.Add(uri); } });
 
         // Act

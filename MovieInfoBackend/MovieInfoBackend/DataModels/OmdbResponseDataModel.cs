@@ -66,7 +66,7 @@ public record OmdbResponseDataModel
 
     [JsonPropertyName("imdbID")]
     public required string ImdbId { get; init; }
-    
+
     [JsonPropertyName("seriesID")]
     public string? SeriesId { get; init; }
 
@@ -109,7 +109,7 @@ public record OmdbResponseDataModel
             Country = "",
             Awards = "",
             Poster = "",
-            Ratings = new OmdbRatingDataModel[] {},
+            Ratings = [],
             Metascore = "",
             ImdbRating = "",
             ImdbVotes = "",

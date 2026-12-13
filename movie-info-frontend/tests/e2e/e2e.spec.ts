@@ -17,7 +17,17 @@ test.beforeEach(async ({ page }) => {
   const passwordText = process.env.CI
     ? process.env.E2E_TEST_PASSWORD
     : process.env.E2E_TEST_LOCAL_PASSWORD;
-  await password.fill(passwordText ?? "");
+  // Not fill(): the report names each step by what it does, and for fill()
+  // (and for typing) that includes the text: 'Fill "the password"'. The
+  // reports of the runs on GitHub can be downloaded by anyone, so the password
+  // is put in by a script in the page, which the report only names
+  // "Evaluate". React tracks the value of its inputs itself, hence the
+  // browser's own setter (the input prototype's, not the one React puts on
+  // the element) and the "input" event it listens for.
+  await password.evaluate((input: HTMLInputElement, text) => {
+    Reflect.set(HTMLInputElement.prototype, "value", text, input);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, passwordText ?? "");
   const loginButton = page.getByRole("button", { name: "Login" });
   await loginButton.click();
   console.log("Login finished.");
@@ -991,11 +1001,13 @@ async function checkCollapsibleSections(
   const sections = panel.locator(".detail-sections > details");
   const summaries = sections.locator("> summary");
   await expect(summaries.first()).toBeVisible();
-  const titles = (await summaries.allTextContents()).map((title) =>
-    title.replace(/\(\d+\)$/, ""),
+  const titles = new Set(
+    (await summaries.allTextContents()).map((title) =>
+      title.replace(/\(\d+\)$/, ""),
+    ),
   );
   const expected = expectedSections.filter(
-    ([title, content]) => content !== "" || titles.includes(title),
+    ([title, content]) => content !== "" || titles.has(title),
   );
   await expect(summaries).toHaveText(
     expected.map(([title]) => new RegExp(`^${escapeRegExp(title)}`)),

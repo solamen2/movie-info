@@ -1,15 +1,16 @@
 using MovieInfoBackend.DataModels;
-using Xunit.Abstractions;
+
+namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbIdDataModelTests
 {
-    private string tmdbHttpClientMovieIdResponse;
-    private string tmdbHttpClientPersonIdResponse;
-    private string tmdbHttpClientTvSeriesIdResponse;
-    private string tmdbHttpClientTvEpisodeIdResponse;
-    private string tmdbHttpClientTvSeasonIdResponse;
+    private readonly string tmdbHttpClientMovieIdResponse;
+    private readonly string tmdbHttpClientPersonIdResponse;
+    private readonly string tmdbHttpClientTvSeriesIdResponse;
+    private readonly string tmdbHttpClientTvEpisodeIdResponse;
+    private readonly string tmdbHttpClientTvSeasonIdResponse;
 
-    public TmdbIdDataModelTests(ITestOutputHelper output)
+    public TmdbIdDataModelTests()
     {
         // Arrange
 
@@ -232,7 +233,7 @@ public class TmdbIdDataModelTests
     public void TmdbIdDataModel_ValidModelToString_ReturnsCorrectValue()
     {
         // Act
-        
+
         TmdbIdResponseDataModel? movieIdResponse = TmdbHttpClient.GetIdModelFromResponse(tmdbHttpClientMovieIdResponse);
         TmdbIdResponseDataModel? personIdResponse = TmdbHttpClient.GetIdModelFromResponse(tmdbHttpClientPersonIdResponse);
         TmdbIdResponseDataModel? tvSeriesIdResponse = TmdbHttpClient.GetIdModelFromResponse(tmdbHttpClientTvSeriesIdResponse);
