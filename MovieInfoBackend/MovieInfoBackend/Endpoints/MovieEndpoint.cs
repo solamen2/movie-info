@@ -213,7 +213,7 @@ public class MovieEndpoint
         {
             SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions(imdbId);
 
-            if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
+            if (suggestionsResponse?.Suggestions is not { Length: > 0 })
             {
                 return null;
             }
@@ -348,14 +348,14 @@ public class MovieEndpoint
     public static async Task<int?> GetTmdbId(string imdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbIdResponseDataModel? tmdbIdResponseDataModel = await tmdbHttpClient.GetFindByImdbIdResults(imdbId);
-        if (tmdbIdResponseDataModel == null || tmdbIdResponseDataModel.MovieResults == null || tmdbIdResponseDataModel.MovieResults.Length <= 0)
+        if (tmdbIdResponseDataModel?.MovieResults is not [var firstResult, ..])
         {
             return null;
         }
 
         AppLog.Here().Debug($"TMDB movie find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
 
-        return tmdbIdResponseDataModel.MovieResults[0].TmdbId;
+        return firstResult.TmdbId;
     }
 
     public static async Task<TmdbMovieResponseDataModel?> GetTmdbMovieResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)

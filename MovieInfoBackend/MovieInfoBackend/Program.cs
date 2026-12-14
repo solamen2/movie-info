@@ -246,22 +246,17 @@ void ConfigDatabase()
     }
     else  // should be builder.Environment.IsDevelopment()
     {
-        switch (ProgramConfig.DbConnType)
+        connectionString = ProgramConfig.DbConnType switch
         {
-            case LocalDbConnType.Local:
-                connectionString = builder.Configuration.GetConnectionString("MOVIE_INFO_LOCAL_DB");  // from launch.json environment variable
-                break;
-            case LocalDbConnType.LocalDocker:
-                // from .env file (but same as previous with host as "host.docker.internal" instead of "localhost")
-                connectionString = builder.Configuration.GetConnectionString("MOVIE_INFO_LOCAL_DOCKER_DB");
-                break;
-            case LocalDbConnType.AzureDev:
-                // from .env file using --env-file in Docker, or from launch.json envFile outside of Docker
-                connectionString = builder.Configuration.GetConnectionString("MOVIE_INFO_AZURE_DEV_DB");
-                break;
-            default:  // should never happen currently
-                throw new ArgumentException("LocalDbConnType must be one of the expected values.");
-        }
+            // from launch.json environment variable
+            LocalDbConnType.Local => builder.Configuration.GetConnectionString("MOVIE_INFO_LOCAL_DB"),
+            // from .env file (but same as previous with host as "host.docker.internal" instead of "localhost")
+            LocalDbConnType.LocalDocker => builder.Configuration.GetConnectionString("MOVIE_INFO_LOCAL_DOCKER_DB"),
+            // from .env file using --env-file in Docker, or from launch.json envFile outside of Docker
+            LocalDbConnType.AzureDev => builder.Configuration.GetConnectionString("MOVIE_INFO_AZURE_DEV_DB"),
+            // should never happen currently
+            _ => throw new ArgumentException("LocalDbConnType must be one of the expected values."),
+        };
     }
 
     builder.Services.AddDbContext<MovieInfoDbContext>(options => options.UseSqlServer(connectionString));

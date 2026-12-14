@@ -81,13 +81,14 @@ function useTuckedAway(routeKey: string) {
       }
     }
 
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
+    // Aborting takes all three listeners off again
+    const controller = new AbortController();
+    const options = { passive: true, signal: controller.signal };
+    window.addEventListener("touchstart", onTouchStart, options);
+    window.addEventListener("touchmove", onTouchMove, options);
+    window.addEventListener("scroll", onScroll, options);
     return () => {
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("scroll", onScroll);
+      controller.abort();
     };
   }, []);
 

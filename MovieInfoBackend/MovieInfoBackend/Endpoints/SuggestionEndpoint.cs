@@ -35,7 +35,7 @@ public class SuggestionEndpoint
                         SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions(searchQuery);
 
                         List<SuggestionViewModel> suggestionViewModels = [];
-                        if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
+                        if (suggestionsResponse?.Suggestions is not { Length: > 0 })
                         {
                             return Results.Json(suggestionViewModels);  // empty array, so the frontend can always parse the body as JSON
                         }

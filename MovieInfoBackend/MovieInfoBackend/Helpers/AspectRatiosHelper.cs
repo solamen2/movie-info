@@ -147,7 +147,7 @@ public static partial class AspectRatiosHelper
             return (knownRatio.Width, knownRatio.Height, $"{FormatNumber(knownRatio.Width)}:{FormatNumber(knownRatio.Height)}");
         }
 
-        Match match = RatioRegex().Match(binding.AspectRatioLabel?.Value ?? "");
+        Match match = RatioRegex.Match(binding.AspectRatioLabel?.Value ?? "");
         if (!match.Success)
         {
             return null;
@@ -180,5 +180,5 @@ public static partial class AspectRatiosHelper
 
     // "16:9", "2.35:1", "2,35 : 1"
     [GeneratedRegex(@"^\s*(\d+(?:[.,]\d+)?)\s*:\s*(\d+(?:[.,]\d+)?)\s*$")]
-    private static partial Regex RatioRegex();
+    private static partial Regex RatioRegex { get; }
 }

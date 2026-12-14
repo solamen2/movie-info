@@ -53,9 +53,12 @@ public class WikipediaHttpClient
         string responseJsonString = await response.Content.ReadAsStringAsync();
 
         WikipediaOpenSearchResponseDataModel? openSearchResponseDataModel = GetModelFromResponse(responseJsonString);
-        return openSearchResponseDataModel == null
-            ? null
-            : openSearchResponseDataModel.Links.Length > 0 ? openSearchResponseDataModel.Links[0] : "";
+        return openSearchResponseDataModel?.Links switch
+        {
+            null => null,
+            [string firstLink, ..] => firstLink,
+            [] => "",
+        };
     }
 
     // The whole text of the English Wikipedia page with the given title, as plain text: no markup, references or tables,
@@ -72,8 +75,9 @@ public class WikipediaHttpClient
         string responseJsonString = await response.Content.ReadAsStringAsync();
 
         WikipediaExtractResponseDataModel? extractResponseDataModel = GetExtractModelFromResponse(responseJsonString);
-        WikipediaExtractPageDataModel[]? pages = extractResponseDataModel?.Query?.Pages;
-        return pages == null || pages.Length == 0 ? null : pages[0].Missing ? "" : pages[0].Extract;
+        return extractResponseDataModel?.Query?.Pages is [WikipediaExtractPageDataModel page, ..]
+            ? page.Missing ? "" : page.Extract
+            : null;
     }
 
     public static WikipediaExtractResponseDataModel? GetExtractModelFromResponse(string responseJsonString)

@@ -74,7 +74,7 @@ public static class OscarCategoriesHelper
     // Special Award, the Thalberg and Hersholt awards, Special Achievement Awards, …) plus the first ceremony's second
     // best picture award.
     private const string SpecialClass = "Special";
-    private static readonly FrozenSet<string> SpecialCanonicalCategories = new[] { "UNIQUE AND ARTISTIC PICTURE" }.ToFrozenSet();
+    private static readonly FrozenSet<string> SpecialCanonicalCategories = ["UNIQUE AND ARTISTIC PICTURE"];
 
     // Never shown: the Scientific and Technical awards, and short films of any kind
     private const string SciTechClass = "SciTech";
@@ -91,8 +91,7 @@ public static class OscarCategoriesHelper
         return row.Class == SpecialClass || SpecialCanonicalCategories.Contains(row.CanonicalCategory);
     }
 
-    private static readonly FrozenSet<string> SmallWords =
-        new[] { "a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to" }.ToFrozenSet();
+    private static readonly FrozenSet<string> SmallWords = ["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to"];
 
     // The dataset's category names are upper case, with any qualifier in parentheses in mixed case:
     // "ACTOR IN A LEADING ROLE" -> "Actor in a Leading Role", "ART DIRECTION (Black-and-White)" -> "Art Direction (Black-and-White)"
