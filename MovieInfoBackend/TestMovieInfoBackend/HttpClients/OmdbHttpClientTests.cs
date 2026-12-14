@@ -1,5 +1,3 @@
-using Moq;
-using Moq.Protected;
 using MovieInfoBackend.DataModels;
 using System.Net;
 
@@ -7,34 +5,7 @@ namespace TestMovieInfoBackend.HttpClients;
 
 public class OmdbHttpClientTests
 {
-    private readonly string malformedResponse;
-    private readonly string errorResponse;
-
-    public OmdbHttpClientTests()
-    {
-        // Arrange
-
-        string malformedDataFilename = "OmdbHttpClientMalformedResponse.json";
-        string errorFilename1 = "OmdbHttpClientErrorResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{malformedDataFilename}"))
-        {
-            malformedResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(malformedResponse))
-        {
-            throw new ArgumentException($"{malformedDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{errorFilename1}"))
-        {
-            errorResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(errorResponse))
-        {
-            throw new ArgumentException($"{errorFilename1} is not valid test data.");
-        }
-    }
+    private readonly string errorResponse = TestFiles.Read("OmdbHttpClientErrorResponse.json");
 
     [Theory]
     [InlineData("invalid json")]
@@ -52,20 +23,7 @@ public class OmdbHttpClientTests
     public async Task GetMedia_InvalidImdbId_ReturnsNullMediaResponse()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.BadRequest,
-                Content = new StringContent("Invalid response")
-            });
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.Client(HttpStatusCode.BadRequest, "Invalid response");
         OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act
@@ -79,20 +37,7 @@ public class OmdbHttpClientTests
     public async Task GetMedia_HttpClientInternalServerError_ReturnsNull()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.InternalServerError,
-                Content = new StringContent("Internal Server Error")
-            });
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.Client(HttpStatusCode.InternalServerError, "Internal Server Error");
         OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act
@@ -106,16 +51,7 @@ public class OmdbHttpClientTests
     public async Task GetMedia_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ThrowsAsync(new TaskCanceledException("Request timed out"));
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.ThrowingClient(new TaskCanceledException("Request timed out"));
         OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act & Assert
@@ -131,20 +67,7 @@ public class OmdbHttpClientTests
     public async Task GetMedia_EdgeCaseImdbIds_ReturnEmptyResults(string query)
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.OK,
-                Content = new StringContent(errorResponse) // Error response (no usable fields)
-            });
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.Client(HttpStatusCode.OK, errorResponse);  // Error response (no usable fields)
         OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act

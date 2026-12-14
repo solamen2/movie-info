@@ -22,12 +22,11 @@ WebApplication app;
 ConfigLogging();
 try
 {
-    AppLog.Here().Information("Starting app service configuration...");
     AddServices();
     ConfigDatabase();
     ConfigAuth();
 
-    AppLog.Here().Information("Building app...");
+    // Nothing is logged before this: the logger only exists once the app is built
     app = builder.Build();
 
     AppLog.Here().Information("Setting up app...");
@@ -178,53 +177,29 @@ void AddServices()
         builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
     }
 
-    builder.Services.AddHttpClient<SuggestionHttpClient>()
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.WaitAndRetryAsync(3, retryNumber => TimeSpan.FromMilliseconds(600)))  // Retry 3 times with 0.6 second delay
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)))  // If more than 5 exceptions happen, break for 30 seconds
-                        .SetHandlerLifetime(TimeSpan.FromMinutes(15));  // Dispose every 15 minutes so DNS updates can work (on that timeframe)
-    builder.Services.AddHttpClient<OmdbHttpClient>()
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.WaitAndRetryAsync(3, retryNumber => TimeSpan.FromMilliseconds(600)))
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)))
-                        .SetHandlerLifetime(TimeSpan.FromMinutes(15));
-    builder.Services.AddHttpClient<TmdbHttpClient>()
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.WaitAndRetryAsync(3, retryNumber => TimeSpan.FromMilliseconds(600)))
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)))
-                        .SetHandlerLifetime(TimeSpan.FromMinutes(15));
-    builder.Services.AddHttpClient<OscarsHttpClient>()
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.WaitAndRetryAsync(3, retryNumber => TimeSpan.FromMilliseconds(600)))
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)))
-                        .SetHandlerLifetime(TimeSpan.FromMinutes(15));
-    builder.Services.AddHttpClient<WikipediaHttpClient>()
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.WaitAndRetryAsync(3, retryNumber => TimeSpan.FromMilliseconds(600)))
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)))
-                        .SetHandlerLifetime(TimeSpan.FromMinutes(15));
-    builder.Services.AddHttpClient<WikidataHttpClient>()
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.WaitAndRetryAsync(1, retryNumber => TimeSpan.FromMilliseconds(600)))  // Only one retry: it shares the client's short timeout (see WikidataHttpClient)
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)))
-                        .SetHandlerLifetime(TimeSpan.FromMinutes(15));
-    builder.Services.AddHttpClient<InflationHttpClient>()
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.WaitAndRetryAsync(3, retryNumber => TimeSpan.FromMilliseconds(600)))
-                        .AddTransientHttpErrorPolicy(policyBuilder =>
-                            policyBuilder.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)))
-                        .SetHandlerLifetime(TimeSpan.FromMinutes(15));
+    AddApiHttpClient<SuggestionHttpClient>();
+    AddApiHttpClient<OmdbHttpClient>();
+    AddApiHttpClient<TmdbHttpClient>();
+    AddApiHttpClient<OscarsHttpClient>();
+    AddApiHttpClient<WikipediaHttpClient>();
+    AddApiHttpClient<WikidataHttpClient>(retries: 1);  // Only one retry: it shares the client's short timeout (see WikidataHttpClient)
+    AddApiHttpClient<InflationHttpClient>();
 
     if (builder.Environment.IsDevelopment())
     {
         builder.Services.AddOpenApi();
     }
+}
+
+// A client for one of the sites the app gets its data from
+void AddApiHttpClient<TClient>(int retries = 3) where TClient : class
+{
+    builder.Services.AddHttpClient<TClient>()
+                        .AddTransientHttpErrorPolicy(policyBuilder =>
+                            policyBuilder.WaitAndRetryAsync(retries, retryNumber => TimeSpan.FromMilliseconds(600)))  // Retry with 0.6 second delay
+                        .AddTransientHttpErrorPolicy(policyBuilder =>
+                            policyBuilder.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)))  // If more than 5 exceptions happen, break for 30 seconds
+                        .SetHandlerLifetime(TimeSpan.FromMinutes(15));  // Dispose every 15 minutes so DNS updates can work (on that timeframe)
 }
 
 void ConfigDatabase()
@@ -428,8 +403,19 @@ void SetUpApp()
     app.UseStaticFiles();
     app.MapFallbackToFile("/index.html");
 
-    // Logging
-    app.UseSerilogRequestLogging();
+    // Logging: one line per request to the API, with what was asked for and by whom, since the path alone
+    // ("/api/movie") doesn't say. An unhandled exception is logged with that line too, which is why the endpoints
+    // don't catch and log their own.
+    app.UseSerilogRequestLogging(options =>
+    {
+        options.MessageTemplate = "HTTP {RequestMethod} {RequestPath}{QueryString} responded {StatusCode} in {Elapsed:0.0000} ms for {Username}";
+        options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+        {
+            // The query string is as the browser sent it, so still encoded: a line break in it can't break up the log entry
+            diagnosticContext.Set("QueryString", httpContext.Request.QueryString.Value ?? "");
+            diagnosticContext.Set("Username", httpContext.User.Identity?.Name ?? "<not logged in>");
+        };
+    });
 
     // Rate limiting (one policy for the identity API, another for the APIs that get their data from other sites)
     app.UseRateLimiter();

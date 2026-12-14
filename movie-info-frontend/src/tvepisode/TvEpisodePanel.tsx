@@ -1,6 +1,9 @@
 import { hasImdbId, imdbTitleUrl } from "../movie/movieTypes";
+import CharacterCard from "../shared/CharacterCard";
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
+import DetailPanelStatus from "../shared/DetailPanelStatus";
+import DetailPoster from "../shared/DetailPoster";
 import ExternalLinkRow from "../shared/ExternalLinkRow";
 import FilterablePeopleList from "../shared/FilterablePeopleList";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
@@ -21,8 +24,6 @@ import {
   displayText,
   getTmdbImageUrl,
 } from "../utilities/utilities";
-import CastCard from "./CastCard";
-import GuestStarCard from "./GuestStarCard";
 
 import "../shared/shared.css";
 import { tvEpisodeGoogleSearchUrl } from "./tvEpisodeTypes";
@@ -66,27 +67,10 @@ function TvEpisodePanel({
 
   usePageTitle(tvEpisode && `${tvEpisode.title} – ${tvSeriesName}`, 3);
 
-  if (error) {
-    return (
-      <div className="detail-panel">
-        <p className="error-message" role="alert">
-          {error}
-        </p>
-      </div>
-    );
+  if (error || !tvEpisode) {
+    return <DetailPanelStatus error={error} what="TV episode" />;
   }
 
-  if (!tvEpisode) {
-    return (
-      <div className="detail-panel">
-        <p className="detail-loading" role="status">
-          Loading TV episode details…
-        </p>
-      </div>
-    );
-  }
-
-  const stillUrl = getTmdbImageUrl(tvEpisode.stillPath, "w300");
   const sortedCast = tvEpisode.cast.toSorted(
     (a, b) => a.billedOrder - b.billedOrder,
   );
@@ -124,17 +108,11 @@ function TvEpisodePanel({
       data-testid="tv-episode-panel"
     >
       <div className="detail-panel-top">
-        {stillUrl ? (
-          <img
-            src={stillUrl}
-            alt={tvEpisode.title}
-            className="detail-poster detail-still"
-          />
-        ) : (
-          <div className="detail-poster detail-still card-image-placeholder">
-            No image
-          </div>
-        )}
+        <DetailPoster
+          src={getTmdbImageUrl(tvEpisode.stillPath, "w300")}
+          alt={tvEpisode.title}
+          className="detail-still"
+        />
         <div className="detail-panel-heading">
           <h2 className="detail-title">{tvEpisode.title}</h2>
           <p className="detail-subtitle">
@@ -185,7 +163,7 @@ function TvEpisodePanel({
             cardType="cast"
             cards={cards}
             renderCard={(c, cardProps) => (
-              <CastCard key={c.id} cast={c} {...cardProps} />
+              <CharacterCard key={c.id} person={c} {...cardProps} />
             )}
           />
         </Collapsible>
@@ -201,7 +179,12 @@ function TvEpisodePanel({
             cardType="guest-stars"
             cards={cards}
             renderCard={(g, cardProps) => (
-              <GuestStarCard key={g.id} guestStar={g} {...cardProps} />
+              <CharacterCard
+                key={g.id}
+                person={g}
+                testId="guest-star-card"
+                {...cardProps}
+              />
             )}
           />
         </Collapsible>

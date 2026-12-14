@@ -1,13 +1,16 @@
 import { type ReactNode } from "react";
 
+import OscarsSection from "../oscars/OscarsSection";
 import AspectRatios from "../shared/AspectRatios";
 import {
   aspectRatioGoogleSearchUrl,
   aspectRatiosLabel,
 } from "../shared/aspectRatioUtils";
+import CharacterCard from "../shared/CharacterCard";
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
-import ExternalLinkRow from "../shared/ExternalLinkRow";
+import DetailPanelStatus from "../shared/DetailPanelStatus";
+import DetailPoster from "../shared/DetailPoster";
 import FilterablePeopleList from "../shared/FilterablePeopleList";
 import { homepageFact } from "../shared/homepageFact";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
@@ -17,6 +20,7 @@ import TitleStatus from "../shared/TitleStatus";
 import { useDetailData } from "../shared/useDetailData";
 import { usePanelCards } from "../shared/usePanelCards";
 import WatchProviderSection from "../shared/WatchProviderSection";
+import WikipediaLinkRow from "../shared/WikipediaLinkRow";
 import { usePageTitle } from "../utilities/pageTitle";
 import {
   detailIdQuery,
@@ -26,10 +30,8 @@ import {
   displayRuntime,
   displayText,
 } from "../utilities/utilities";
-import CastCard from "./CastCard";
 import InflationAdjustedMoney from "./InflationAdjustedMoney";
 import { parseYearMonth } from "./inflationUtils";
-import MovieOscars from "./MovieOscars";
 
 import "../shared/shared.css";
 import { imdbTitleUrl } from "./movieTypes";
@@ -55,24 +57,8 @@ function MoviePanel({ itemId }: MoviePanelProps) {
 
   usePageTitle(movie?.title, 1);
 
-  if (error) {
-    return (
-      <div className="detail-panel">
-        <p className="error-message" role="alert">
-          {error}
-        </p>
-      </div>
-    );
-  }
-
-  if (!movie) {
-    return (
-      <div className="detail-panel">
-        <p className="detail-loading" role="status">
-          Loading movie details…
-        </p>
-      </div>
-    );
+  if (error || !movie) {
+    return <DetailPanelStatus error={error} what="movie" />;
   }
 
   const imdbUrl = imdbTitleUrl(movie.imdbId);
@@ -135,15 +121,7 @@ function MoviePanel({ itemId }: MoviePanelProps) {
       data-testid="movie-panel"
     >
       <div className="detail-panel-top">
-        {movie.image ? (
-          <img
-            src={movie.image.imageURL}
-            alt={movie.title}
-            className="detail-poster"
-          />
-        ) : (
-          <div className="detail-poster card-image-placeholder">No image</div>
-        )}
+        <DetailPoster src={movie.image?.imageURL} alt={movie.title} />
         <div className="detail-panel-heading">
           <div className="detail-title detail-title-row">
             <h2>{movie.title}</h2>
@@ -156,11 +134,7 @@ function MoviePanel({ itemId }: MoviePanelProps) {
             votes={movie.imdbVotes}
             rank={movie.imdbRank}
           />
-          <ExternalLinkRow
-            url={movie.wikipediaLink ?? ""}
-            label="Wikipedia:"
-            copyAriaLabel="Copy Wikipedia link"
-          />
+          <WikipediaLinkRow url={movie.wikipediaLink} />
           <DetailFacts facts={facts} />
         </div>
       </div>
@@ -178,12 +152,12 @@ function MoviePanel({ itemId }: MoviePanelProps) {
             cardType="cast"
             cards={cards}
             renderCard={(c, cardProps) => (
-              <CastCard key={c.id} cast={c} {...cardProps} />
+              <CharacterCard key={c.id} person={c} {...cardProps} />
             )}
           />
         </Collapsible>
         <RtCriticsConsensus consensus={movie.rtCriticsConsensus} />
-        <MovieOscars oscars={movie.oscars} />
+        <OscarsSection oscars={movie.oscars} context="movie" />
         <PlotSection
           title="Plot"
           sources={[

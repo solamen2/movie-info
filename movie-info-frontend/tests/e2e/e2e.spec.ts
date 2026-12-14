@@ -1,3 +1,4 @@
+// oxlint-disable no-shadow -- a step (test.step) hands what it finds to the steps after it by returning it, and the names are the same inside the step and out
 import process from "node:process";
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -5,7 +6,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./e2ebase.ts";
 
 test.beforeEach(async ({ page }) => {
-  console.log("Logging in...");
   await page.goto("");
   await expect(page).toHaveTitle("Login – Movie Search");
   const email = page.getByLabel("Email");
@@ -30,14 +30,16 @@ test.beforeEach(async ({ page }) => {
   }, passwordText ?? "");
   const loginButton = page.getByRole("button", { name: "Login" });
   await loginButton.click();
-  console.log("Login finished.");
 });
 
-test.afterEach(async ({ page }) => {
-  console.log("Logging out...");
+test.afterEach(async ({ page }, testInfo) => {
+  // A test that failed may not be logged in, or even on a page of the site
+  // (when the site is down, say), and waiting for a Logout button that never
+  // comes would double the time it takes to fail. Its browser context is
+  // thrown away either way.
+  if (testInfo.status !== testInfo.expectedStatus) return;
   const logoutButton = page.getByRole("button", { name: "Logout" });
   await logoutButton.click();
-  console.log("Logout finished.");
 });
 
 const useMockHttpCalls = process.env.VITE_USE_MOCK_HTTP_CALLS === "true";
@@ -242,7 +244,6 @@ const expectedMovie = useMockHttpCalls
 test("Basic happy path: search, check results are valid, select a movie search card, check the movie panel is valid, and unselect the card", async ({
   page,
 }) => {
-  console.log("Starting basic happy path test...");
   const searchQueryInput = page.getByRole("textbox", {
     name: "Search movies, people, and TV shows",
   });
@@ -260,7 +261,7 @@ test("Basic happy path: search, check results are valid, select a movie search c
     'ancestor=[data-testid="search-card"]',
   );
   for (const cardText of expectedMovie.cardText) {
-    expect(await movieCard.textContent()).toContain(cardText);
+    await expect(movieCard).toContainText(cardText);
   }
   // The number of results is only ever mentioned when it is zero
   await expect(page.getByText(/results\./)).toHaveCount(0);
@@ -268,147 +269,173 @@ test("Basic happy path: search, check results are valid, select a movie search c
   const resultsWithSelection = page.locator(".results-container.has-selection");
   await expect(resultsWithSelection).toHaveCount(0);
 
-  console.log("Selecting the movie search card...");
-  const unselectedColor = await getUnselectedColor(movieCard);
-  await movieCard.click();
-  await expect(resultsWithSelection).toHaveCount(1);
-  const detailUrl = new RegExp(
-    `/movie/${expectedMovie.imdbId}\\?q=${encodeURIComponent(expectedMovie.searchText).replace(/%20/g, "\\+")}$`,
-  );
-  await expect(page).toHaveURL(detailUrl);
+  const { unselectedColor, detailUrl, moviePanel, selectedCard } =
+    await test.step("Selecting the movie search card", async () => {
+      const unselectedColor = await getUnselectedColor(movieCard);
+      await movieCard.click();
+      await expect(resultsWithSelection).toHaveCount(1);
+      const detailUrl = new RegExp(
+        `/movie/${expectedMovie.imdbId}\\?q=${encodeURIComponent(expectedMovie.searchText).replace(/%20/g, "\\+")}$`,
+      );
+      await expect(page).toHaveURL(detailUrl);
 
-  const moviePanel = page.getByTestId("movie-panel");
-  await expect(moviePanel).toBeVisible(DETAIL_LOAD);
-  const selectedCard = page.locator(
-    '[data-testid="search-card"].selected.expanded',
-  );
-  await expect(selectedCard).toHaveCount(1);
-  await expect(
-    moviePanel.getByRole("heading", { name: expectedMovie.title, exact: true }),
-  ).toBeVisible();
+      const moviePanel = page.getByTestId("movie-panel");
+      await expect(moviePanel).toBeVisible(DETAIL_LOAD);
+      const selectedCard = page.locator(
+        '[data-testid="search-card"].selected.expanded',
+      );
+      await expect(selectedCard).toHaveCount(1);
+      await expect(
+        moviePanel.getByRole("heading", {
+          name: expectedMovie.title,
+          exact: true,
+        }),
+      ).toBeVisible();
+      return { unselectedColor, detailUrl, moviePanel, selectedCard };
+    });
 
-  console.log("Checking the highlight faded out and stays away...");
-  await expectHighlightFadedOut(selectedCard);
-  await expectNeverHighlighted(page, selectedCard, moviePanel);
-  await expect(moviePanel).toContainText(expectedMovie.tagline);
-  await expect(moviePanel).toContainText(expectedMovie.imdbRow);
-  // The IMDB link comes first, then the Wikipedia link
-  const movieLinks = moviePanel.getByRole("link", {
-    name: EXTERNAL_LINK_NAME,
+  await test.step("Checking the highlight faded out and stays away", async () => {
+    await expectHighlightFadedOut(selectedCard);
+    await expectNeverHighlighted(page, selectedCard, moviePanel);
+    await expect(moviePanel).toContainText(expectedMovie.tagline);
+    await expect(moviePanel).toContainText(expectedMovie.imdbRow);
+    // The IMDB link comes first, then the Wikipedia link
+    const movieLinks = moviePanel.getByRole("link", {
+      name: EXTERNAL_LINK_NAME,
+    });
+    await expect(movieLinks).toHaveCount(2);
+    const imdbLink = movieLinks.first();
+    await expect(imdbLink).toHaveAttribute("href", expectedMovie.imdbUrl);
+    await expect(imdbLink).toHaveAttribute("target", "_blank");
+    await expect(
+      moviePanel.getByRole("button", { name: "Copy IMDB link" }),
+    ).toBeVisible();
+    await expect(moviePanel).toContainText("Wikipedia:Link");
+    const wikipediaLink = movieLinks.last();
+    await expect(wikipediaLink).toHaveAttribute(
+      "href",
+      expectedMovie.wikipediaUrl,
+    );
+    await expect(wikipediaLink).toHaveAttribute("target", "_blank");
+    await expect(
+      moviePanel.getByRole("button", { name: "Copy Wikipedia link" }),
+    ).toBeVisible();
+    for (const fact of expectedMovie.facts) {
+      await expect(moviePanel).toContainText(fact);
+    }
   });
-  await expect(movieLinks).toHaveCount(2);
-  const imdbLink = movieLinks.first();
-  await expect(imdbLink).toHaveAttribute("href", expectedMovie.imdbUrl);
-  await expect(imdbLink).toHaveAttribute("target", "_blank");
-  await expect(
-    moviePanel.getByRole("button", { name: "Copy IMDB link" }),
-  ).toBeVisible();
-  await expect(moviePanel).toContainText("Wikipedia:Link");
-  const wikipediaLink = movieLinks.last();
-  await expect(wikipediaLink).toHaveAttribute(
-    "href",
-    expectedMovie.wikipediaUrl,
-  );
-  await expect(wikipediaLink).toHaveAttribute("target", "_blank");
-  await expect(
-    moviePanel.getByRole("button", { name: "Copy Wikipedia link" }),
-  ).toBeVisible();
-  for (const fact of expectedMovie.facts) {
-    await expect(moviePanel).toContainText(fact);
-  }
 
-  console.log("Checking the collapsible sections...");
-  await checkCollapsibleSections(moviePanel, expectedMovie.sections);
+  await test.step("Checking the collapsible sections", async () => {
+    await checkCollapsibleSections(moviePanel, expectedMovie.sections);
+  });
 
-  console.log("Switching the plot to OMDB's...");
-  const plotSection = moviePanel
-    .locator(".detail-sections > details")
-    .filter({ has: page.locator("> summary", { hasText: /^Plot/ }) });
-  await expect(
-    plotSection.getByRole("button", { name: "TMDB" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await plotSection.getByRole("button", { name: "OMDB" }).click();
-  await expect(
-    plotSection.getByRole("button", { name: "OMDB" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(plotSection.locator(".detail-prose")).toHaveText(
-    expectedMovie.omdbPlot,
-  );
+  const { plotSection } =
+    await test.step("Switching the plot to OMDB's", async () => {
+      const plotSection = moviePanel
+        .locator(".detail-sections > details")
+        .filter({ has: page.locator("> summary", { hasText: /^Plot/ }) });
+      await expect(
+        plotSection.getByRole("button", { name: "TMDB" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await plotSection.getByRole("button", { name: "OMDB" }).click();
+      await expect(
+        plotSection.getByRole("button", { name: "OMDB" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(plotSection.locator(".detail-prose")).toHaveText(
+        expectedMovie.omdbPlot,
+      );
+      return { plotSection };
+    });
 
-  console.log("Switching the plot to Wikipedia's...");
-  await plotSection.getByRole("button", { name: "Wikipedia" }).click();
-  await expect(
-    plotSection.getByRole("button", { name: "Wikipedia" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  // Wikipedia's plot runs to several paragraphs
-  await expect(plotSection.locator(".detail-prose").first()).toContainText(
-    expectedMovie.wikipediaPlot,
-  );
+  await test.step("Switching the plot to Wikipedia's", async () => {
+    await plotSection.getByRole("button", { name: "Wikipedia" }).click();
+    await expect(
+      plotSection.getByRole("button", { name: "Wikipedia" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    // Wikipedia's plot runs to several paragraphs
+    await expect(plotSection.locator(".detail-prose").first()).toContainText(
+      expectedMovie.wikipediaPlot,
+    );
+  });
 
-  console.log("Unselecting the movie search card...");
-  await page.goBack();
-  await expect(moviePanel).toBeHidden();
-  await expect(
-    page.locator('[data-testid="search-card"].selected'),
-  ).toHaveCount(0);
-  await expectHighlightGone(page, movieCard, unselectedColor);
-  await expect(resultsWithSelection).toHaveCount(0);
-  for (const cardText of expectedMovie.cardText) {
-    expect(await movieCard.textContent()).toContain(cardText);
-  }
-  const searchUrl = /\/search\?q=[^/]+$/;
-  await expect(page).toHaveURL(searchUrl);
+  const { searchUrl } =
+    await test.step("Unselecting the movie search card", async () => {
+      await page.goBack();
+      await expect(moviePanel).toBeHidden();
+      await expect(
+        page.locator('[data-testid="search-card"].selected'),
+      ).toHaveCount(0);
+      await expectHighlightGone(page, movieCard, unselectedColor);
+      await expect(resultsWithSelection).toHaveCount(0);
+      for (const cardText of expectedMovie.cardText) {
+        await expect(movieCard).toContainText(cardText);
+      }
+      const searchUrl = /\/search\?q=[^/]+$/;
+      await expect(page).toHaveURL(searchUrl);
+      return { searchUrl };
+    });
 
-  console.log("Reselecting the movie and using the browser back button...");
-  await movieCard.click();
-  await expect(moviePanel).toBeVisible();
-  await expect(page).toHaveURL(detailUrl);
-  await page.goBack();
-  await expect(page).toHaveURL(searchUrl);
-  await expect(moviePanel).toBeHidden();
-  await expect(
-    page.locator('[data-testid="search-card"].selected'),
-  ).toHaveCount(0);
-  await expect(resultsWithSelection).toHaveCount(0);
+  await test.step("Reselecting the movie and using the browser back button", async () => {
+    await movieCard.click();
+    await expect(moviePanel).toBeVisible();
+    await expect(page).toHaveURL(detailUrl);
+    await page.goBack();
+    await expect(page).toHaveURL(searchUrl);
+    await expect(moviePanel).toBeHidden();
+    await expect(
+      page.locator('[data-testid="search-card"].selected'),
+    ).toHaveCount(0);
+    await expect(resultsWithSelection).toHaveCount(0);
+  });
 
-  console.log("Using the browser forward button...");
-  await page.goForward();
-  await expect(page).toHaveURL(detailUrl);
-  await expect(moviePanel).toBeVisible();
-  await expect(
-    page.locator('[data-testid="search-card"].selected.expanded'),
-  ).toHaveCount(1);
-  await expect(
-    moviePanel.getByRole("heading", { name: expectedMovie.title, exact: true }),
-  ).toBeVisible();
+  await test.step("Using the browser forward button", async () => {
+    await page.goForward();
+    await expect(page).toHaveURL(detailUrl);
+    await expect(moviePanel).toBeVisible();
+    await expect(
+      page.locator('[data-testid="search-card"].selected.expanded'),
+    ).toHaveCount(1);
+    await expect(
+      moviePanel.getByRole("heading", {
+        name: expectedMovie.title,
+        exact: true,
+      }),
+    ).toBeVisible();
+  });
 
-  console.log("Reloading the movie URL directly...");
-  await page.reload();
-  await expect(page).toHaveURL(detailUrl);
-  await expect(moviePanel).toBeVisible();
-  await expect(
-    page.locator('[data-testid="search-card"].selected.expanded'),
-  ).toHaveCount(1);
-  await expect(
-    moviePanel.getByRole("heading", { name: expectedMovie.title, exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("textbox", { name: "Search movies, people, and TV shows" }),
-  ).toHaveValue(expectedMovie.searchText);
-  console.log("Checking the panel shown from a URL is not highlighted...");
-  await expectNeverHighlighted(
-    page,
-    page.locator('[data-testid="search-card"].selected.expanded'),
-    moviePanel,
-  );
-  await page.goBack();
-  await expect(page).toHaveURL(searchUrl);
-  await expect(moviePanel).toBeHidden();
-  await expect(resultsWithSelection).toHaveCount(0);
-  for (const cardText of expectedMovie.cardText) {
-    expect(await movieCard.textContent()).toContain(cardText);
-  }
-  console.log("Basic happy path test finished.");
+  await test.step("Reloading the movie URL directly", async () => {
+    await page.reload();
+    await expect(page).toHaveURL(detailUrl);
+    await expect(moviePanel).toBeVisible();
+    await expect(
+      page.locator('[data-testid="search-card"].selected.expanded'),
+    ).toHaveCount(1);
+    await expect(
+      moviePanel.getByRole("heading", {
+        name: expectedMovie.title,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", {
+        name: "Search movies, people, and TV shows",
+      }),
+    ).toHaveValue(expectedMovie.searchText);
+  });
+  await test.step("Checking the panel shown from a URL is not highlighted", async () => {
+    await expectNeverHighlighted(
+      page,
+      page.locator('[data-testid="search-card"].selected.expanded'),
+      moviePanel,
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(searchUrl);
+    await expect(moviePanel).toBeHidden();
+    await expect(resultsWithSelection).toHaveCount(0);
+    for (const cardText of expectedMovie.cardText) {
+      await expect(movieCard).toContainText(cardText);
+    }
+  });
 });
 
 // Real data is limited to values that are unlikely to change over time (so no
@@ -472,7 +499,6 @@ const expectedPerson = useMockHttpCalls
 test("Person happy path: search, check results are valid, select a person search card, check the person panel is valid, and unselect the card", async ({
   page,
 }) => {
-  console.log("Starting person happy path test...");
   const searchQueryInput = page.getByRole("textbox", {
     name: "Search movies, people, and TV shows",
   });
@@ -490,101 +516,108 @@ test("Person happy path: search, check results are valid, select a person search
     'ancestor=[data-testid="search-card"]',
   );
   for (const cardText of expectedPerson.cardText) {
-    expect(await personCard.textContent()).toContain(cardText);
+    await expect(personCard).toContainText(cardText);
   }
   // Set while a card is selected, which hides the other results
   const resultsWithSelection = page.locator(".results-container.has-selection");
   await expect(resultsWithSelection).toHaveCount(0);
 
-  console.log("Selecting the person search card...");
-  const unselectedColor = await getUnselectedColor(personCard);
-  await personCard.click();
-  await expect(resultsWithSelection).toHaveCount(1);
+  const { unselectedColor, personPanel, selectedCard } =
+    await test.step("Selecting the person search card", async () => {
+      const unselectedColor = await getUnselectedColor(personCard);
+      await personCard.click();
+      await expect(resultsWithSelection).toHaveCount(1);
 
-  const personPanel = page.getByTestId("person-panel");
-  await expect(personPanel).toBeVisible(DETAIL_LOAD);
-  const selectedCard = page.locator(
-    '[data-testid="search-card"].selected.expanded',
-  );
-  await expect(selectedCard).toHaveCount(1);
-  await expect(
-    personPanel.getByRole("heading", {
-      name: expectedPerson.name,
-      exact: true,
-    }),
-  ).toBeVisible();
+      const personPanel = page.getByTestId("person-panel");
+      await expect(personPanel).toBeVisible(DETAIL_LOAD);
+      const selectedCard = page.locator(
+        '[data-testid="search-card"].selected.expanded',
+      );
+      await expect(selectedCard).toHaveCount(1);
+      await expect(
+        personPanel.getByRole("heading", {
+          name: expectedPerson.name,
+          exact: true,
+        }),
+      ).toBeVisible();
+      return { unselectedColor, personPanel, selectedCard };
+    });
 
-  console.log("Checking the highlight faded out and stays away...");
-  await expectHighlightFadedOut(selectedCard);
-  await expectNeverHighlighted(page, selectedCard, personPanel);
+  await test.step("Checking the highlight faded out and stays away", async () => {
+    await expectHighlightFadedOut(selectedCard);
+    await expectNeverHighlighted(page, selectedCard, personPanel);
 
-  await expect(personPanel).toContainText(expectedPerson.imdbRow);
-  // The IMDB link comes first, then the Wikipedia link
-  const personLinks = personPanel.getByRole("link", {
-    name: EXTERNAL_LINK_NAME,
+    await expect(personPanel).toContainText(expectedPerson.imdbRow);
+    // The IMDB link comes first, then the Wikipedia link
+    const personLinks = personPanel.getByRole("link", {
+      name: EXTERNAL_LINK_NAME,
+    });
+    await expect(personLinks).toHaveCount(2);
+    const imdbLink = personLinks.first();
+    await expect(imdbLink).toHaveAttribute("href", expectedPerson.imdbUrl);
+    await expect(imdbLink).toHaveAttribute("target", "_blank");
+    await expect(
+      personPanel.getByRole("button", { name: "Copy IMDB link" }),
+    ).toBeVisible();
+    await expect(personPanel).toContainText("Wikipedia:Link");
+    const wikipediaLink = personLinks.last();
+    await expect(wikipediaLink).toHaveAttribute(
+      "href",
+      expectedPerson.wikipediaUrl,
+    );
+    await expect(wikipediaLink).toHaveAttribute("target", "_blank");
+    await expect(
+      personPanel.getByRole("button", { name: "Copy Wikipedia link" }),
+    ).toBeVisible();
+    for (const fact of expectedPerson.facts) {
+      await expect(personPanel).toContainText(fact);
+    }
+    // The age depends on today's date, so only its form is checked
+    await expect(personPanel).toContainText(
+      /BirthdayApr 14, 1977 \(\d+\)Place of Birth/,
+    );
+    await expect(personPanel.getByTestId("person-age")).toHaveCSS(
+      "font-style",
+      "italic",
+    );
   });
-  await expect(personLinks).toHaveCount(2);
-  const imdbLink = personLinks.first();
-  await expect(imdbLink).toHaveAttribute("href", expectedPerson.imdbUrl);
-  await expect(imdbLink).toHaveAttribute("target", "_blank");
-  await expect(
-    personPanel.getByRole("button", { name: "Copy IMDB link" }),
-  ).toBeVisible();
-  await expect(personPanel).toContainText("Wikipedia:Link");
-  const wikipediaLink = personLinks.last();
-  await expect(wikipediaLink).toHaveAttribute(
-    "href",
-    expectedPerson.wikipediaUrl,
-  );
-  await expect(wikipediaLink).toHaveAttribute("target", "_blank");
-  await expect(
-    personPanel.getByRole("button", { name: "Copy Wikipedia link" }),
-  ).toBeVisible();
-  for (const fact of expectedPerson.facts) {
-    await expect(personPanel).toContainText(fact);
-  }
-  // The age depends on today's date, so only its form is checked
-  await expect(personPanel).toContainText(
-    /BirthdayApr 14, 1977 \(\d+\)Place of Birth/,
-  );
-  await expect(personPanel.getByTestId("person-age")).toHaveCSS(
-    "font-style",
-    "italic",
-  );
 
-  console.log("Checking the collapsible sections...");
-  await checkCollapsibleSections(personPanel, expectedPerson.sections);
+  await test.step("Checking the collapsible sections", async () => {
+    await checkCollapsibleSections(personPanel, expectedPerson.sections);
+  });
 
-  console.log("Checking the page does not scroll horizontally...");
-  const hasHorizontalScrollbar = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth >
-      document.documentElement.clientWidth,
-  );
-  expect(hasHorizontalScrollbar).toBe(false);
+  await test.step("Checking the page does not scroll horizontally", async () => {
+    const hasHorizontalScrollbar = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    );
+    expect(hasHorizontalScrollbar).toBe(false);
+  });
 
-  console.log("Reloading the person URL directly...");
-  await page.reload();
-  await expect(
-    personPanel.getByRole("heading", {
-      name: expectedPerson.name,
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expectNeverHighlighted(page, selectedCard, personPanel);
+  await test.step("Reloading the person URL directly", async () => {
+    await page.reload();
+    await expect(
+      personPanel.getByRole("heading", {
+        name: expectedPerson.name,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expectNeverHighlighted(page, selectedCard, personPanel);
+  });
 
-  console.log("Unselecting the person search card...");
-  await page.keyboard.press("Escape");
-  await expect(personPanel).toBeHidden();
-  await expect(
-    page.locator('[data-testid="search-card"].selected'),
-  ).toHaveCount(0);
-  await expectHighlightGone(page, personCard, unselectedColor);
-  await expect(resultsWithSelection).toHaveCount(0);
-  for (const cardText of expectedPerson.cardText) {
-    expect(await personCard.textContent()).toContain(cardText);
-  }
-  console.log("Person happy path test finished.");
+  await test.step("Unselecting the person search card", async () => {
+    await page.keyboard.press("Escape");
+    await expect(personPanel).toBeHidden();
+    await expect(
+      page.locator('[data-testid="search-card"].selected'),
+    ).toHaveCount(0);
+    await expectHighlightGone(page, personCard, unselectedColor);
+    await expect(resultsWithSelection).toHaveCount(0);
+    for (const cardText of expectedPerson.cardText) {
+      await expect(personCard).toContainText(cardText);
+    }
+  });
 });
 
 // Real data is limited to values that are unlikely to change over time (so no
@@ -680,7 +713,6 @@ const expectedTvSeries = useMockHttpCalls
 test("TV series happy path: search, check results are valid, select a TV series search card, check the TV series panel is valid, open a season overview, and unselect the card", async ({
   page,
 }) => {
-  console.log("Starting TV series happy path test...");
   const searchQueryInput = page.getByRole("textbox", {
     name: "Search movies, people, and TV shows",
   });
@@ -698,125 +730,133 @@ test("TV series happy path: search, check results are valid, select a TV series 
     'ancestor=[data-testid="search-card"]',
   );
   for (const cardText of expectedTvSeries.cardText) {
-    expect(await tvSeriesCard.textContent()).toContain(cardText);
+    await expect(tvSeriesCard).toContainText(cardText);
   }
   // Set while a card is selected, which hides the other results
   const resultsWithSelection = page.locator(".results-container.has-selection");
   await expect(resultsWithSelection).toHaveCount(0);
 
-  console.log("Selecting the TV series search card...");
-  const unselectedColor = await getUnselectedColor(tvSeriesCard);
-  await tvSeriesCard.click();
-  await expect(resultsWithSelection).toHaveCount(1);
+  const { unselectedColor, tvSeriesPanel, selectedCard } =
+    await test.step("Selecting the TV series search card", async () => {
+      const unselectedColor = await getUnselectedColor(tvSeriesCard);
+      await tvSeriesCard.click();
+      await expect(resultsWithSelection).toHaveCount(1);
 
-  const tvSeriesPanel = page.getByTestId("tv-series-panel");
-  await expect(tvSeriesPanel).toBeVisible(DETAIL_LOAD);
-  const selectedCard = page.locator(
-    '[data-testid="search-card"].selected.expanded',
-  );
-  await expect(selectedCard).toHaveCount(1);
-  await expect(
-    tvSeriesPanel.getByRole("heading", {
-      name: expectedTvSeries.name,
-      exact: true,
-    }),
-  ).toBeVisible();
+      const tvSeriesPanel = page.getByTestId("tv-series-panel");
+      await expect(tvSeriesPanel).toBeVisible(DETAIL_LOAD);
+      const selectedCard = page.locator(
+        '[data-testid="search-card"].selected.expanded',
+      );
+      await expect(selectedCard).toHaveCount(1);
+      await expect(
+        tvSeriesPanel.getByRole("heading", {
+          name: expectedTvSeries.name,
+          exact: true,
+        }),
+      ).toBeVisible();
+      return { unselectedColor, tvSeriesPanel, selectedCard };
+    });
 
-  console.log("Checking the highlight faded out and stays away...");
-  await expectHighlightFadedOut(selectedCard);
-  await expectNeverHighlighted(page, selectedCard, tvSeriesPanel);
+  await test.step("Checking the highlight faded out and stays away", async () => {
+    await expectHighlightFadedOut(selectedCard);
+    await expectNeverHighlighted(page, selectedCard, tvSeriesPanel);
 
-  if (expectedTvSeries.tagline) {
-    await expect(tvSeriesPanel).toContainText(expectedTvSeries.tagline);
-  }
-  await expect(tvSeriesPanel).toContainText(expectedTvSeries.imdbRow);
-  // The IMDB link comes first, then the Wikipedia link
-  const tvSeriesLinks = tvSeriesPanel.getByRole("link", {
-    name: EXTERNAL_LINK_NAME,
-  });
-  await expect(tvSeriesLinks).toHaveCount(2);
-  const imdbLink = tvSeriesLinks.first();
-  await expect(imdbLink).toHaveAttribute("href", expectedTvSeries.imdbUrl);
-  await expect(imdbLink).toHaveAttribute("target", "_blank");
-  await expect(
-    tvSeriesPanel.getByRole("button", { name: "Copy IMDB link" }),
-  ).toBeVisible();
-  await expect(tvSeriesPanel).toContainText("Wikipedia:Link");
-  const wikipediaLink = tvSeriesLinks.last();
-  await expect(wikipediaLink).toHaveAttribute(
-    "href",
-    expectedTvSeries.wikipediaUrl,
-  );
-  await expect(wikipediaLink).toHaveAttribute("target", "_blank");
-  await expect(
-    tvSeriesPanel.getByRole("button", { name: "Copy Wikipedia link" }),
-  ).toBeVisible();
-  for (const fact of expectedTvSeries.facts) {
-    await expect(tvSeriesPanel).toContainText(fact);
-  }
-
-  console.log("Checking the collapsible sections...");
-  await checkCollapsibleSections(tvSeriesPanel, expectedTvSeries.sections);
-
-  console.log("Checking the cast episode count checkbox...");
-  const castSection = tvSeriesPanel
-    .locator(".detail-sections > details")
-    .filter({ has: page.locator("> summary", { hasText: /^Cast/ }) });
-  const hideEpisodesCheckbox = castSection.getByRole("checkbox", {
-    name: "Hide number of episodes",
-  });
-  const firstCastCard = castSection.getByTestId("cast-card").first();
-  await expect(hideEpisodesCheckbox).toBeChecked();
-  await expect(firstCastCard).not.toContainText(/\d+ episodes?/);
-  await hideEpisodesCheckbox.uncheck();
-  await expect(firstCastCard).toContainText(/\d+ episodes?/);
-  await hideEpisodesCheckbox.check();
-  await expect(firstCastCard).not.toContainText(/\d+ episodes?/);
-
-  console.log("Checking a season card...");
-  const firstSeasonCard = page
-    .getByTestId("season-card")
-    .filter({ hasText: expectedTvSeries.firstSeason.name })
-    .first();
-  await expect(firstSeasonCard).toBeVisible();
-  // The card only has an overview section when the season has an overview,
-  // which real data can't be relied on for
-  if (
-    expectedTvSeries.firstSeason.overview !== "" ||
-    (await firstSeasonCard.locator("summary").count()) > 0
-  ) {
-    const seasonOverview = firstSeasonCard.locator(".collapsible-body");
-    await expect(seasonOverview).toBeHidden();
-    await firstSeasonCard.locator("summary").click();
-    await expect(seasonOverview).toBeVisible();
-    await expect(seasonOverview).toContainText(
-      expectedTvSeries.firstSeason.overview,
+    if (expectedTvSeries.tagline) {
+      await expect(tvSeriesPanel).toContainText(expectedTvSeries.tagline);
+    }
+    await expect(tvSeriesPanel).toContainText(expectedTvSeries.imdbRow);
+    // The IMDB link comes first, then the Wikipedia link
+    const tvSeriesLinks = tvSeriesPanel.getByRole("link", {
+      name: EXTERNAL_LINK_NAME,
+    });
+    await expect(tvSeriesLinks).toHaveCount(2);
+    const imdbLink = tvSeriesLinks.first();
+    await expect(imdbLink).toHaveAttribute("href", expectedTvSeries.imdbUrl);
+    await expect(imdbLink).toHaveAttribute("target", "_blank");
+    await expect(
+      tvSeriesPanel.getByRole("button", { name: "Copy IMDB link" }),
+    ).toBeVisible();
+    await expect(tvSeriesPanel).toContainText("Wikipedia:Link");
+    const wikipediaLink = tvSeriesLinks.last();
+    await expect(wikipediaLink).toHaveAttribute(
+      "href",
+      expectedTvSeries.wikipediaUrl,
     );
-  }
-  await expect(
-    firstSeasonCard.getByRole("button", { name: "Expand" }),
-  ).toBeVisible();
+    await expect(wikipediaLink).toHaveAttribute("target", "_blank");
+    await expect(
+      tvSeriesPanel.getByRole("button", { name: "Copy Wikipedia link" }),
+    ).toBeVisible();
+    for (const fact of expectedTvSeries.facts) {
+      await expect(tvSeriesPanel).toContainText(fact);
+    }
+  });
 
-  console.log("Checking the page does not scroll horizontally...");
-  const hasHorizontalScrollbar = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth >
-      document.documentElement.clientWidth,
-  );
-  expect(hasHorizontalScrollbar).toBe(false);
+  await test.step("Checking the collapsible sections", async () => {
+    await checkCollapsibleSections(tvSeriesPanel, expectedTvSeries.sections);
+  });
 
-  console.log("Unselecting the TV series search card...");
-  await page.goBack();
-  await expect(tvSeriesPanel).toBeHidden();
-  await expect(
-    page.locator('[data-testid="search-card"].selected'),
-  ).toHaveCount(0);
-  await expectHighlightGone(page, tvSeriesCard, unselectedColor);
-  await expect(resultsWithSelection).toHaveCount(0);
-  for (const cardText of expectedTvSeries.cardText) {
-    expect(await tvSeriesCard.textContent()).toContain(cardText);
-  }
-  console.log("TV series happy path test finished.");
+  await test.step("Checking the cast episode count checkbox", async () => {
+    const castSection = tvSeriesPanel
+      .locator(".detail-sections > details")
+      .filter({ has: page.locator("> summary", { hasText: /^Cast/ }) });
+    const hideEpisodesCheckbox = castSection.getByRole("checkbox", {
+      name: "Hide number of episodes",
+    });
+    const firstCastCard = castSection.getByTestId("cast-card").first();
+    await expect(hideEpisodesCheckbox).toBeChecked();
+    await expect(firstCastCard).not.toContainText(/\d+ episodes?/);
+    await hideEpisodesCheckbox.uncheck();
+    await expect(firstCastCard).toContainText(/\d+ episodes?/);
+    await hideEpisodesCheckbox.check();
+    await expect(firstCastCard).not.toContainText(/\d+ episodes?/);
+  });
+
+  await test.step("Checking a season card", async () => {
+    const firstSeasonCard = page
+      .getByTestId("season-card")
+      .filter({ hasText: expectedTvSeries.firstSeason.name })
+      .first();
+    await expect(firstSeasonCard).toBeVisible();
+    // The card only has an overview section when the season has an overview,
+    // which real data can't be relied on for
+    if (
+      expectedTvSeries.firstSeason.overview !== "" ||
+      (await firstSeasonCard.locator("summary").count()) > 0
+    ) {
+      const seasonOverview = firstSeasonCard.locator(".collapsible-body");
+      await expect(seasonOverview).toBeHidden();
+      await firstSeasonCard.locator("summary").click();
+      await expect(seasonOverview).toBeVisible();
+      await expect(seasonOverview).toContainText(
+        expectedTvSeries.firstSeason.overview,
+      );
+    }
+    await expect(
+      firstSeasonCard.getByRole("button", { name: "Expand" }),
+    ).toBeVisible();
+  });
+
+  await test.step("Checking the page does not scroll horizontally", async () => {
+    const hasHorizontalScrollbar = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    );
+    expect(hasHorizontalScrollbar).toBe(false);
+  });
+
+  await test.step("Unselecting the TV series search card", async () => {
+    await page.goBack();
+    await expect(tvSeriesPanel).toBeHidden();
+    await expect(
+      page.locator('[data-testid="search-card"].selected'),
+    ).toHaveCount(0);
+    await expectHighlightGone(page, tvSeriesCard, unselectedColor);
+    await expect(resultsWithSelection).toHaveCount(0);
+    for (const cardText of expectedTvSeries.cardText) {
+      await expect(tvSeriesCard).toContainText(cardText);
+    }
+  });
 });
 
 // A collapsible section's title and the content (one string or pattern, or
@@ -959,36 +999,38 @@ async function openSeason(page: Page) {
   await expect(seasonCard).toHaveClass(/selected/);
   await expect(seasonCard).toHaveClass(/expanded/);
 
-  console.log("Checking the highlight faded out and stays away...");
-  await expect(
-    tvSeasonPanel.getByRole("heading", {
-      name: expectedTvSeason.name,
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expectHighlightFadedOut(seasonCard);
-  await expectNeverHighlighted(page, seasonCard, tvSeasonPanel);
+  await test.step("Checking the highlight faded out and stays away", async () => {
+    await expect(
+      tvSeasonPanel.getByRole("heading", {
+        name: expectedTvSeason.name,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expectHighlightFadedOut(seasonCard);
+    await expectNeverHighlighted(page, seasonCard, tvSeasonPanel);
+  });
 
-  console.log("Checking the season has taken over from the TV series...");
-  const tvSeriesTop = tvSeriesPanel.locator("> .detail-panel-top");
-  await expect(tvSeriesTop).toBeHidden();
-  await expect(
-    tvSeriesPanel.getByRole("heading", {
-      name: expectedTvSeries.name,
-      exact: true,
-    }),
-  ).toBeHidden();
-  await expect(
-    page.locator("[data-testid='season-card']:not(.selected)").first(),
-  ).toBeHidden();
-  return {
-    tvSeriesPanel,
-    tvSeriesTop,
-    seasonCard,
-    tvSeasonPanel,
-    seasonUrl,
-    seasonUnselectedColor,
-  };
+  return await test.step("Checking the season has taken over from the TV series", async () => {
+    const tvSeriesTop = tvSeriesPanel.locator("> .detail-panel-top");
+    await expect(tvSeriesTop).toBeHidden();
+    await expect(
+      tvSeriesPanel.getByRole("heading", {
+        name: expectedTvSeries.name,
+        exact: true,
+      }),
+    ).toBeHidden();
+    await expect(
+      page.locator("[data-testid='season-card']:not(.selected)").first(),
+    ).toBeHidden();
+    return {
+      tvSeriesPanel,
+      tvSeriesTop,
+      seasonCard,
+      tvSeasonPanel,
+      seasonUrl,
+      seasonUnselectedColor,
+    };
+  });
 }
 
 // Checks that the panel's top-level sections (cards inside them can have
@@ -1027,7 +1069,6 @@ async function checkCollapsibleSections(
 test("TV season happy path: open a TV series, expand a season card, check the season panel is valid, and go back with the browser", async ({
   page,
 }) => {
-  console.log("Starting TV season happy path test...");
   const {
     tvSeriesPanel,
     tvSeriesTop,
@@ -1054,191 +1095,205 @@ test("TV season happy path: open a TV series, expand a season card, check the se
     await expect(tvSeasonPanel).toContainText(fact);
   }
 
-  console.log("Checking the collapsible sections...");
-  await checkCollapsibleSections(tvSeasonPanel, expectedTvSeason.sections);
+  await test.step("Checking the collapsible sections", async () => {
+    await checkCollapsibleSections(tvSeasonPanel, expectedTvSeason.sections);
+  });
 
-  console.log("Checking an episode card...");
-  const episodeCard = tvSeasonPanel
-    .getByTestId("episode-card")
-    .filter({ hasText: expectedTvSeason.episode.title })
-    .first();
-  await expect(episodeCard).toBeVisible();
-  expect(await episodeCard.textContent()).toContain(
-    expectedTvSeason.episode.cardText,
-  );
-  // The card only has a plot section when the episode has a plot, which real
-  // data can't be relied on for
-  if (useMockHttpCalls || (await episodeCard.locator("summary").count()) > 0) {
-    const episodePlot = episodeCard.locator(".collapsible-body");
-    await expect(episodePlot).toBeHidden();
-    await expect(episodeCard.locator("summary")).toHaveText("Plot");
-    await episodeCard.locator("summary").click();
-    await expect(episodePlot).toBeVisible();
-  }
-  await expect(
-    episodeCard.getByRole("button", { name: "Expand" }),
-  ).toBeVisible();
+  await test.step("Checking an episode card", async () => {
+    const episodeCard = tvSeasonPanel
+      .getByTestId("episode-card")
+      .filter({ hasText: expectedTvSeason.episode.title })
+      .first();
+    await expect(episodeCard).toBeVisible();
+    await expect(episodeCard).toContainText(expectedTvSeason.episode.cardText);
+    // The card only has a plot section when the episode has a plot, which real
+    // data can't be relied on for
+    if (
+      useMockHttpCalls ||
+      (await episodeCard.locator("summary").count()) > 0
+    ) {
+      const episodePlot = episodeCard.locator(".collapsible-body");
+      await expect(episodePlot).toBeHidden();
+      await expect(episodeCard.locator("summary")).toHaveText("Plot");
+      await episodeCard.locator("summary").click();
+      await expect(episodePlot).toBeVisible();
+    }
+    await expect(
+      episodeCard.getByRole("button", { name: "Expand" }),
+    ).toBeVisible();
+  });
 
-  console.log("Checking the page does not scroll horizontally...");
-  const hasHorizontalScrollbar = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth >
-      document.documentElement.clientWidth,
-  );
-  expect(hasHorizontalScrollbar).toBe(false);
+  await test.step("Checking the page does not scroll horizontally", async () => {
+    const hasHorizontalScrollbar = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    );
+    expect(hasHorizontalScrollbar).toBe(false);
+  });
 
-  console.log("Going back to the TV series with the browser back button...");
-  await page.goBack();
-  await expect(page).toHaveURL(
-    new RegExp(`/tvseries/${expectedTvSeries.imdbId}\\?q=[^&]+$`),
-  );
-  await expect(tvSeasonPanel).toBeHidden();
-  await expect(seasonCard).not.toHaveClass(/selected/);
-  await expectHighlightGone(page, seasonCard, seasonUnselectedColor);
-  await expect(tvSeriesPanel).toBeVisible();
-  await expect(tvSeriesTop).toBeVisible();
-  await expect(
-    tvSeriesPanel.getByRole("heading", {
-      name: expectedTvSeries.name,
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.locator("[data-testid='season-card']:not(.selected)").first(),
-  ).toBeVisible();
-  await expect(seasonCard).toContainText(expectedTvSeason.name);
-  console.log("TV season happy path test finished.");
+  await test.step("Going back to the TV series with the browser back button", async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(
+      new RegExp(`/tvseries/${expectedTvSeries.imdbId}\\?q=[^&]+$`),
+    );
+    await expect(tvSeasonPanel).toBeHidden();
+    await expect(seasonCard).not.toHaveClass(/selected/);
+    await expectHighlightGone(page, seasonCard, seasonUnselectedColor);
+    await expect(tvSeriesPanel).toBeVisible();
+    await expect(tvSeriesTop).toBeVisible();
+    await expect(
+      tvSeriesPanel.getByRole("heading", {
+        name: expectedTvSeries.name,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.locator("[data-testid='season-card']:not(.selected)").first(),
+    ).toBeVisible();
+    await expect(seasonCard).toContainText(expectedTvSeason.name);
+  });
 });
 
 test("TV episode happy path: open a TV season, expand an episode card, check the episode panel is valid, reload it, and go back with the browser", async ({
   page,
 }) => {
-  console.log("Starting TV episode happy path test...");
   const { tvSeriesTop, seasonCard, tvSeasonPanel, seasonUrl } =
     await openSeason(page);
   const expectedEpisode = expectedTvSeason.episode;
 
-  console.log("Expanding the expected episode card...");
-  await tvSeasonPanel
-    .locator(".detail-sections > details")
-    .filter({ has: page.locator("> summary", { hasText: /^Episodes/ }) })
-    .locator("> summary")
-    .click();
-  const episodeCard = tvSeasonPanel
-    .getByTestId("episode-card")
-    .filter({ hasText: expectedEpisode.title })
-    .first();
-  await expect(episodeCard).toBeVisible();
-  const unselectedColor = await getUnselectedColor(episodeCard);
-  await episodeCard.getByRole("button", { name: "Expand" }).click();
+  const { episodeCard, unselectedColor, episodeUrl, tvEpisodePanel } =
+    await test.step("Expanding the expected episode card", async () => {
+      await tvSeasonPanel
+        .locator(".detail-sections > details")
+        .filter({ has: page.locator("> summary", { hasText: /^Episodes/ }) })
+        .locator("> summary")
+        .click();
+      const episodeCard = tvSeasonPanel
+        .getByTestId("episode-card")
+        .filter({ hasText: expectedEpisode.title })
+        .first();
+      await expect(episodeCard).toBeVisible();
+      const unselectedColor = await getUnselectedColor(episodeCard);
+      await episodeCard.getByRole("button", { name: "Expand" }).click();
 
-  const episodeUrl = new RegExp(
-    `/tvseries/${expectedTvSeries.imdbId}\\?q=[^&]+&tmdbTvSeriesId=${String(expectedTvSeries.tmdbId)}&seasonNumber=${String(expectedTvSeason.seasonNumber)}&episodeNumber=${String(expectedEpisode.episodeNumber)}$`,
-  );
-  await expect(page).toHaveURL(episodeUrl);
-  const tvEpisodePanel = page.getByTestId("tv-episode-panel");
-  await expect(tvEpisodePanel).toBeVisible(DETAIL_LOAD);
-  await expect(episodeCard).toHaveClass(/selected/);
-  await expect(episodeCard).toHaveClass(/expanded/);
-  await expect(
-    tvEpisodePanel.getByRole("heading", {
-      name: expectedEpisode.title,
-      exact: true,
-    }),
-  ).toBeVisible();
+      const episodeUrl = new RegExp(
+        `/tvseries/${expectedTvSeries.imdbId}\\?q=[^&]+&tmdbTvSeriesId=${String(expectedTvSeries.tmdbId)}&seasonNumber=${String(expectedTvSeason.seasonNumber)}&episodeNumber=${String(expectedEpisode.episodeNumber)}$`,
+      );
+      await expect(page).toHaveURL(episodeUrl);
+      const tvEpisodePanel = page.getByTestId("tv-episode-panel");
+      await expect(tvEpisodePanel).toBeVisible(DETAIL_LOAD);
+      await expect(episodeCard).toHaveClass(/selected/);
+      await expect(episodeCard).toHaveClass(/expanded/);
+      await expect(
+        tvEpisodePanel.getByRole("heading", {
+          name: expectedEpisode.title,
+          exact: true,
+        }),
+      ).toBeVisible();
+      return { episodeCard, unselectedColor, episodeUrl, tvEpisodePanel };
+    });
 
-  console.log("Checking the highlight faded out and stays away...");
-  await expectHighlightFadedOut(episodeCard);
-  await expectNeverHighlighted(page, episodeCard, tvEpisodePanel);
-
-  console.log("Checking the episode has taken over from the season...");
-  const tvSeasonTop = tvSeasonPanel.locator("> .detail-panel-top");
-  await expect(tvSeasonTop).toBeHidden();
-  await expect(
-    tvSeasonPanel.getByRole("heading", {
-      name: expectedTvSeason.name,
-      exact: true,
-    }),
-  ).toBeHidden();
-  await expect(tvSeriesTop).toBeHidden();
-  await expect(
-    page.locator("[data-testid='episode-card']:not(.selected)").first(),
-  ).toBeHidden();
-  await expect(tvEpisodePanel).toContainText(expectedEpisode.seasonEpisode);
-  await expect(tvEpisodePanel).toContainText(expectedEpisode.imdbRow);
-  const imdbLinks = tvEpisodePanel.getByRole("link", {
-    name: EXTERNAL_LINK_NAME,
+  await test.step("Checking the highlight faded out and stays away", async () => {
+    await expectHighlightFadedOut(episodeCard);
+    await expectNeverHighlighted(page, episodeCard, tvEpisodePanel);
   });
-  await expect(imdbLinks).toHaveCount(2);
-  await expect(imdbLinks.first()).toHaveAttribute(
-    "href",
-    /^https:\/\/www\.imdb\.com\/title\/tt\d+$/,
-  );
-  await expect(imdbLinks.last()).toHaveAttribute(
-    "href",
-    expectedTvSeries.imdbUrl,
-  );
-  await expect(
-    tvEpisodePanel.getByRole("button", { name: "Copy IMDB link" }),
-  ).toHaveCount(1);
-  for (const fact of expectedEpisode.facts) {
-    await expect(tvEpisodePanel).toContainText(fact);
-  }
 
-  console.log("Checking the collapsible sections...");
-  await checkCollapsibleSections(tvEpisodePanel, expectedEpisode.sections);
+  const { tvSeasonTop } =
+    await test.step("Checking the episode has taken over from the season", async () => {
+      const tvSeasonTop = tvSeasonPanel.locator("> .detail-panel-top");
+      await expect(tvSeasonTop).toBeHidden();
+      await expect(
+        tvSeasonPanel.getByRole("heading", {
+          name: expectedTvSeason.name,
+          exact: true,
+        }),
+      ).toBeHidden();
+      await expect(tvSeriesTop).toBeHidden();
+      await expect(
+        page.locator("[data-testid='episode-card']:not(.selected)").first(),
+      ).toBeHidden();
+      await expect(tvEpisodePanel).toContainText(expectedEpisode.seasonEpisode);
+      await expect(tvEpisodePanel).toContainText(expectedEpisode.imdbRow);
+      const imdbLinks = tvEpisodePanel.getByRole("link", {
+        name: EXTERNAL_LINK_NAME,
+      });
+      await expect(imdbLinks).toHaveCount(2);
+      await expect(imdbLinks.first()).toHaveAttribute(
+        "href",
+        /^https:\/\/www\.imdb\.com\/title\/tt\d+$/,
+      );
+      await expect(imdbLinks.last()).toHaveAttribute(
+        "href",
+        expectedTvSeries.imdbUrl,
+      );
+      await expect(
+        tvEpisodePanel.getByRole("button", { name: "Copy IMDB link" }),
+      ).toHaveCount(1);
+      for (const fact of expectedEpisode.facts) {
+        await expect(tvEpisodePanel).toContainText(fact);
+      }
+      return { tvSeasonTop };
+    });
 
-  console.log("Checking the page does not scroll horizontally...");
-  const hasHorizontalScrollbar = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth >
-      document.documentElement.clientWidth,
-  );
-  expect(hasHorizontalScrollbar).toBe(false);
+  await test.step("Checking the collapsible sections", async () => {
+    await checkCollapsibleSections(tvEpisodePanel, expectedEpisode.sections);
+  });
 
-  console.log("Reloading the episode URL directly...");
-  await page.reload();
-  await expect(page).toHaveURL(episodeUrl);
-  await expect(tvEpisodePanel).toBeVisible();
-  await expect(
-    tvEpisodePanel.getByRole("heading", {
-      name: expectedEpisode.title,
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(page.getByTestId("tv-season-panel")).toBeVisible(DETAIL_LOAD);
-  await expect(page.getByTestId("tv-series-panel")).toBeVisible(DETAIL_LOAD);
+  await test.step("Checking the page does not scroll horizontally", async () => {
+    const hasHorizontalScrollbar = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    );
+    expect(hasHorizontalScrollbar).toBe(false);
+  });
 
-  console.log("Checking the panels shown from a URL are not highlighted...");
-  const expandedCards = page.locator(".expandable-card.expanded");
-  await expect(expandedCards).toHaveCount(3);
-  for (const expandedCard of await expandedCards.all()) {
-    expect(isHighlighted(await getBorderColor(expandedCard))).toBe(false);
-  }
-  await expectNeverHighlighted(page, episodeCard, tvEpisodePanel);
+  await test.step("Reloading the episode URL directly", async () => {
+    await page.reload();
+    await expect(page).toHaveURL(episodeUrl);
+    await expect(tvEpisodePanel).toBeVisible();
+    await expect(
+      tvEpisodePanel.getByRole("heading", {
+        name: expectedEpisode.title,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByTestId("tv-season-panel")).toBeVisible(DETAIL_LOAD);
+    await expect(page.getByTestId("tv-series-panel")).toBeVisible(DETAIL_LOAD);
+  });
 
-  console.log("Going back to the season with the ESC key...");
-  await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(seasonUrl);
-  await expect(tvEpisodePanel).toBeHidden();
-  await expect(episodeCard).not.toHaveClass(/selected/);
-  await expectHighlightGone(page, episodeCard, unselectedColor);
-  await expect(tvSeasonPanel).toBeVisible();
-  await expect(tvSeasonTop).toBeVisible();
-  await expect(
-    tvSeasonPanel.getByRole("heading", {
-      name: expectedTvSeason.name,
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.locator("[data-testid='episode-card']:not(.selected)").first(),
-  ).toBeVisible();
-  // The season still has the series handed over to it
-  await expect(tvSeriesTop).toBeHidden();
-  await expect(seasonCard).toHaveClass(/expanded/);
-  await expect(episodeCard).toContainText(expectedEpisode.title);
-  console.log("TV episode happy path test finished.");
+  await test.step("Checking the panels shown from a URL are not highlighted", async () => {
+    const expandedCards = page.locator(".expandable-card.expanded");
+    await expect(expandedCards).toHaveCount(3);
+    for (const expandedCard of await expandedCards.all()) {
+      expect(isHighlighted(await getBorderColor(expandedCard))).toBe(false);
+    }
+    await expectNeverHighlighted(page, episodeCard, tvEpisodePanel);
+  });
+
+  await test.step("Going back to the season with the ESC key", async () => {
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(seasonUrl);
+    await expect(tvEpisodePanel).toBeHidden();
+    await expect(episodeCard).not.toHaveClass(/selected/);
+    await expectHighlightGone(page, episodeCard, unselectedColor);
+    await expect(tvSeasonPanel).toBeVisible();
+    await expect(tvSeasonTop).toBeVisible();
+    await expect(
+      tvSeasonPanel.getByRole("heading", {
+        name: expectedTvSeason.name,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.locator("[data-testid='episode-card']:not(.selected)").first(),
+    ).toBeVisible();
+    // The season still has the series handed over to it
+    await expect(tvSeriesTop).toBeHidden();
+    await expect(seasonCard).toHaveClass(/expanded/);
+    await expect(episodeCard).toContainText(expectedEpisode.title);
+  });
 });
 
 // A card inside a panel (a movie's cast, a person's credits, ...) opens its
@@ -1269,7 +1324,6 @@ async function openSectionCard(
 test("Panel to panel: open a movie, open a cast member's person panel from it, open one of their movie credits from that, and go back with the browser", async ({
   page,
 }) => {
-  console.log("Starting panel to panel test...");
   const searchQueryInput = page.getByRole("textbox", {
     name: "Search movies, people, and TV shows",
   });
@@ -1290,156 +1344,182 @@ test("Panel to panel: open a movie, open a cast member's person panel from it, o
     '[data-testid="search-card"].selected.expanded',
   );
 
-  console.log("Clicking a cast card in the movie panel...");
-  const castCard = await openSectionCard(
-    moviePanel,
-    "Cast",
-    "cast-card",
-    expectedMovie.castMember,
-  );
-  const castUnselectedColor = await getUnselectedColor(castCard);
-  await castCard.click();
-  // First the URL names the card, which is highlighted and flies to the
-  // panel's corner while the panel hands itself over to it...
-  const castCardUrl = new RegExp(
-    `/movie/${expectedMovie.imdbId}\\?q=[^/&]+&cardType=cast&cardId=\\d+$`,
-  );
-  await expect(page).toHaveURL(castCardUrl);
-  await expect(castCard).toHaveClass(/selected/);
-  await expect(moviePanel).toHaveClass(/has-child-selection/);
-  // ...then the person's own URL (the person is only known by TMDB id)
-  // replaces the movie panel with their panel
-  const personUrl = /\/person\/\d+\?q=[^/&]+$/;
-  await expect(page).toHaveURL(personUrl);
-  await expect(moviePanel).toBeHidden();
-  const personPanel = page.getByTestId("person-panel");
-  await expect(personPanel).toBeVisible(DETAIL_LOAD);
-  await expect(expandedCard).toHaveCount(1);
-  await expect(
-    personPanel.getByRole("heading", {
-      name: expectedMovie.castMember,
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(resultsWithSelection).toHaveCount(1);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  console.log(
-    "Checking the person panel's highlight faded out and stays away...",
-  );
-  await expectHighlightFadedOut(expandedCard);
-  await expectNeverHighlighted(page, expandedCard, personPanel);
+  const { castCard, castUnselectedColor, castCardUrl, personUrl, personPanel } =
+    await test.step("Clicking a cast card in the movie panel", async () => {
+      const castCard = await openSectionCard(
+        moviePanel,
+        "Cast",
+        "cast-card",
+        expectedMovie.castMember,
+      );
+      const castUnselectedColor = await getUnselectedColor(castCard);
+      await castCard.click();
+      // First the URL names the card, which is highlighted and flies to the
+      // panel's corner while the panel hands itself over to it...
+      const castCardUrl = new RegExp(
+        `/movie/${expectedMovie.imdbId}\\?q=[^/&]+&cardType=cast&cardId=\\d+$`,
+      );
+      await expect(page).toHaveURL(castCardUrl);
+      await expect(castCard).toHaveClass(/selected/);
+      await expect(moviePanel).toHaveClass(/has-child-selection/);
+      // ...then the person's own URL (the person is only known by TMDB id)
+      // replaces the movie panel with their panel
+      const personUrl = /\/person\/\d+\?q=[^/&]+$/;
+      await expect(page).toHaveURL(personUrl);
+      await expect(moviePanel).toBeHidden();
+      const personPanel = page.getByTestId("person-panel");
+      await expect(personPanel).toBeVisible(DETAIL_LOAD);
+      await expect(expandedCard).toHaveCount(1);
+      await expect(
+        personPanel.getByRole("heading", {
+          name: expectedMovie.castMember,
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(resultsWithSelection).toHaveCount(1);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      return {
+        castCard,
+        castUnselectedColor,
+        castCardUrl,
+        personUrl,
+        personPanel,
+      };
+    });
+  await test.step("Checking the person panel's highlight faded out and stays away", async () => {
+    await expectHighlightFadedOut(expandedCard);
+    await expectNeverHighlighted(page, expandedCard, personPanel);
+  });
 
-  console.log("Clicking one of the person's movie credits in their panel...");
-  const creditCard = await openSectionCard(
-    personPanel,
-    "Movie Cast Credits",
-    "movie-cast-card",
-    expectedMovie.castMemberMovieCredit,
-  );
-  const creditUnselectedColor = await getUnselectedColor(creditCard);
-  await creditCard.click();
-  const creditCardUrl =
-    /\/person\/\d+\?q=[^/&]+&cardType=movie-cast-credits&cardId=\d+$/;
-  await expect(page).toHaveURL(creditCardUrl);
-  await expect(creditCard).toHaveClass(/selected/);
-  const creditUrl = /\/movie\/\d+\?q=[^/&]+$/;
-  await expect(page).toHaveURL(creditUrl);
-  await expect(personPanel).toBeHidden();
-  await expect(moviePanel).toBeVisible();
-  await expect(expandedCard).toHaveCount(1);
-  await expect(
-    moviePanel.getByRole("heading", {
-      name: expectedMovie.castMemberMovieCredit,
-      exact: true,
-    }),
-  ).toBeVisible();
+  const { creditCard, creditUnselectedColor, creditCardUrl } =
+    await test.step("Clicking one of the person's movie credits in their panel", async () => {
+      const creditCard = await openSectionCard(
+        personPanel,
+        "Movie Cast Credits",
+        "movie-cast-card",
+        expectedMovie.castMemberMovieCredit,
+      );
+      const creditUnselectedColor = await getUnselectedColor(creditCard);
+      await creditCard.click();
+      const creditCardUrl =
+        /\/person\/\d+\?q=[^/&]+&cardType=movie-cast-credits&cardId=\d+$/;
+      await expect(page).toHaveURL(creditCardUrl);
+      await expect(creditCard).toHaveClass(/selected/);
+      const creditUrl = /\/movie\/\d+\?q=[^/&]+$/;
+      await expect(page).toHaveURL(creditUrl);
+      await expect(personPanel).toBeHidden();
+      await expect(moviePanel).toBeVisible();
+      await expect(expandedCard).toHaveCount(1);
+      await expect(
+        moviePanel.getByRole("heading", {
+          name: expectedMovie.castMemberMovieCredit,
+          exact: true,
+        }),
+      ).toBeVisible();
+      return { creditCard, creditUnselectedColor, creditCardUrl };
+    });
 
-  console.log("Going back, which shows the credit card highlighted...");
-  await page.goBack();
-  await expect(page).toHaveURL(creditCardUrl);
-  await expect(moviePanel).toBeHidden();
-  await expect(personPanel).toBeVisible();
-  // The card flies home from the corner and rests highlighted in its row,
-  // with the rest of the panel back in view around it
-  const highlightedCredit = personPanel.locator(
-    "[data-testid='movie-cast-card'].highlighted",
-  );
-  await expect(personPanel).not.toHaveClass(/has-child-selection/);
-  await expect(
-    personPanel.getByRole("heading", {
-      name: expectedMovie.castMember,
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(personPanel.locator(".detail-panel-top")).toBeVisible();
-  await expect(highlightedCredit).toHaveCount(1);
-  await expect(highlightedCredit).toContainText(
-    expectedMovie.castMemberMovieCredit,
-  );
-  await page.waitForTimeout(HIGHLIGHT_SETTLE_MS);
-  expect(isHighlighted(await getBorderColor(highlightedCredit))).toBe(true);
+  const { highlightedCredit } =
+    await test.step("Going back, which shows the credit card highlighted", async () => {
+      await page.goBack();
+      await expect(page).toHaveURL(creditCardUrl);
+      await expect(moviePanel).toBeHidden();
+      await expect(personPanel).toBeVisible();
+      // The card flies home from the corner and rests highlighted in its row,
+      // with the rest of the panel back in view around it
+      const highlightedCredit = personPanel.locator(
+        "[data-testid='movie-cast-card'].highlighted",
+      );
+      await expect(personPanel).not.toHaveClass(/has-child-selection/);
+      await expect(
+        personPanel.getByRole("heading", {
+          name: expectedMovie.castMember,
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(personPanel.locator(".detail-panel-top")).toBeVisible();
+      await expect(highlightedCredit).toHaveCount(1);
+      await expect(highlightedCredit).toContainText(
+        expectedMovie.castMemberMovieCredit,
+      );
+      await page.waitForTimeout(HIGHLIGHT_SETTLE_MS);
+      expect(isHighlighted(await getBorderColor(highlightedCredit))).toBe(true);
+      return { highlightedCredit };
+    });
 
-  console.log("Going back again, which unhighlights the credit card...");
-  await page.goBack();
-  await expect(page).toHaveURL(personUrl);
-  await expect(highlightedCredit).toHaveCount(0);
-  await expectHighlightGone(page, creditCard, creditUnselectedColor);
-  await expect(
-    personPanel.getByRole("heading", {
-      name: expectedMovie.castMember,
-      exact: true,
-    }),
-  ).toBeVisible();
+  await test.step("Going back again, which unhighlights the credit card", async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(personUrl);
+    await expect(highlightedCredit).toHaveCount(0);
+    await expectHighlightGone(page, creditCard, creditUnselectedColor);
+    await expect(
+      personPanel.getByRole("heading", {
+        name: expectedMovie.castMember,
+        exact: true,
+      }),
+    ).toBeVisible();
+  });
 
-  console.log("Reloading the person URL directly...");
-  await page.reload();
-  await expect(page).toHaveURL(personUrl);
-  await expect(personPanel).toBeVisible();
-  await expect(expandedCard).toHaveCount(1);
-  await expect(
-    personPanel.getByRole("heading", {
-      name: expectedMovie.castMember,
-      exact: true,
-    }),
-  ).toBeVisible();
+  await test.step("Reloading the person URL directly", async () => {
+    await page.reload();
+    await expect(page).toHaveURL(personUrl);
+    await expect(personPanel).toBeVisible();
+    await expect(expandedCard).toHaveCount(1);
+    await expect(
+      personPanel.getByRole("heading", {
+        name: expectedMovie.castMember,
+        exact: true,
+      }),
+    ).toBeVisible();
+  });
 
-  console.log("Going back, which shows the cast card highlighted...");
-  await page.goBack();
-  await expect(page).toHaveURL(castCardUrl);
-  await expect(personPanel).toBeHidden();
-  await expect(moviePanel).toBeVisible();
-  const highlightedCast = moviePanel.locator(
-    "[data-testid='cast-card'].highlighted",
-  );
-  await expect(moviePanel).not.toHaveClass(/has-child-selection/);
-  await expect(
-    moviePanel.getByRole("heading", { name: expectedMovie.title, exact: true }),
-  ).toBeVisible();
-  await expect(moviePanel.locator(".detail-panel-top")).toBeVisible();
-  await expect(highlightedCast).toHaveCount(1);
-  await expect(highlightedCast).toContainText(expectedMovie.castMember);
-  await page.waitForTimeout(HIGHLIGHT_SETTLE_MS);
-  expect(isHighlighted(await getBorderColor(highlightedCast))).toBe(true);
+  const { highlightedCast } =
+    await test.step("Going back, which shows the cast card highlighted", async () => {
+      await page.goBack();
+      await expect(page).toHaveURL(castCardUrl);
+      await expect(personPanel).toBeHidden();
+      await expect(moviePanel).toBeVisible();
+      const highlightedCast = moviePanel.locator(
+        "[data-testid='cast-card'].highlighted",
+      );
+      await expect(moviePanel).not.toHaveClass(/has-child-selection/);
+      await expect(
+        moviePanel.getByRole("heading", {
+          name: expectedMovie.title,
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(moviePanel.locator(".detail-panel-top")).toBeVisible();
+      await expect(highlightedCast).toHaveCount(1);
+      await expect(highlightedCast).toContainText(expectedMovie.castMember);
+      await page.waitForTimeout(HIGHLIGHT_SETTLE_MS);
+      expect(isHighlighted(await getBorderColor(highlightedCast))).toBe(true);
+      return { highlightedCast };
+    });
 
-  console.log("Going back again, which unhighlights the cast card...");
-  await page.goBack();
-  await expect(page).toHaveURL(movieUrl);
-  await expect(highlightedCast).toHaveCount(0);
-  await expectHighlightGone(page, castCard, castUnselectedColor);
-  await expect(
-    moviePanel.getByRole("heading", { name: expectedMovie.title, exact: true }),
-  ).toBeVisible();
-  await expect(resultsWithSelection).toHaveCount(1);
+  await test.step("Going back again, which unhighlights the cast card", async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(movieUrl);
+    await expect(highlightedCast).toHaveCount(0);
+    await expectHighlightGone(page, castCard, castUnselectedColor);
+    await expect(
+      moviePanel.getByRole("heading", {
+        name: expectedMovie.title,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(resultsWithSelection).toHaveCount(1);
+  });
 
-  console.log("Going back to the search results with the browser...");
-  await page.goBack();
-  await expect(page).toHaveURL(/\/search\?q=[^/]+$/);
-  await expect(moviePanel).toBeHidden();
-  await expect(
-    page.locator('[data-testid="search-card"].selected'),
-  ).toHaveCount(0);
-  await expect(resultsWithSelection).toHaveCount(0);
-  console.log("Panel to panel test finished.");
+  await test.step("Going back to the search results with the browser", async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(/\/search\?q=[^/]+$/);
+    await expect(moviePanel).toBeHidden();
+    await expect(
+      page.locator('[data-testid="search-card"].selected'),
+    ).toHaveCount(0);
+    await expect(resultsWithSelection).toHaveCount(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2018,221 +2098,231 @@ async function checkOscarAsterisk(
 }
 
 async function checkOscarYear(page: Page, expected: ExpectedOscarYear) {
-  console.log(`Checking the ${expected.heading.slice(0, 7)} section...`);
-  const year = await openOscarYear(page, expected.ceremony);
-  await expect(year.locator("> summary h2")).toHaveText(expected.heading);
-  for (const expectedCategory of expected.categories) {
-    const category = oscarCategory(
-      year,
-      expectedCategory.title,
-      asteriskFor(expectedCategory.originalName),
-    );
-    await expect(category).toHaveCount(1);
-    // Subsections only when the category was split that year
-    const split = expectedCategory.subsections[0].title !== null;
-    await expect(category.getByTestId("oscar-category-subsection")).toHaveCount(
-      split ? expectedCategory.subsections.length : 0,
-    );
-    await checkOscarAsterisk(
-      page,
-      category,
-      split ? undefined : expectedCategory.originalName,
-    );
-    for (const expectedSubsection of expectedCategory.subsections) {
-      const subsection = oscarSubsection(category, expectedSubsection);
-      await expect(subsection).toHaveCount(1);
-      if (split) {
-        await checkOscarAsterisk(
-          page,
-          subsection,
-          expectedSubsection.originalName,
-        );
-      }
-      const winners = subsection.getByTestId("oscar-winners").locator("> li");
-      await expect(winners).toHaveCount(expectedSubsection.winners.length);
-      await expect(winners).toContainText(expectedSubsection.winners);
-      const nominees = subsection.locator("details.collapsible > summary");
-      if (expectedSubsection.nominees === null) {
-        await expect(nominees).toHaveCount(0);
-      } else {
-        await expect(nominees).toHaveText(
-          `Nominees(${String(expectedSubsection.nominees)})`,
-        );
-      }
-    }
-  }
-  if (expected.specialAwards !== undefined) {
-    const specialAwards = year
-      .getByTestId("oscar-special-awards")
-      .locator("li");
-    await expect(specialAwards).toHaveCount(expected.specialAwards.length);
-    for (const [index, substrings] of expected.specialAwards.entries()) {
-      for (const substring of substrings) {
-        await expect(specialAwards.nth(index)).toContainText(substring);
+  await test.step(`Checking the ${expected.heading.slice(0, 7)} section`, async () => {
+    const year = await openOscarYear(page, expected.ceremony);
+    await expect(year.locator("> summary h2")).toHaveText(expected.heading);
+    for (const expectedCategory of expected.categories) {
+      const category = oscarCategory(
+        year,
+        expectedCategory.title,
+        asteriskFor(expectedCategory.originalName),
+      );
+      await expect(category).toHaveCount(1);
+      // Subsections only when the category was split that year
+      const split = expectedCategory.subsections[0].title !== null;
+      await expect(
+        category.getByTestId("oscar-category-subsection"),
+      ).toHaveCount(split ? expectedCategory.subsections.length : 0);
+      await checkOscarAsterisk(
+        page,
+        category,
+        split ? undefined : expectedCategory.originalName,
+      );
+      for (const expectedSubsection of expectedCategory.subsections) {
+        const subsection = oscarSubsection(category, expectedSubsection);
+        await expect(subsection).toHaveCount(1);
+        if (split) {
+          await checkOscarAsterisk(
+            page,
+            subsection,
+            expectedSubsection.originalName,
+          );
+        }
+        const winners = subsection.getByTestId("oscar-winners").locator("> li");
+        await expect(winners).toHaveCount(expectedSubsection.winners.length);
+        await expect(winners).toContainText(expectedSubsection.winners);
+        const nominees = subsection.locator("details.collapsible > summary");
+        if (expectedSubsection.nominees === null) {
+          await expect(nominees).toHaveCount(0);
+        } else {
+          await expect(nominees).toHaveText(
+            `Nominees(${String(expectedSubsection.nominees)})`,
+          );
+        }
       }
     }
-  }
-  await year.locator("> summary").click();
-  await expect(year).not.toHaveAttribute("open", "");
+    if (expected.specialAwards !== undefined) {
+      const specialAwards = year
+        .getByTestId("oscar-special-awards")
+        .locator("li");
+      await expect(specialAwards).toHaveCount(expected.specialAwards.length);
+      for (const [index, substrings] of expected.specialAwards.entries()) {
+        for (const substring of substrings) {
+          await expect(specialAwards.nth(index)).toContainText(substring);
+        }
+      }
+    }
+    await year.locator("> summary").click();
+    await expect(year).not.toHaveAttribute("open", "");
+  });
 }
 
 test("Oscars By Year spot checks: open the page from the footer, check the most recent year, then the winners, nominees, subsections, asterisks, and special awards of a few years", async ({
   page,
 }) => {
   test.slow(); // Many small checks over several years
-  console.log("Starting Oscars By Year spot checks test...");
   await openOscarsPage(page);
 
-  console.log("Checking the most recent year...");
-  const years = page.locator("details.oscar-year");
-  const yearCount = await years.count();
-  expect(yearCount).toBeGreaterThanOrEqual(expectedOscars.years.length);
-  const latestHeading = (await years.first().locator("h2").textContent()) ?? "";
-  const latestMatch = /^(\d{4})(\d+)(?:st|nd|rd|th) Academy Awards$/.exec(
-    latestHeading,
-  );
-  expect(latestMatch).not.toBeNull();
-  const [, latestYear, latestCeremony] = latestMatch ?? [];
-  expect(Number(latestYear)).toBeGreaterThanOrEqual(
-    expectedOscars.latest.minYear,
-  );
-  expect(Number(latestCeremony)).toBeGreaterThanOrEqual(
-    expectedOscars.latest.minCeremony,
-  );
-  if (expectedOscars.latest.everyCeremony) {
-    expect(Number(latestCeremony)).toBe(yearCount);
-  }
-  // The first ceremony is last, and "Jump To" lists every year in order
-  await expect(years.last().locator("h2")).toHaveText(
-    "1927/281st Academy Awards",
-  );
-  const jumpToOptions = page
-    .getByRole("combobox", { name: "Jump to year" })
-    .locator("option:not([disabled])");
-  await expect(jumpToOptions).toHaveCount(yearCount);
-  await expect(jumpToOptions.first()).toHaveText(latestYear);
-  await expect(jumpToOptions.last()).toHaveText("1927/28");
-  // The most recent year has a single Best Picture winner, first of all
-  const latest = await openOscarYear(page, Number(latestCeremony));
-  const latestCategories = latest.getByTestId("oscar-category");
-  await expect(latestCategories.first().locator("h3")).toHaveText(
-    "Best Picture",
-  );
-  await expect(
-    latestCategories.first().getByTestId("oscar-winners").locator("> li"),
-  ).toHaveCount(1);
-  await expect(
-    latestCategories.first().locator("details.collapsible > summary"),
-  ).toHaveText(/^Nominees\(\d+\)$/);
-  await latest.locator("> summary").click();
+  await test.step("Checking the most recent year", async () => {
+    const years = page.locator("details.oscar-year");
+    const yearCount = await years.count();
+    expect(yearCount).toBeGreaterThanOrEqual(expectedOscars.years.length);
+    const latestHeading =
+      (await years.first().locator("h2").textContent()) ?? "";
+    const latestMatch = /^(\d{4})(\d+)(?:st|nd|rd|th) Academy Awards$/.exec(
+      latestHeading,
+    );
+    expect(latestMatch).not.toBeNull();
+    const [, latestYear, latestCeremony] = latestMatch ?? [];
+    expect(Number(latestYear)).toBeGreaterThanOrEqual(
+      expectedOscars.latest.minYear,
+    );
+    expect(Number(latestCeremony)).toBeGreaterThanOrEqual(
+      expectedOscars.latest.minCeremony,
+    );
+    if (expectedOscars.latest.everyCeremony) {
+      expect(Number(latestCeremony)).toBe(yearCount);
+    }
+    // The first ceremony is last, and "Jump To" lists every year in order
+    await expect(years.last().locator("h2")).toHaveText(
+      "1927/281st Academy Awards",
+    );
+    const jumpToOptions = page
+      .getByRole("combobox", { name: "Jump to year" })
+      .locator("option:not([disabled])");
+    await expect(jumpToOptions).toHaveCount(yearCount);
+    await expect(jumpToOptions.first()).toHaveText(latestYear);
+    await expect(jumpToOptions.last()).toHaveText("1927/28");
+    // The most recent year has a single Best Picture winner, first of all
+    const latest = await openOscarYear(page, Number(latestCeremony));
+    const latestCategories = latest.getByTestId("oscar-category");
+    await expect(latestCategories.first().locator("h3")).toHaveText(
+      "Best Picture",
+    );
+    await expect(
+      latestCategories.first().getByTestId("oscar-winners").locator("> li"),
+    ).toHaveCount(1);
+    await expect(
+      latestCategories.first().locator("details.collapsible > summary"),
+    ).toHaveText(/^Nominees\(\d+\)$/);
+    await latest.locator("> summary").click();
 
-  for (const expectedYear of expectedOscars.years) {
-    await checkOscarYear(page, expectedYear);
-  }
-  console.log("Oscars By Year spot checks test finished.");
+    for (const expectedYear of expectedOscars.years) {
+      await checkOscarYear(page, expectedYear);
+    }
+  });
 });
 
 test("Oscars By Year interactions: expand and collapse all years, jump to a year, read a note, follow a link to a movie panel, and come back", async ({
   page,
 }) => {
-  console.log("Starting Oscars By Year interactions test...");
   await openOscarsPage(page);
   const years = page.locator("details.oscar-year");
   const yearCount = await years.count();
 
-  console.log("Expanding and collapsing all years...");
-  await page.getByRole("button", { name: "Expand All" }).click();
-  await expect(page.locator("details.oscar-year[open]")).toHaveCount(yearCount);
-  await expect(
-    years.last().getByTestId("oscar-category").first(),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Collapse All" }).click();
-  await expect(page.locator("details.oscar-year[open]")).toHaveCount(0);
+  await test.step("Expanding and collapsing all years", async () => {
+    await page.getByRole("button", { name: "Expand All" }).click();
+    await expect(page.locator("details.oscar-year[open]")).toHaveCount(
+      yearCount,
+    );
+    await expect(
+      years.last().getByTestId("oscar-category").first(),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Collapse All" }).click();
+    await expect(page.locator("details.oscar-year[open]")).toHaveCount(0);
+  });
 
-  console.log("Jumping to a year...");
-  await page
-    .getByRole("combobox", { name: "Jump to year" })
-    .selectOption(String(expectedOscars.jumpTo));
-  const jumpedTo = oscarYear(page, expectedOscars.jumpTo);
-  await expect(jumpedTo).toHaveAttribute("open", "");
-  await expect(jumpedTo.locator("> summary")).toBeInViewport();
-  await expect(page.locator("details.oscar-year[open]")).toHaveCount(1);
-  await jumpedTo.locator("> summary").click();
+  await test.step("Jumping to a year", async () => {
+    await page
+      .getByRole("combobox", { name: "Jump to year" })
+      .selectOption(String(expectedOscars.jumpTo));
+    const jumpedTo = oscarYear(page, expectedOscars.jumpTo);
+    await expect(jumpedTo).toHaveAttribute("open", "");
+    await expect(jumpedTo.locator("> summary")).toBeInViewport();
+    await expect(page.locator("details.oscar-year[open]")).toHaveCount(1);
+    await jumpedTo.locator("> summary").click();
+  });
 
-  console.log("Reading a note...");
-  const { note } = expectedOscars;
-  const noteYear = await openOscarYear(page, note.ceremony);
-  const noteCategory = oscarCategory(noteYear, note.category, "either");
-  let noteContainer =
-    note.subsection === null
-      ? noteCategory
-      : noteCategory.getByTestId("oscar-category-subsection").filter({
-          has: page.locator("h4", {
-            hasText: oscarTitle(note.subsection, "either"),
-          }),
-        });
-  if (note.inNominees) {
-    await noteContainer.locator("details.collapsible > summary").click();
-    noteContainer = noteContainer.getByTestId("oscar-nominees");
-  } else {
-    noteContainer = noteContainer.getByTestId("oscar-winners");
-  }
-  const noteLine = noteContainer.locator("> li").filter({ hasText: note.line });
-  await expect(noteLine).toHaveCount(1);
-  await noteLine.getByRole("button", { name: "Note" }).click();
-  await expect(noteLine.getByRole("tooltip")).toContainText(note.text);
-  await page.keyboard.press("Escape");
-  await expect(noteLine.getByRole("tooltip")).toHaveCount(0);
-  await noteYear.locator("> summary").click();
+  await test.step("Reading a note", async () => {
+    const { note } = expectedOscars;
+    const noteYear = await openOscarYear(page, note.ceremony);
+    const noteCategory = oscarCategory(noteYear, note.category, "either");
+    let noteContainer =
+      note.subsection === null
+        ? noteCategory
+        : noteCategory.getByTestId("oscar-category-subsection").filter({
+            has: page.locator("h4", {
+              hasText: oscarTitle(note.subsection, "either"),
+            }),
+          });
+    if (note.inNominees) {
+      await noteContainer.locator("details.collapsible > summary").click();
+      noteContainer = noteContainer.getByTestId("oscar-nominees");
+    } else {
+      noteContainer = noteContainer.getByTestId("oscar-winners");
+    }
+    const noteLine = noteContainer
+      .locator("> li")
+      .filter({ hasText: note.line });
+    await expect(noteLine).toHaveCount(1);
+    await noteLine.getByRole("button", { name: "Note" }).click();
+    await expect(noteLine.getByRole("tooltip")).toContainText(note.text);
+    await page.keyboard.press("Escape");
+    await expect(noteLine.getByRole("tooltip")).toHaveCount(0);
+    await noteYear.locator("> summary").click();
+  });
 
-  console.log("Checking what links and what doesn't...");
-  const { plainText } = expectedOscars;
-  const plainTextYear = await openOscarYear(page, plainText.ceremony);
-  const plainTextWinners = oscarCategory(
-    plainTextYear,
-    plainText.category,
-    "either",
-  ).getByTestId("oscar-winners");
-  await expect(plainTextWinners).toContainText(plainText.text);
-  await expect(
-    plainTextWinners.getByRole("link", { name: plainText.text }),
-  ).toHaveCount(0);
-  await plainTextYear.locator("> summary").click();
-  const { personLink, movieLink } = expectedOscars;
-  const linkYear = await openOscarYear(page, personLink.ceremony);
-  await expect(
-    oscarCategory(linkYear, personLink.category, "either")
-      .getByTestId("oscar-winners")
-      .getByRole("link", { name: personLink.name, exact: true }),
-  ).toHaveAttribute("href", `/person/${personLink.imdbId}`);
-  if (movieLink.ceremony !== personLink.ceremony) {
-    await linkYear.locator("> summary").click();
-    await openOscarYear(page, movieLink.ceremony);
-  }
-  const movieLinkElement = oscarCategory(
-    oscarYear(page, movieLink.ceremony),
-    movieLink.category,
-    "either",
-  )
-    .getByTestId("oscar-winners")
-    .getByRole("link", { name: movieLink.title, exact: true });
-  await expect(movieLinkElement).toHaveAttribute(
-    "href",
-    `/movie/${movieLink.imdbId}`,
-  );
+  const { movieLink, movieLinkElement } =
+    await test.step("Checking what links and what doesn't", async () => {
+      const { plainText } = expectedOscars;
+      const plainTextYear = await openOscarYear(page, plainText.ceremony);
+      const plainTextWinners = oscarCategory(
+        plainTextYear,
+        plainText.category,
+        "either",
+      ).getByTestId("oscar-winners");
+      await expect(plainTextWinners).toContainText(plainText.text);
+      await expect(
+        plainTextWinners.getByRole("link", { name: plainText.text }),
+      ).toHaveCount(0);
+      await plainTextYear.locator("> summary").click();
+      const { personLink, movieLink } = expectedOscars;
+      const linkYear = await openOscarYear(page, personLink.ceremony);
+      await expect(
+        oscarCategory(linkYear, personLink.category, "either")
+          .getByTestId("oscar-winners")
+          .getByRole("link", { name: personLink.name, exact: true }),
+      ).toHaveAttribute("href", `/person/${personLink.imdbId}`);
+      if (movieLink.ceremony !== personLink.ceremony) {
+        await linkYear.locator("> summary").click();
+        await openOscarYear(page, movieLink.ceremony);
+      }
+      const movieLinkElement = oscarCategory(
+        oscarYear(page, movieLink.ceremony),
+        movieLink.category,
+        "either",
+      )
+        .getByTestId("oscar-winners")
+        .getByRole("link", { name: movieLink.title, exact: true });
+      await expect(movieLinkElement).toHaveAttribute(
+        "href",
+        `/movie/${movieLink.imdbId}`,
+      );
+      return { movieLink, movieLinkElement };
+    });
 
-  console.log("Following the movie link and coming back...");
-  await movieLinkElement.click();
-  await expect(page).toHaveURL(new RegExp(`/movie/${movieLink.imdbId}$`));
-  const moviePanel = page.getByTestId("movie-panel");
-  await expect(moviePanel).toBeVisible(DETAIL_LOAD);
-  await expect(
-    moviePanel.getByRole("heading", { name: movieLink.title, exact: true }),
-  ).toBeVisible();
-  await page.goBack();
-  await expect(page).toHaveURL(/\/oscars$/);
-  await expect(page.getByTestId("oscars-page")).toBeVisible();
-  console.log("Oscars By Year interactions test finished.");
+  await test.step("Following the movie link and coming back", async () => {
+    await movieLinkElement.click();
+    await expect(page).toHaveURL(new RegExp(`/movie/${movieLink.imdbId}$`));
+    const moviePanel = page.getByTestId("movie-panel");
+    await expect(moviePanel).toBeVisible(DETAIL_LOAD);
+    await expect(
+      moviePanel.getByRole("heading", { name: movieLink.title, exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/oscars$/);
+    await expect(page.getByTestId("oscars-page")).toBeVisible();
+  });
 });
 
 function escapeRegExp(text: string): string {
@@ -2244,66 +2334,66 @@ function escapeRegExp(text: string): string {
 test("Reference pages: open IMDB Lists and the Aspect Ratio Reference from the footer, and check their links and list", async ({
   page,
 }) => {
-  console.log("Starting reference pages test...");
+  await test.step("Checking the IMDB Lists page", async () => {
+    await page.getByRole("link", { name: "IMDB Lists", exact: true }).click();
+    await expect(page).toHaveURL(/\/imdb-lists$/);
+    const imdbListsPage = page.getByTestId("imdb-lists-page");
+    await expect(
+      imdbListsPage.getByRole("heading", { name: "IMDB Lists" }),
+    ).toBeVisible();
+    const imdbLinks = imdbListsPage.getByRole("listitem").getByRole("link");
+    await expect(imdbLinks).toHaveText([
+      "IMDB Top 1000 Movies",
+      "IMDB Bottom 1000 Movies",
+      "IMDB Top 250 TV Shows",
+    ]);
+    for (const [i, href] of [
+      "https://www.imdb.com/search/title/?groups=top_1000&sort=user_rating,desc",
+      "https://www.imdb.com/search/title/?groups=bottom_1000&sort=user_rating,asc",
+      "https://www.imdb.com/chart/toptv/",
+    ].entries()) {
+      await expect(imdbLinks.nth(i)).toHaveAttribute("href", href);
+      await expect(imdbLinks.nth(i)).toHaveAttribute("target", "_blank");
+    }
+  });
 
-  console.log("Checking the IMDB Lists page...");
-  await page.getByRole("link", { name: "IMDB Lists", exact: true }).click();
-  await expect(page).toHaveURL(/\/imdb-lists$/);
-  const imdbListsPage = page.getByTestId("imdb-lists-page");
-  await expect(
-    imdbListsPage.getByRole("heading", { name: "IMDB Lists" }),
-  ).toBeVisible();
-  const imdbLinks = imdbListsPage.getByRole("listitem").getByRole("link");
-  await expect(imdbLinks).toHaveText([
-    "IMDB Top 1000 Movies",
-    "IMDB Bottom 1000 Movies",
-    "IMDB Top 250 TV Shows",
-  ]);
-  for (const [i, href] of [
-    "https://www.imdb.com/search/title/?groups=top_1000&sort=user_rating,desc",
-    "https://www.imdb.com/search/title/?groups=bottom_1000&sort=user_rating,asc",
-    "https://www.imdb.com/chart/toptv/",
-  ].entries()) {
-    await expect(imdbLinks.nth(i)).toHaveAttribute("href", href);
-    await expect(imdbLinks.nth(i)).toHaveAttribute("target", "_blank");
-  }
+  await test.step("Checking the Aspect Ratio Reference page", async () => {
+    await page
+      .getByRole("link", { name: "Aspect Ratios", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/aspect-ratios$/);
+    const referencePage = page.getByTestId("aspect-ratio-reference-page");
+    await expect(
+      referencePage.getByRole("heading", { name: "Aspect Ratio Reference" }),
+    ).toBeVisible();
+    const aspectRatios = referencePage.getByTestId("aspect-ratio");
+    await expect(aspectRatios.first()).toContainText("9:16 / 0.56 - Vertical");
+    expect(await aspectRatios.count()).toBeGreaterThanOrEqual(26);
+    const fullscreen = aspectRatios.filter({ hasText: "4:3 / 1.33" });
+    await expect(fullscreen).toContainText(
+      "4:3 / 1.33 - FullscreenThe shape of silent films and of television before HD.",
+    );
+    await expect(
+      fullscreen.getByRole("link", { name: "Fullscreen" }),
+    ).toHaveAttribute(
+      "href",
+      "https://en.wikipedia.org/wiki/Fullscreen_(aspect_ratio)",
+    );
+  });
 
-  console.log("Checking the Aspect Ratio Reference page...");
-  await page.getByRole("link", { name: "Aspect Ratios", exact: true }).click();
-  await expect(page).toHaveURL(/\/aspect-ratios$/);
-  const referencePage = page.getByTestId("aspect-ratio-reference-page");
-  await expect(
-    referencePage.getByRole("heading", { name: "Aspect Ratio Reference" }),
-  ).toBeVisible();
-  const aspectRatios = referencePage.getByTestId("aspect-ratio");
-  await expect(aspectRatios.first()).toContainText("9:16 / 0.56 - Vertical");
-  expect(await aspectRatios.count()).toBeGreaterThanOrEqual(26);
-  const fullscreen = aspectRatios.filter({ hasText: "4:3 / 1.33" });
-  await expect(fullscreen).toContainText(
-    "4:3 / 1.33 - FullscreenThe shape of silent films and of television before HD.",
-  );
-  await expect(
-    fullscreen.getByRole("link", { name: "Fullscreen" }),
-  ).toHaveAttribute(
-    "href",
-    "https://en.wikipedia.org/wiki/Fullscreen_(aspect_ratio)",
-  );
-
-  console.log("Checking the page does not scroll horizontally...");
-  const hasHorizontalScrollbar = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth >
-      document.documentElement.clientWidth,
-  );
-  expect(hasHorizontalScrollbar).toBe(false);
-
-  console.log("Reference pages test finished.");
+  await test.step("Checking the page does not scroll horizontally", async () => {
+    const hasHorizontalScrollbar = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    );
+    expect(hasHorizontalScrollbar).toBe(false);
+  });
 });
 
 test("Theme: follow the OS setting until a theme is picked in the footer, and keep the picked theme across a reload", async ({
   page,
 }) => {
-  console.log("Starting theme test...");
   const DARK_BACKGROUND = "rgb(36, 36, 36)";
   const LIGHT_BACKGROUND = "rgb(255, 255, 255)";
   const root = page.locator("html");
@@ -2312,38 +2402,40 @@ test("Theme: follow the OS setting until a theme is picked in the footer, and ke
       .getByRole("group", { name: "Theme" })
       .getByRole("button", { name, exact: true });
 
-  console.log("Checking the theme follows the OS setting...");
-  await expect(themeButton("Auto")).toHaveAttribute("aria-pressed", "true");
-  await expect(root).toHaveCSS("background-color", DARK_BACKGROUND);
-  await page.emulateMedia({ colorScheme: "light" });
-  await expect(root).toHaveCSS("background-color", LIGHT_BACKGROUND);
+  await test.step("Checking the theme follows the OS setting", async () => {
+    await expect(themeButton("Auto")).toHaveAttribute("aria-pressed", "true");
+    await expect(root).toHaveCSS("background-color", DARK_BACKGROUND);
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(root).toHaveCSS("background-color", LIGHT_BACKGROUND);
+  });
 
-  console.log("Picking the dark theme against the OS setting...");
-  await themeButton("Dark").click();
-  await expect(themeButton("Dark")).toHaveAttribute("aria-pressed", "true");
-  await expect(root).toHaveCSS("background-color", DARK_BACKGROUND);
+  await test.step("Picking the dark theme against the OS setting", async () => {
+    await themeButton("Dark").click();
+    await expect(themeButton("Dark")).toHaveAttribute("aria-pressed", "true");
+    await expect(root).toHaveCSS("background-color", DARK_BACKGROUND);
+  });
 
-  console.log("Checking the picked theme survives a reload...");
-  await page.reload();
-  await expect(themeButton("Dark")).toHaveAttribute("aria-pressed", "true");
-  await expect(root).toHaveCSS("background-color", DARK_BACKGROUND);
+  await test.step("Checking the picked theme survives a reload", async () => {
+    await page.reload();
+    await expect(themeButton("Dark")).toHaveAttribute("aria-pressed", "true");
+    await expect(root).toHaveCSS("background-color", DARK_BACKGROUND);
+  });
 
-  console.log("Picking the light theme against the OS setting...");
-  await page.emulateMedia({ colorScheme: "dark" });
-  await themeButton("Light").click();
-  await expect(root).toHaveCSS("background-color", LIGHT_BACKGROUND);
+  await test.step("Picking the light theme against the OS setting", async () => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await themeButton("Light").click();
+    await expect(root).toHaveCSS("background-color", LIGHT_BACKGROUND);
+  });
 
-  console.log("Going back to following the OS setting...");
-  await themeButton("Auto").click();
-  await expect(root).toHaveCSS("background-color", DARK_BACKGROUND);
-
-  console.log("Theme test finished.");
+  await test.step("Going back to following the OS setting", async () => {
+    await themeButton("Auto").click();
+    await expect(root).toHaveCSS("background-color", DARK_BACKGROUND);
+  });
 });
 
 test("Keyboard: tab to a result card, open its panel with Enter, and close it with Escape, with the focus following along", async ({
   page,
 }) => {
-  console.log("Starting keyboard test...");
   const searchQueryInput = page.getByRole("textbox", {
     name: "Search movies, people, and TV shows",
   });
@@ -2355,30 +2447,33 @@ test("Keyboard: tab to a result card, open its panel with Enter, and close it wi
   await expect(movieCard).toHaveRole("button");
   await expect(page).toHaveTitle(`${expectedMovie.searchText} – Movie Search`);
 
-  console.log("Tabbing to the card...");
-  // From the search box, the cards follow the clear and search buttons
-  for (let presses = 0; presses < 30; presses++) {
-    await page.keyboard.press("Tab");
-    if (await movieCard.evaluate((card) => card === document.activeElement)) {
-      break;
+  await test.step("Tabbing to the card", async () => {
+    // From the search box, the cards follow the clear and search buttons
+    for (let presses = 0; presses < 30; presses++) {
+      await page.keyboard.press("Tab");
+      if (await movieCard.evaluate((card) => card === document.activeElement)) {
+        break;
+      }
     }
-  }
-  await expect(movieCard).toBeFocused();
+    await expect(movieCard).toBeFocused();
+  });
 
-  console.log("Opening the panel with Enter...");
-  await page.keyboard.press("Enter");
-  const moviePanel = page.getByTestId("movie-panel");
-  await expect(moviePanel).toBeVisible(DETAIL_LOAD);
-  await expect(page).toHaveTitle(`${expectedMovie.title} – Movie Search`);
-  const panelCard = page.locator('[data-testid="search-card"].expanded');
-  await expect(panelCard).toBeFocused();
-  await expect(panelCard).not.toHaveRole("button");
+  const { moviePanel } =
+    await test.step("Opening the panel with Enter", async () => {
+      await page.keyboard.press("Enter");
+      const moviePanel = page.getByTestId("movie-panel");
+      await expect(moviePanel).toBeVisible(DETAIL_LOAD);
+      await expect(page).toHaveTitle(`${expectedMovie.title} – Movie Search`);
+      const panelCard = page.locator('[data-testid="search-card"].expanded');
+      await expect(panelCard).toBeFocused();
+      await expect(panelCard).not.toHaveRole("button");
+      return { moviePanel };
+    });
 
-  console.log("Closing the panel with Escape...");
-  await page.keyboard.press("Escape");
-  await expect(moviePanel).toBeHidden();
-  await expect(movieCard).toHaveRole("button");
-  await expect(movieCard).toBeFocused();
-
-  console.log("Keyboard test finished.");
+  await test.step("Closing the panel with Escape", async () => {
+    await page.keyboard.press("Escape");
+    await expect(moviePanel).toBeHidden();
+    await expect(movieCard).toHaveRole("button");
+    await expect(movieCard).toBeFocused();
+  });
 });

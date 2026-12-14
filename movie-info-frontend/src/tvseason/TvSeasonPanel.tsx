@@ -3,10 +3,15 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { imdbTitleUrl } from "../movie/movieTypes";
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
+import DetailPanelStatus from "../shared/DetailPanelStatus";
+import DetailPoster from "../shared/DetailPoster";
 import ExternalLinkRow from "../shared/ExternalLinkRow";
 import HorizontalList from "../shared/HorizontalList";
 import PlotSection from "../shared/PlotSection";
-import { useCardSelection } from "../shared/useCardSelection";
+import {
+  selectionCardProps,
+  useCardSelection,
+} from "../shared/useCardSelection";
 import { useDetailData } from "../shared/useDetailData";
 import WatchProviderSection from "../shared/WatchProviderSection";
 import NetworkCard from "../tvseries/NetworkCard";
@@ -64,27 +69,10 @@ function TvSeasonPanel({
 
   usePageTitle(tvSeason && `${tvSeason.name} – ${tvSeriesName}`, 2);
 
-  if (error) {
-    return (
-      <div className="detail-panel">
-        <p className="error-message" role="alert">
-          {error}
-        </p>
-      </div>
-    );
+  if (error || !tvSeason) {
+    return <DetailPanelStatus error={error} what="TV season" />;
   }
 
-  if (!tvSeason) {
-    return (
-      <div className="detail-panel">
-        <p className="detail-loading" role="status">
-          Loading TV season details…
-        </p>
-      </div>
-    );
-  }
-
-  const posterUrl = getTmdbImageUrl(tvSeason.posterPath, "w500");
   const sortedEpisodes = tvSeason.episodes.toSorted(
     (a, b) => a.episodeNumber - b.episodeNumber,
   );
@@ -101,11 +89,10 @@ function TvSeasonPanel({
       data-testid="tv-season-panel"
     >
       <div className="detail-panel-top">
-        {posterUrl ? (
-          <img src={posterUrl} alt={tvSeason.name} className="detail-poster" />
-        ) : (
-          <div className="detail-poster card-image-placeholder">No image</div>
-        )}
+        <DetailPoster
+          src={getTmdbImageUrl(tvSeason.posterPath, "w500")}
+          alt={tvSeason.name}
+        />
         <div className="detail-panel-heading">
           <h2 className="detail-title">{tvSeason.name}</h2>
           <ExternalLinkRow
@@ -134,12 +121,7 @@ function TvSeasonPanel({
                   tmdbTvSeriesId={tmdbTvSeriesId}
                   tvSeriesImdbId={tvSeriesImdbId}
                   tvSeriesName={tvSeriesName}
-                  selected={episodeSelection.selectedId === episodeId}
-                  expanded={episodeSelection.expandedId === episodeId}
-                  deselecting={
-                    episodeSelection.previouslySelectedId === episodeId &&
-                    episodeSelection.selectedId !== episodeId
-                  }
+                  {...selectionCardProps(episodeSelection, episodeId)}
                   onExpand={() => {
                     void navigate(
                       withQueryParams(location.pathname, location.search, {

@@ -4,45 +4,9 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class OmdbDataModelTests
 {
-    private readonly string omdbHttpClientMovieResponse;
-    private readonly string omdbHttpClientTvEpisodeResponse;
-    private readonly string omdbHttpClientTvSeriesResponse;
-
-    public OmdbDataModelTests()
-    {
-        // Arrange
-
-        string testMovieDataFilename = "OmdbHttpClientMovieResponse.json";
-        string testTvEpisodeDataFilename = "OmdbHttpClientTvEpisodeResponse.json";
-        string testTvSeriesDataFilename = "OmdbHttpClientTvSeriesResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testMovieDataFilename}"))
-        {
-            omdbHttpClientMovieResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(omdbHttpClientMovieResponse))
-        {
-            throw new ArgumentException($"{testMovieDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvEpisodeDataFilename}"))
-        {
-            omdbHttpClientTvEpisodeResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(omdbHttpClientTvEpisodeResponse))
-        {
-            throw new ArgumentException($"{testTvEpisodeDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeriesDataFilename}"))
-        {
-            omdbHttpClientTvSeriesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(omdbHttpClientTvSeriesResponse))
-        {
-            throw new ArgumentException($"{testTvSeriesDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string omdbHttpClientMovieResponse = TestFiles.Read("OmdbHttpClientMovieResponse.json");
+    private readonly string omdbHttpClientTvEpisodeResponse = TestFiles.Read("OmdbHttpClientTvEpisodeResponse.json");
+    private readonly string omdbHttpClientTvSeriesResponse = TestFiles.Read("OmdbHttpClientTvSeriesResponse.json");
 
     [Fact]
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()

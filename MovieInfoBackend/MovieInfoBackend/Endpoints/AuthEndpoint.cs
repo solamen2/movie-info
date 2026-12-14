@@ -1,5 +1,3 @@
-using MovieInfoBackend.Helpers;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MovieInfoBackend.Auth;
@@ -14,27 +12,13 @@ public class AuthEndpoint
     public static void Map(WebApplication app)
     {
         app.MapPost($"{ApiRoutePrefix}/logout", async (SignInManager<ApplicationUser> signInManager,
-            [FromBody] EmptyBodyRequest emptyBodyRequest,
-            ClaimsPrincipal user) =>
+            // Not used, but must stay: a required body parameter makes ASP.NET Core answer 415 to anything that is
+            // not JSON and 400 to a missing or null body before this code runs. A form on another site can send
+            // neither a JSON content type nor a JSON body, so it cannot log the user out (CSRF).
+            [FromBody] EmptyBodyRequest _) =>
             {
-                try
-                {
-                    if (emptyBodyRequest != null)
-                    {
-                        await signInManager.SignOutAsync();
-                        return Results.Ok();
-                    }
-                    return Results.Unauthorized();
-                }
-                catch (Exception e)
-                {
-                    string username = user.Identity?.Name ?? "<no username found>";
-
-                    AppLog.Here().ForContext("Username", username)
-                        .Error(e, $"An error occurred while logging out the user.");
-
-                    throw;
-                }
+                await signInManager.SignOutAsync();
+                return Results.Ok();
             }
         )
         .WithSummary("Logout")

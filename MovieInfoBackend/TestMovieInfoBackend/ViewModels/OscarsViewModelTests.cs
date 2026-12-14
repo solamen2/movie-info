@@ -12,16 +12,8 @@ public class OscarsViewModelTests
     {
         // Arrange
 
-        string testDataFilename = "OscarsHttpClientResponse.tsv";
         string oscarsResponse;
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testDataFilename}"))
-        {
-            oscarsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(oscarsResponse))
-        {
-            throw new ArgumentException($"{testDataFilename} is not valid test data.");
-        }
+        oscarsResponse = TestFiles.Read("OscarsHttpClientResponse.tsv");
         OscarsResponseDataModel? oscarsResponseDataModel = OscarsHttpClient.GetModelFromResponse(oscarsResponse);
         Assert.NotNull(oscarsResponseDataModel);
         oscarsViewModel = new OscarsViewModel(oscarsResponseDataModel.Rows);

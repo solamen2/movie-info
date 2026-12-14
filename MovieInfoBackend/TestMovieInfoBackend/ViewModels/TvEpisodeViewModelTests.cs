@@ -6,45 +6,9 @@ namespace TestMovieInfoBackend.ViewModels;
 
 public class TvEpisodeViewModelTests
 {
-    private readonly string omdbHttpClientTvEpisodeResponse;
-    private readonly string tmdbHttpClientTvEpisodeResponse;
-    private readonly string tmdbHttpClientTvEpisodeCreditsResponse;
-
-    public TvEpisodeViewModelTests()
-    {
-        // Arrange
-
-        string testOmdbTvEpisodeDataFilename = "OmdbHttpClientTvEpisodeResponse.json";
-        string testTmdbTvEpisodeDataFilename = "TmdbHttpClientTvEpisodeResponse.json";
-        string testTvEpisodeCreditsDataFilename = "TmdbHttpClientTvEpisodeCreditsResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testOmdbTvEpisodeDataFilename}"))
-        {
-            omdbHttpClientTvEpisodeResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(omdbHttpClientTvEpisodeResponse))
-        {
-            throw new ArgumentException($"{testOmdbTvEpisodeDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTmdbTvEpisodeDataFilename}"))
-        {
-            tmdbHttpClientTvEpisodeResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvEpisodeResponse))
-        {
-            throw new ArgumentException($"{testTmdbTvEpisodeDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvEpisodeCreditsDataFilename}"))
-        {
-            tmdbHttpClientTvEpisodeCreditsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvEpisodeCreditsResponse))
-        {
-            throw new ArgumentException($"{testTvEpisodeCreditsDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string omdbHttpClientTvEpisodeResponse = TestFiles.Read("OmdbHttpClientTvEpisodeResponse.json");
+    private readonly string tmdbHttpClientTvEpisodeResponse = TestFiles.Read("TmdbHttpClientTvEpisodeResponse.json");
+    private readonly string tmdbHttpClientTvEpisodeCreditsResponse = TestFiles.Read("TmdbHttpClientTvEpisodeCreditsResponse.json");
 
     [Fact]
     public void GetViewModelFromDataModel_ValidDataModel_ReturnsValidViewModel()
@@ -54,10 +18,10 @@ public class TvEpisodeViewModelTests
         OmdbResponseDataModel? omdbTvEpisodeResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientTvEpisodeResponse);
         Assert.NotNull(omdbTvEpisodeResponse);
 
-        TmdbTvEpisodeResponseDataModel? tmdbTvEpisodeResponse = TmdbHttpClient.GetTvEpisodeModelFromResponse(tmdbHttpClientTvEpisodeResponse);
+        TmdbTvEpisodeResponseDataModel? tmdbTvEpisodeResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeResponseDataModel>(tmdbHttpClientTvEpisodeResponse);
         Assert.NotNull(tmdbTvEpisodeResponse);
 
-        TmdbTvEpisodeCreditsResponseDataModel? tmdbTvEpisodeCreditsResponse = TmdbHttpClient.GetTvEpisodeCreditsModelFromResponse(tmdbHttpClientTvEpisodeCreditsResponse);
+        TmdbTvEpisodeCreditsResponseDataModel? tmdbTvEpisodeCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeCreditsResponseDataModel>(tmdbHttpClientTvEpisodeCreditsResponse);
         Assert.NotNull(tmdbTvEpisodeCreditsResponse);
 
         // Act
@@ -84,7 +48,7 @@ public class TvEpisodeViewModelTests
     {
         // Arrange (continued)
 
-        TmdbTvEpisodeCreditsResponseDataModel? tvEpisodeCreditsResponse = TmdbHttpClient.GetTvEpisodeCreditsModelFromResponse(tmdbHttpClientTvEpisodeCreditsResponse);
+        TmdbTvEpisodeCreditsResponseDataModel? tvEpisodeCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeCreditsResponseDataModel>(tmdbHttpClientTvEpisodeCreditsResponse);
         Assert.NotNull(tvEpisodeCreditsResponse);
 
         OmdbResponseDataModel omdbTvEpisodeResponseDataModel = new()
@@ -220,10 +184,10 @@ public class TvEpisodeViewModelTests
         OmdbResponseDataModel? omdbTvEpisodeResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientTvEpisodeResponse);
         Assert.NotNull(omdbTvEpisodeResponse);
 
-        TmdbTvEpisodeResponseDataModel? tmdbTvEpisodeResponse = TmdbHttpClient.GetTvEpisodeModelFromResponse(tmdbHttpClientTvEpisodeResponse);
+        TmdbTvEpisodeResponseDataModel? tmdbTvEpisodeResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeResponseDataModel>(tmdbHttpClientTvEpisodeResponse);
         Assert.NotNull(tmdbTvEpisodeResponse);
 
-        TmdbTvEpisodeCreditsResponseDataModel? tmdbTvEpisodeCreditsResponse = TmdbHttpClient.GetTvEpisodeCreditsModelFromResponse(tmdbHttpClientTvEpisodeCreditsResponse);
+        TmdbTvEpisodeCreditsResponseDataModel? tmdbTvEpisodeCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeCreditsResponseDataModel>(tmdbHttpClientTvEpisodeCreditsResponse);
         Assert.NotNull(tmdbTvEpisodeCreditsResponse);
 
         // Act

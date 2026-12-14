@@ -58,6 +58,20 @@ export interface CardSelection {
 // in shared.css).
 export type ReplaceMode = "grow" | "shrink";
 
+// Where the card with the given id is in the list's animation, as the props
+// an ExpandableCard takes.
+export function selectionCardProps(
+  selection: CardSelection,
+  id: string,
+): { selected: boolean; expanded: boolean; deselecting: boolean } {
+  return {
+    selected: selection.selectedId === id,
+    expanded: selection.expandedId === id,
+    deselecting:
+      selection.previouslySelectedId === id && selection.selectedId !== id,
+  };
+}
+
 const NO_SELECTION: CardSelection = {
   selectedId: null,
   previouslySelectedId: null,

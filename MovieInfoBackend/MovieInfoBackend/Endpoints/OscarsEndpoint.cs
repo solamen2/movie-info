@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieInfoBackend.Helpers;
@@ -14,32 +13,13 @@ public class OscarsEndpoint
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/oscars", [Authorize]
-        async (
-                ClaimsPrincipal user,
-                [FromServices] OscarsHttpClient oscarsHttpClient) =>
+        async ([FromServices] OscarsHttpClient oscarsHttpClient) =>
             {
-                try
-                {
-                    OscarsViewModel? oscarsViewModel = await GetOscarsViewModel(oscarsHttpClient);
-                    if (oscarsViewModel == null)
-                    {
-                        return Results.Problem(detail: "The Academy Awards data could not be loaded.", statusCode: StatusCodes.Status503ServiceUnavailable);
-                    }
+                OscarsViewModel? oscarsViewModel = await GetOscarsViewModel(oscarsHttpClient);
 
-                    string username = user?.Identity?.Name ?? "<no username found>";
-                    AppLog.Here().Debug($"Username: {username}");
-
-                    return Results.Json(oscarsViewModel.Years);
-                }
-                catch (Exception e)
-                {
-                    string username = user.Identity?.Name ?? "<no username found>";
-
-                    AppLog.Here().ForContext("Username", username)
-                        .Error(e, "An error occurred while processing the /oscars request.");
-
-                    throw;
-                }
+                return oscarsViewModel == null
+                    ? Results.Problem(detail: "The Academy Awards data could not be loaded.", statusCode: StatusCodes.Status503ServiceUnavailable)
+                    : Results.Json(oscarsViewModel.Years);
             }
         )
         .WithSummary("Oscars")
@@ -49,28 +29,14 @@ public class OscarsEndpoint
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
     }
 
-    // Null when the dataset couldn't be downloaded or parsed, which the callers treat as the Oscars being unavailable
-    // rather than as an error
+    // Null when the dataset couldn't be downloaded or parsed (which is logged), which the callers treat as the Oscars
+    // being unavailable rather than as an error. (Also used for the awards of a movie and of a person.)
     public static async Task<OscarsViewModel?> GetOscarsViewModel(OscarsHttpClient oscarsHttpClient)
     {
-        OscarsViewModel? oscarsViewModel;
-        try
-        {
-            oscarsViewModel = await oscarsHttpClient.GetOscars();
-        }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or Polly.CircuitBreaker.BrokenCircuitException)
-        {
-            AppLog.Here().Warning(e, "Downloading the Academy Awards data failed.");
-            return null;
-        }
-
+        OscarsViewModel? oscarsViewModel = await EndpointHelper.OrNullOnFailure(oscarsHttpClient.GetOscars, "Downloading the Academy Awards data");
         if (oscarsViewModel == null)
         {
             AppLog.Here().Warning("Oscars data unavailable: the Academy Awards dataset could not be downloaded or parsed.");
-        }
-        else
-        {
-            AppLog.Here().Debug($"Oscars ceremonies: {oscarsViewModel.Years.Count}");
         }
 
         return oscarsViewModel;

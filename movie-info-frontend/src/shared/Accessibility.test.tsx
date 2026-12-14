@@ -1,7 +1,11 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { findResultCards, renderApp } from "../../tests/renderApp";
+import {
+  findResultCards,
+  renderApp,
+  findSearchCard,
+} from "../../tests/renderApp";
 
 function search(text: string) {
   fireEvent.change(
@@ -11,15 +15,6 @@ function search(text: string) {
     { target: { value: text } },
   );
   fireEvent.click(screen.getByRole("button", { name: "Search" }));
-}
-
-async function findCard(name: string) {
-  const text = await screen.findByText(name);
-  const card = text.closest<HTMLDivElement>('[data-testid="search-card"]');
-  if (!card) {
-    throw new Error(`Search card for ${name} not found`);
-  }
-  return card;
 }
 
 describe("Accessibility", () => {
@@ -41,7 +36,7 @@ describe("Accessibility", () => {
     ])("Should open a card's panel with %s", async (_name, key) => {
       const { currentUrl } = renderApp();
       search("1");
-      const card = await findCard("Example Movie");
+      const card = await findSearchCard("Example Movie");
 
       fireEvent.keyDown(card, { key });
 
@@ -52,7 +47,7 @@ describe("Accessibility", () => {
     it("Should leave other keys, and keys pressed inside a card, alone", async () => {
       const { currentUrl } = renderApp();
       search("1");
-      const card = await findCard("Example Movie");
+      const card = await findSearchCard("Example Movie");
 
       fireEvent.keyDown(card, { key: "a" });
       fireEvent.keyDown(screen.getByText("Example Movie"), { key: "Enter" });
@@ -63,7 +58,7 @@ describe("Accessibility", () => {
     it("Should move the focus into a panel as it opens, where it is no longer a button, and leave it on the card when the panel closes", async () => {
       const { goBack } = renderApp();
       search("1");
-      const card = await findCard("Example Movie");
+      const card = await findSearchCard("Example Movie");
       card.focus();
 
       fireEvent.keyDown(card, { key: "Enter" });
@@ -95,7 +90,7 @@ describe("Accessibility", () => {
     it("Should not take the focus from someone typing as a panel opens", async () => {
       renderApp();
       search("1");
-      const card = await findCard("Example Movie");
+      const card = await findSearchCard("Example Movie");
       const searchBox = screen.getByRole("textbox", {
         name: "Search movies, people, and TV shows",
       });
@@ -151,7 +146,7 @@ describe("Accessibility", () => {
     it("Should name an open panel in the title, and go back to the search's as it closes", async () => {
       const { goBack } = renderApp();
       search("1");
-      fireEvent.click(await findCard("Example Movie"));
+      fireEvent.click(await findSearchCard("Example Movie"));
 
       await waitFor(() => {
         expect(document.title).toBe("Example Movie – Movie Search");

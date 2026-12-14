@@ -7,38 +7,25 @@ import {
 } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { findResultCards, renderApp } from "../../tests/renderApp";
-
-function search(text: string) {
-  const searchQueryInput = screen.getByRole("textbox", {
-    name: "Search movies, people, and TV shows",
-  });
-  fireEvent.change(searchQueryInput, { target: { value: text } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
-  return searchQueryInput;
-}
-
-async function findCard(name: string) {
-  const text = await screen.findByText(name);
-  const card = text.closest<HTMLDivElement>('[data-testid="search-card"]');
-  if (!card) {
-    throw new Error(`Search card for ${name} not found`);
-  }
-  return card;
-}
+import {
+  findResultCards,
+  renderApp,
+  submitSearch,
+  findSearchCard,
+} from "../../tests/renderApp";
 
 describe("SuggestionSearch routing", () => {
   describe("When a search is submitted", () => {
     it("Should put the query in the URL", async () => {
       const { currentUrl } = renderApp();
-      search("1");
+      submitSearch("1");
       expect(currentUrl()).toBe("/search?q=1");
       await findResultCards(8);
     });
 
     it("Should URL-encode the query", () => {
       const { currentUrl } = renderApp();
-      search("a b&c");
+      submitSearch("a b&c");
       expect(currentUrl()).toBe("/search?q=a+b%26c");
     });
   });
@@ -52,8 +39,8 @@ describe("SuggestionSearch routing", () => {
       "Should navigate %s to %s and show the panel",
       async (name, expectedUrl, panelTestId) => {
         const { currentUrl } = renderApp();
-        search("1");
-        const card = await findCard(name);
+        submitSearch("1");
+        const card = await findSearchCard(name);
         fireEvent.click(card);
         expect(currentUrl()).toBe(expectedUrl);
         expect(card.classList.contains("selected")).toBe(true);
@@ -66,8 +53,8 @@ describe("SuggestionSearch routing", () => {
   describe("When a card without a detail panel is clicked", () => {
     it("Should add the card to the URL and remove it again on a second click", async () => {
       const { currentUrl } = renderApp();
-      search("2");
-      const card = await findCard("Example Video Game");
+      submitSearch("2");
+      const card = await findSearchCard("Example Video Game");
       fireEvent.click(card);
       expect(currentUrl()).toBe("/search?q=2&selected=tt0100008");
       expect(card.classList.contains("selected")).toBe(true);
@@ -83,7 +70,7 @@ describe("SuggestionSearch routing", () => {
 
     it("Should highlight the card when its URL is loaded directly", async () => {
       renderApp("/search?q=2&selected=tt0100008");
-      const card = await findCard("Example Video Game");
+      const card = await findSearchCard("Example Video Game");
       expect(card.classList.contains("selected")).toBe(true);
       expect(card.classList.contains("expanded")).toBe(false);
     });
@@ -92,8 +79,8 @@ describe("SuggestionSearch routing", () => {
   describe("When ESC is pressed while a detail panel is open", () => {
     it("Should go back in history to the search results URL", async () => {
       const { currentUrl, router, goForward } = renderApp();
-      search("1");
-      const card = await findCard("Example Movie");
+      submitSearch("1");
+      const card = await findSearchCard("Example Movie");
       fireEvent.click(card);
       await screen.findByTestId("movie-panel");
       const movieLocationKey = router.state.location.key;
@@ -120,8 +107,8 @@ describe("SuggestionSearch routing", () => {
   describe("When the browser back and forward buttons are used", () => {
     it("Should close and reopen the detail panel", async () => {
       const { currentUrl, goBack, goForward } = renderApp();
-      search("1");
-      const card = await findCard("Example Movie");
+      submitSearch("1");
+      const card = await findSearchCard("Example Movie");
       fireEvent.click(card);
       const panel = await screen.findByTestId("movie-panel");
       expect(card.classList.contains("expanded")).toBe(true);
@@ -148,9 +135,9 @@ describe("SuggestionSearch routing", () => {
 
     it("Should restore an earlier search, including the input text", async () => {
       const { currentUrl, goBack, goForward } = renderApp();
-      const input = search("1");
+      const input = submitSearch("1");
       await findResultCards(8);
-      search("2");
+      submitSearch("2");
       await findResultCards(5);
       expect(currentUrl()).toBe("/search?q=2");
 
@@ -169,10 +156,10 @@ describe("SuggestionSearch routing", () => {
 
     it("Should drop an open panel when going back to a different search", async () => {
       const { currentUrl, goBack, container } = renderApp();
-      search("2");
+      submitSearch("2");
       await findResultCards(5);
-      search("1");
-      const card = await findCard("Example Movie");
+      submitSearch("1");
+      const card = await findSearchCard("Example Movie");
       fireEvent.click(card);
       await screen.findByTestId("movie-panel");
 
@@ -249,7 +236,7 @@ describe("SuggestionSearch routing", () => {
             container.querySelectorAll('[data-testid="search-card"].selected'),
           ).toHaveLength(0);
         });
-        expect(await findCard(name)).not.toHaveClass("expanded");
+        expect(await findSearchCard(name)).not.toHaveClass("expanded");
       },
     );
   });

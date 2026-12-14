@@ -6,89 +6,13 @@ namespace TestMovieInfoBackend.ViewModels;
 
 public class TvSeriesViewModelTests
 {
-    private readonly string suggestionHttpClientResponse1;
-    private readonly string omdbHttpClientTvSeriesResponse;
-    private readonly string tmdbHttpClientTvSeriesResponse;
-    private readonly string tmdbHttpClientTvSeriesAggregateCreditsResponse;
-    private readonly string tmdbHttpClientTvSeriesWatchProvidersResponse;
-    private readonly string tmdbHttpClientConfigurationCountriesResponse;
-    private readonly string tmdbHttpClientConfigurationLanguagesResponse;
-
-    public TvSeriesViewModelTests()
-    {
-        // Arrange
-
-        string testDataFilename1 = "SuggestionHttpClientResponse1.json";
-        string testOmdbTvSeriesDataFilename = "OmdbHttpClientTvSeriesResponse.json";
-        string testTvSeriesDataFilename = "TmdbHttpClientTvSeriesResponse.json";
-        string testTvSeriesAggregateCreditsDataFilename = "TmdbHttpClientTvSeriesAggregateCreditsResponse.json";
-        string testTvSeriesWatchProvidersDataFilename = "TmdbHttpClientTvSeriesWatchProvidersResponse.json";
-        string testCountriesDataFilename = "TmdbHttpClientConfigurationCountriesResponse.json";
-        string testLanguagesDataFilename = "TmdbHttpClientConfigurationLanguagesResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testDataFilename1}"))
-        {
-            suggestionHttpClientResponse1 = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(suggestionHttpClientResponse1))
-        {
-            throw new ArgumentException($"{testDataFilename1} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testOmdbTvSeriesDataFilename}"))
-        {
-            omdbHttpClientTvSeriesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(omdbHttpClientTvSeriesResponse))
-        {
-            throw new ArgumentException($"{testOmdbTvSeriesDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeriesDataFilename}"))
-        {
-            tmdbHttpClientTvSeriesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeriesResponse))
-        {
-            throw new ArgumentException($"{testTvSeriesDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeriesAggregateCreditsDataFilename}"))
-        {
-            tmdbHttpClientTvSeriesAggregateCreditsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeriesAggregateCreditsResponse))
-        {
-            throw new ArgumentException($"{testTvSeriesAggregateCreditsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeriesWatchProvidersDataFilename}"))
-        {
-            tmdbHttpClientTvSeriesWatchProvidersResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeriesWatchProvidersResponse))
-        {
-            throw new ArgumentException($"{testTvSeriesWatchProvidersDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testCountriesDataFilename}"))
-        {
-            tmdbHttpClientConfigurationCountriesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientConfigurationCountriesResponse))
-        {
-            throw new ArgumentException($"{testCountriesDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testLanguagesDataFilename}"))
-        {
-            tmdbHttpClientConfigurationLanguagesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientConfigurationLanguagesResponse))
-        {
-            throw new ArgumentException($"{testLanguagesDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string suggestionHttpClientResponse1 = TestFiles.Read("SuggestionHttpClientResponse1.json");
+    private readonly string omdbHttpClientTvSeriesResponse = TestFiles.Read("OmdbHttpClientTvSeriesResponse.json");
+    private readonly string tmdbHttpClientTvSeriesResponse = TestFiles.Read("TmdbHttpClientTvSeriesResponse.json");
+    private readonly string tmdbHttpClientTvSeriesAggregateCreditsResponse = TestFiles.Read("TmdbHttpClientTvSeriesAggregateCreditsResponse.json");
+    private readonly string tmdbHttpClientTvSeriesWatchProvidersResponse = TestFiles.Read("TmdbHttpClientTvSeriesWatchProvidersResponse.json");
+    private readonly string tmdbHttpClientConfigurationCountriesResponse = TestFiles.Read("TmdbHttpClientConfigurationCountriesResponse.json");
+    private readonly string tmdbHttpClientConfigurationLanguagesResponse = TestFiles.Read("TmdbHttpClientConfigurationLanguagesResponse.json");
 
     [Fact]
     public void GetViewModelFromDataModel_ValidDataModel_ReturnsValidViewModel()
@@ -105,13 +29,13 @@ public class TvSeriesViewModelTests
         OmdbResponseDataModel? omdbTvSeriesResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientTvSeriesResponse);
         Assert.NotNull(omdbTvSeriesResponse);
 
-        TmdbTvSeriesResponseDataModel? tmdbTvSeriesResponse = TmdbHttpClient.GetTvSeriesModelFromResponse(tmdbHttpClientTvSeriesResponse);
+        TmdbTvSeriesResponseDataModel? tmdbTvSeriesResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesResponseDataModel>(tmdbHttpClientTvSeriesResponse);
         Assert.NotNull(tmdbTvSeriesResponse);
 
-        TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbTvSeriesAggregateCreditsResponse = TmdbHttpClient.GetTvSeriesAggregateCreditsModelFromResponse(tmdbHttpClientTvSeriesAggregateCreditsResponse);
+        TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbTvSeriesAggregateCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesAggregateCreditsResponseDataModel>(tmdbHttpClientTvSeriesAggregateCreditsResponse);
         Assert.NotNull(tmdbTvSeriesAggregateCreditsResponse);
 
-        TmdbWatchProvidersResponseDataModel? tmdbTvSeriesWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeriesWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tmdbTvSeriesWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeriesWatchProvidersResponse);
         Assert.NotNull(tmdbTvSeriesWatchProvidersResponse);
 
         TmdbConfigurationCountriesResponseDataModel? tmdbConfigurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);
@@ -177,10 +101,10 @@ public class TvSeriesViewModelTests
         Assert.NotNull(suggestionTvSeriesDataModel);
         SuggestionViewModel suggestionTvSeriesViewModel = new(suggestionTvSeriesDataModel);
 
-        TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbTvSeriesAggregateCreditsResponse = TmdbHttpClient.GetTvSeriesAggregateCreditsModelFromResponse(tmdbHttpClientTvSeriesAggregateCreditsResponse);
+        TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbTvSeriesAggregateCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesAggregateCreditsResponseDataModel>(tmdbHttpClientTvSeriesAggregateCreditsResponse);
         Assert.NotNull(tmdbTvSeriesAggregateCreditsResponse);
 
-        TmdbWatchProvidersResponseDataModel? tmdbTvSeriesWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeriesWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tmdbTvSeriesWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeriesWatchProvidersResponse);
         Assert.NotNull(tmdbTvSeriesWatchProvidersResponse);
 
         TmdbConfigurationCountriesResponseDataModel? tmdbConfigurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);
@@ -536,13 +460,13 @@ public class TvSeriesViewModelTests
         OmdbResponseDataModel? omdbTvSeriesResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientTvSeriesResponse);
         Assert.NotNull(omdbTvSeriesResponse);
 
-        TmdbTvSeriesResponseDataModel? tmdbTvSeriesResponse = TmdbHttpClient.GetTvSeriesModelFromResponse(tmdbHttpClientTvSeriesResponse);
+        TmdbTvSeriesResponseDataModel? tmdbTvSeriesResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesResponseDataModel>(tmdbHttpClientTvSeriesResponse);
         Assert.NotNull(tmdbTvSeriesResponse);
 
-        TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbTvSeriesAggregateCreditsResponse = TmdbHttpClient.GetTvSeriesAggregateCreditsModelFromResponse(tmdbHttpClientTvSeriesAggregateCreditsResponse);
+        TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbTvSeriesAggregateCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesAggregateCreditsResponseDataModel>(tmdbHttpClientTvSeriesAggregateCreditsResponse);
         Assert.NotNull(tmdbTvSeriesAggregateCreditsResponse);
 
-        TmdbWatchProvidersResponseDataModel? tmdbTvSeriesWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeriesWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tmdbTvSeriesWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeriesWatchProvidersResponse);
         Assert.NotNull(tmdbTvSeriesWatchProvidersResponse);
 
         TmdbConfigurationCountriesResponseDataModel? tmdbConfigurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);
