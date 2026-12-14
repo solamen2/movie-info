@@ -8,10 +8,10 @@ import { useEffect, useRef, useState } from "react";
 // How close to the screen an image has to come before it is created. The
 // scroll margin is what reaches sideways into a row of cards that scrolls
 // (browsers without it create the image as it scrolls into view instead).
-const OBSERVER_OPTIONS = {
+const OBSERVER_OPTIONS: IntersectionObserverInit = {
   rootMargin: "300px",
   scrollMargin: "600px",
-} as IntersectionObserverInit;
+};
 
 // One observer for every image waiting to be shown, with what to do for each
 // once it comes near the screen

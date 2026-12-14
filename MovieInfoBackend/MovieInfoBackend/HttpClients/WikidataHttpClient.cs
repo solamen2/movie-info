@@ -30,7 +30,7 @@ public partial class WikidataHttpClient
     public async Task<WikidataSparqlResponseDataModel?> GetAspectRatios(string imdbId)
     {
         // The ID goes into the query as a string literal, so only ever let a well-formed one in
-        if (!ImdbTitleIdRegex().IsMatch(imdbId))
+        if (!ImdbTitleIdRegex.IsMatch(imdbId))
         {
             return null;
         }
@@ -55,7 +55,7 @@ public partial class WikidataHttpClient
     public async Task<string?> GetEnglishWikipediaLink(string imdbId)
     {
         // The ID goes into the query as a string literal, so only ever let a well-formed one in
-        if (!ImdbTitleIdRegex().IsMatch(imdbId))
+        if (!ImdbTitleIdRegex.IsMatch(imdbId))
         {
             return null;
         }
@@ -115,5 +115,5 @@ public partial class WikidataHttpClient
     }
 
     [GeneratedRegex(@"^tt\d+\z")]
-    private static partial Regex ImdbTitleIdRegex();
+    private static partial Regex ImdbTitleIdRegex { get; }
 }

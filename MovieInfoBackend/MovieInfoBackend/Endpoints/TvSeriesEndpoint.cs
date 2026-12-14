@@ -191,7 +191,7 @@ public class TvSeriesEndpoint
         {
             SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions(imdbId);
 
-            if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
+            if (suggestionsResponse?.Suggestions is not { Length: > 0 })
             {
                 return null;
             }
@@ -275,14 +275,14 @@ public class TvSeriesEndpoint
     public static async Task<int?> GetTmdbId(string imdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbIdResponseDataModel? tmdbIdResponseDataModel = await tmdbHttpClient.GetFindByImdbIdResults(imdbId);
-        if (tmdbIdResponseDataModel == null || tmdbIdResponseDataModel.TvResults == null || tmdbIdResponseDataModel.TvResults.Length <= 0)
+        if (tmdbIdResponseDataModel?.TvResults is not [var firstResult, ..])
         {
             return null;
         }
 
         AppLog.Here().Debug($"TMDB TV series find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
 
-        return tmdbIdResponseDataModel.TvResults[0].TmdbId;
+        return firstResult.TmdbId;
     }
 
     public static async Task<TmdbTvSeriesResponseDataModel?> GetTmdbTvSeriesResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)

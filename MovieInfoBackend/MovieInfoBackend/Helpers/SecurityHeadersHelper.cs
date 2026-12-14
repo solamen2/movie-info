@@ -10,13 +10,13 @@ public static partial class SecurityHeadersHelper
 {
     // A <script> element with code of its own in it, as opposed to one that names a file with "src"
     [GeneratedRegex(@"<script(?![^>]*\ssrc\s*=)[^>]*>(.*?)</script>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
-    private static partial Regex InlineScriptRegex();
+    private static partial Regex InlineScriptRegex { get; }
 
     // What the browser checks a script written into a page against: the page may only run it if the policy lists
     // this hash of exactly that text
     public static IReadOnlyList<string> GetInlineScriptHashes(string html)
     {
-        return [.. InlineScriptRegex().Matches(html)
+        return [.. InlineScriptRegex.Matches(html)
             .Select(match => match.Groups[1].Value)
             .Where(script => !string.IsNullOrWhiteSpace(script))
             .Select(script => $"'sha256-{Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(script)))}'")

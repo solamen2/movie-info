@@ -33,7 +33,7 @@ describe("AspectRatioReference", () => {
     const decimals = aspectRatiosDataJson1.map((a) => Number(a.decimal));
     expect(decimals).toEqual(decimals.toSorted((a, b) => a - b));
     expect(items[0].textContent).toContain("9:16 / 0.56 - Vertical");
-    expect(items[items.length - 1].textContent).toContain("4:1 - Polyvision");
+    expect(items.at(-1)?.textContent).toContain("4:1 - Polyvision");
   });
 
   it("Should write each ratio as the panels do, with its description on the page instead of in a popup", async () => {
