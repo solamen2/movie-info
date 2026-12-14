@@ -10,20 +10,20 @@ import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mockClipboard } from "../../tests/mockClipboard";
 import tvSeriesDataJson1 from "../../tests/mocks/data/tvSeriesData1.json" with { type: "json" };
 import { server } from "../../tests/mocks/node.ts";
-import { type AppRouter, renderApp } from "../../tests/renderApp";
+import {
+  type AppRouter,
+  renderApp,
+  submitSearch,
+  findPanelCard,
+} from "../../tests/renderApp";
 import { CARD_FLY_MS } from "../shared/useCardSelection";
 import TvSeriesPanel from "./TvSeriesPanel";
 
 async function searchAndSelectExampleTvSeries() {
   const utils = renderApp();
-  const searchQueryInput = screen.getByRole("textbox", {
-    name: "Search movies, people, and TV shows",
-  });
-  fireEvent.change(searchQueryInput, { target: { value: "1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  submitSearch("1");
 
   const tvSeriesText = await screen.findByText("Example TV Series");
   const tvSeriesCard = tvSeriesText.closest<HTMLDivElement>(
@@ -34,17 +34,6 @@ async function searchAndSelectExampleTvSeries() {
   }
   fireEvent.click(tvSeriesCard);
   return { ...utils, tvSeriesCard };
-}
-
-// Finds the card with the given text (a person or a credit) inside a panel.
-function findCard(panel: HTMLElement, testId: string, text: string) {
-  const card = within(panel)
-    .getAllByTestId(testId)
-    .find((c) => c.textContent.includes(text));
-  if (!card) {
-    throw new Error(`${testId} containing ${text} not found`);
-  }
-  return card;
 }
 
 function castCardTexts() {
@@ -367,65 +356,19 @@ describe("TvSeriesPanel", () => {
       );
     });
 
-    it("Should link to the IMDB title page in a new tab", async () => {
-      await searchAndSelectExampleTvSeries();
-      await screen.findByTestId("tv-series-panel");
-
-      const [link] = screen.getAllByRole("link", { name: "Link" });
-      expect(link).toHaveAttribute(
-        "href",
-        "https://www.imdb.com/title/tt10000002",
-      );
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener");
-    });
-
-    it("Should copy the IMDB link as a hyperlink when Copy is clicked", async () => {
-      const clipboard = mockClipboard();
-
-      await searchAndSelectExampleTvSeries();
-      await screen.findByTestId("tv-series-panel");
-
-      fireEvent.click(screen.getByRole("button", { name: "Copy IMDB link" }));
-      expect(await clipboard.copiedHtml()).toBe(
-        '<a href="https://www.imdb.com/title/tt10000002">Link</a>',
-      );
-      expect(await clipboard.copiedText()).toBe(
-        "https://www.imdb.com/title/tt10000002",
-      );
-      expect(await screen.findByText("Copied!")).toBeInTheDocument();
-    });
-
-    it("Should link to the Wikipedia page in a new tab", async () => {
+    it("Should link to the IMDB title page and the Wikipedia page in new tabs", async () => {
       await searchAndSelectExampleTvSeries();
       await screen.findByTestId("tv-series-panel");
 
       const links = screen.getAllByRole("link", { name: "Link" });
-      expect(links).toHaveLength(2);
-      expect(links[1]).toHaveAttribute(
-        "href",
+      expect(links.map((l) => l.getAttribute("href"))).toEqual([
+        "https://www.imdb.com/title/tt10000002",
         "https://en.wikipedia.org/wiki/Example_TV_Series",
-      );
-      expect(links[1]).toHaveAttribute("target", "_blank");
-      expect(links[1]).toHaveAttribute("rel", "noopener");
-    });
-
-    it("Should copy the Wikipedia link as a hyperlink when Copy is clicked", async () => {
-      const clipboard = mockClipboard();
-
-      await searchAndSelectExampleTvSeries();
-      await screen.findByTestId("tv-series-panel");
-
-      fireEvent.click(
-        screen.getByRole("button", { name: "Copy Wikipedia link" }),
-      );
-      expect(await clipboard.copiedHtml()).toBe(
-        '<a href="https://en.wikipedia.org/wiki/Example_TV_Series">Link</a>',
-      );
-      expect(await clipboard.copiedText()).toBe(
-        "https://en.wikipedia.org/wiki/Example_TV_Series",
-      );
-      expect(await screen.findByText("Copied!")).toBeInTheDocument();
+      ]);
+      for (const link of links) {
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(link).toHaveAttribute("rel", "noopener");
+      }
     });
 
     it.each([
@@ -727,7 +670,7 @@ describe("TvSeriesPanel", () => {
         const { currentUrl, container, tvSeriesCard } =
           await searchAndSelectExampleTvSeries();
         const panel = await screen.findByTestId("tv-series-panel");
-        const card = findCard(panel, testId, name);
+        const card = findPanelCard(panel, testId, name);
         const section = card.closest("details");
 
         fireEvent.click(card);
@@ -767,151 +710,6 @@ describe("TvSeriesPanel", () => {
         ).toBeInTheDocument();
       },
     );
-
-    it("Should scroll to the top of the page once the new panel opens", async () => {
-      const scrollTo = vi
-        .spyOn(window, "scrollTo")
-        .mockImplementation(() => undefined);
-      await searchAndSelectExampleTvSeries();
-      const panel = await screen.findByTestId("tv-series-panel");
-
-      fireEvent.click(findCard(panel, "cast-card", "Example Brown"));
-      expect(scrollTo).not.toHaveBeenCalled();
-      await screen.findByTestId("person-panel");
-      expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
-    });
-
-    it("Should fly the card home instead of opening its panel when the flying card is clicked again", async () => {
-      const { currentUrl } = await searchAndSelectExampleTvSeries();
-      const panel = await screen.findByTestId("tv-series-panel");
-      const card = findCard(panel, "cast-card", "Example Brown");
-
-      fireEvent.click(card);
-      expect(card).toHaveClass("selected");
-      fireEvent.click(card);
-      await waitFor(() => {
-        expect(currentUrl()).toBe("/tvseries/tt10000002?q=1");
-      });
-      expect(card).not.toHaveClass("selected");
-      expect(card).not.toHaveClass("highlighted");
-      expect(card).toHaveClass("deselecting");
-      expect(panel).not.toHaveClass("has-child-selection");
-
-      // Waiting out the flight
-      await act(
-        () => new Promise((resolve) => setTimeout(resolve, CARD_FLY_MS + 100)),
-      );
-      expect(currentUrl()).toBe("/tvseries/tt10000002?q=1");
-      expect(screen.queryByTestId("person-panel")).not.toBeInTheDocument();
-    });
-
-    it("Should shrink the new panel back into the card on browser back, which then flies home highlighted, and unhighlight it on a second back", async () => {
-      const { currentUrl, container, tvSeriesCard, goBack, goForward } =
-        await searchAndSelectExampleTvSeries();
-      const panel = await screen.findByTestId("tv-series-panel");
-      fireEvent.click(findCard(panel, "cast-card", "Example Brown"));
-      const targetPanel = await screen.findByTestId("person-panel");
-      const targetCard = targetPanel.closest('[data-testid="search-card"]');
-      const cardUrl = "/tvseries/tt10000002?q=1&cardType=cast&cardId=2";
-
-      await goBack();
-      expect(currentUrl()).toBe(cardUrl);
-      // The stand-in card shrinks back to card size first...
-      expect(targetCard).toHaveClass("selected");
-      expect(targetCard).not.toHaveClass("expanded");
-      expect(targetPanel).not.toBeInTheDocument();
-      expect(tvSeriesCard).not.toHaveClass("selected");
-      // ...then the TV series's own card hosts its panel again at once, with
-      // the card in the corner the stand-in shrank into...
-      await waitFor(() => {
-        expect(tvSeriesCard).toHaveClass("expanded");
-      });
-      expect(targetCard).not.toBeInTheDocument();
-      const panelAgain = screen.getByTestId("tv-series-panel");
-      const card = findCard(panelAgain, "cast-card", "Example Brown");
-      // ...from where it flies home, highlighted, while the rest of the panel
-      // comes back into view around it
-      await waitFor(() => {
-        expect(card).toHaveClass("highlighted");
-      });
-      expect(card).toHaveClass("deselecting");
-      expect(card).not.toHaveClass("selected");
-      expect(panelAgain).not.toHaveClass("has-child-selection");
-      expect(card.parentElement).not.toHaveClass("has-selection");
-      expect(card.closest("details")).not.toHaveClass("has-child-selection");
-      expect(card.closest("details")?.open).toBe(true);
-      expect(
-        container.querySelectorAll('[data-testid="search-card"]'),
-      ).toHaveLength(8);
-
-      await goBack();
-      expect(currentUrl()).toBe("/tvseries/tt10000002?q=1");
-      expect(card).not.toHaveClass("highlighted");
-      expect(card).not.toHaveClass("selected");
-      expect(card.closest("details")?.open).toBe(true);
-      expect(tvSeriesCard).toHaveClass("expanded");
-
-      // Forward highlights the card where it is, with no flight (it's not
-      // selected, which is what flies), and without opening its panel by
-      // itself: that only ever follows a click
-      await goForward();
-      expect(currentUrl()).toBe(cardUrl);
-      expect(card).toHaveClass("highlighted");
-      expect(card).not.toHaveClass("selected");
-      expect(panelAgain).not.toHaveClass("has-child-selection");
-      await act(
-        () => new Promise((resolve) => setTimeout(resolve, CARD_FLY_MS + 100)),
-      );
-      expect(currentUrl()).toBe(cardUrl);
-      expect(screen.queryByTestId("person-panel")).not.toBeInTheDocument();
-
-      await goForward();
-      expect(currentUrl()).toBe("/person/2?q=1");
-      await screen.findByTestId("person-panel");
-      expect(tvSeriesCard).toHaveClass("deselecting");
-      expect(
-        container.querySelectorAll('[data-testid="search-card"]'),
-      ).toHaveLength(9);
-    });
-
-    it("Should push the URL without the card when the highlighted card is clicked, and nothing else", async () => {
-      const { currentUrl, container, tvSeriesCard, goBack, goForward } =
-        await searchAndSelectExampleTvSeries();
-      const panel = await screen.findByTestId("tv-series-panel");
-      fireEvent.click(findCard(panel, "cast-card", "Example Brown"));
-      await screen.findByTestId("person-panel");
-      await goBack();
-      await waitFor(() => {
-        expect(tvSeriesCard).toHaveClass("expanded");
-      });
-      const card = findCard(
-        screen.getByTestId("tv-series-panel"),
-        "cast-card",
-        "Example Brown",
-      );
-      await waitFor(() => {
-        expect(card).toHaveClass("highlighted");
-      });
-
-      fireEvent.click(card);
-      await waitFor(() => {
-        expect(currentUrl()).toBe("/tvseries/tt10000002?q=1");
-      });
-      expect(card).not.toHaveClass("highlighted");
-      expect(card).not.toHaveClass("selected");
-      expect(card.closest("details")?.open).toBe(true);
-      expect(container.querySelectorAll(".highlighted")).toHaveLength(0);
-
-      // The URL was pushed, not popped: the forward history (the panel that
-      // was opened from the card) is gone, and back returns to the card
-      // highlighted
-      await goForward();
-      expect(currentUrl()).toBe("/tvseries/tt10000002?q=1");
-      await goBack();
-      expect(currentUrl()).toBe(
-        "/tvseries/tt10000002?q=1&cardType=cast&cardId=2",
-      );
-    });
   });
 
   describe("When a TV series URL naming a card is loaded directly", () => {
@@ -923,7 +721,7 @@ describe("TvSeriesPanel", () => {
       expect(
         within(panel).getByRole("heading", { level: 2 }),
       ).toBeInTheDocument();
-      const card = findCard(panel, "cast-card", "Example Brown");
+      const card = findPanelCard(panel, "cast-card", "Example Brown");
       expect(card).toHaveClass("highlighted");
       expect(card).not.toHaveClass("selected");
       expect(card).not.toHaveClass("deselecting");

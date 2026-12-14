@@ -8,7 +8,8 @@ public static class AppLog
 {
     // The logger for the code calling this, whose class and method are then logged with the message (see the console's
     // outputTemplate in appsettings.json), e.g. "MovieEndpoint.GetImdbId". Log through this instead of Serilog's own
-    // static Log: AppLog.Here().Debug(...). The compiler fills in both parameters, so never pass them.
+    // static Log: AppLog.Here().Debug(...). The compiler fills in both parameters, so never pass them (other than to
+    // pass on the ones the compiler filled in for a helper's own caller, as EndpointHelper.OrNullOnFailure does).
     //
     // The class is taken from the name of the file, so it is only right for a class in a file of its own name. Code
     // without a method name of its own is logged by class alone: constructors, and Program.cs (top-level statements).

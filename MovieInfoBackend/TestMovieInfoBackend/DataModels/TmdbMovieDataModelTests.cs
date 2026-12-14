@@ -4,42 +4,16 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbMovieDataModelTests
 {
-    private readonly string tmdbHttpClientMovieCreditsResponse;
-    private readonly string tmdbHttpClientMovieResponse;
-
-    public TmdbMovieDataModelTests()
-    {
-        // Arrange
-
-        string testMovieCreditsDataFilename = "TmdbHttpClientMovieCreditsResponse.json";
-        string testMovieDataFilename = "TmdbHttpClientMovieResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testMovieCreditsDataFilename}"))
-        {
-            tmdbHttpClientMovieCreditsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientMovieCreditsResponse))
-        {
-            throw new ArgumentException($"{testMovieCreditsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testMovieDataFilename}"))
-        {
-            tmdbHttpClientMovieResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientMovieResponse))
-        {
-            throw new ArgumentException($"{testMovieDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string tmdbHttpClientMovieCreditsResponse = TestFiles.Read("TmdbHttpClientMovieCreditsResponse.json");
+    private readonly string tmdbHttpClientMovieResponse = TestFiles.Read("TmdbHttpClientMovieResponse.json");
 
     [Fact]
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
 
-        TmdbMovieResponseDataModel? movieResponse = TmdbHttpClient.GetMovieModelFromResponse(tmdbHttpClientMovieResponse);
-        TmdbMovieCreditsResponseDataModel? movieCreditsResponse = TmdbHttpClient.GetMovieCreditsModelFromResponse(tmdbHttpClientMovieCreditsResponse);
+        TmdbMovieResponseDataModel? movieResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieResponseDataModel>(tmdbHttpClientMovieResponse);
+        TmdbMovieCreditsResponseDataModel? movieCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieCreditsResponseDataModel>(tmdbHttpClientMovieCreditsResponse);
 
         // Assert
 
@@ -105,8 +79,8 @@ public class TmdbMovieDataModelTests
     {
         // Act
 
-        TmdbMovieResponseDataModel? movieResponse = TmdbHttpClient.GetMovieModelFromResponse(tmdbHttpClientMovieResponse);
-        TmdbMovieCreditsResponseDataModel? movieCreditsResponse = TmdbHttpClient.GetMovieCreditsModelFromResponse(tmdbHttpClientMovieCreditsResponse);
+        TmdbMovieResponseDataModel? movieResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieResponseDataModel>(tmdbHttpClientMovieResponse);
+        TmdbMovieCreditsResponseDataModel? movieCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieCreditsResponseDataModel>(tmdbHttpClientMovieCreditsResponse);
 
         // Assert
 

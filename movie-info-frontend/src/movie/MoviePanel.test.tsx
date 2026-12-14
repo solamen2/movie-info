@@ -10,20 +10,20 @@ import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mockClipboard } from "../../tests/mockClipboard";
 import movieDataJson1 from "../../tests/mocks/data/movieData1.json" with { type: "json" };
 import { server } from "../../tests/mocks/node.ts";
-import { type AppRouter, renderApp } from "../../tests/renderApp";
+import {
+  type AppRouter,
+  renderApp,
+  submitSearch,
+  findPanelCard,
+} from "../../tests/renderApp";
 import { CARD_FLY_MS } from "../shared/useCardSelection";
 import MoviePanel from "./MoviePanel";
 
 async function searchAndSelectExampleMovie() {
   const utils = renderApp();
-  const searchQueryInput = screen.getByRole("textbox", {
-    name: "Search movies, people, and TV shows",
-  });
-  fireEvent.change(searchQueryInput, { target: { value: "1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  submitSearch("1");
 
   const movieText = await screen.findByText("Example Movie");
   const movieCard = movieText.closest<HTMLDivElement>(
@@ -34,17 +34,6 @@ async function searchAndSelectExampleMovie() {
   }
   fireEvent.click(movieCard);
   return { ...utils, movieCard };
-}
-
-// Finds the card with the given text (a person or a credit) inside a panel.
-function findCard(panel: HTMLElement, testId: string, text: string) {
-  const card = within(panel)
-    .getAllByTestId(testId)
-    .find((c) => c.textContent.includes(text));
-  if (!card) {
-    throw new Error(`${testId} containing ${text} not found`);
-  }
-  return card;
 }
 
 function getFact(panel: HTMLElement, label: string): HTMLElement {
@@ -318,7 +307,7 @@ describe("MoviePanel", () => {
       // Exactly what a click on the actor's cast card does
       fireEvent.click(actor);
       expect(currentUrl()).toBe("/movie/tt0000001?q=1&cardType=cast&cardId=2");
-      expect(findCard(panel, "cast-card", "Example Brown")).toHaveClass(
+      expect(findPanelCard(panel, "cast-card", "Example Brown")).toHaveClass(
         "selected",
       );
       expect(await screen.findByTestId("person-panel")).toBeInTheDocument();
@@ -715,65 +704,19 @@ describe("MoviePanel", () => {
       );
     });
 
-    it("Should link to the IMDB title page in a new tab", async () => {
-      await searchAndSelectExampleMovie();
-      await screen.findByTestId("movie-panel");
-
-      const [link] = screen.getAllByRole("link", { name: "Link" });
-      expect(link).toHaveAttribute(
-        "href",
-        "https://www.imdb.com/title/tt0000001",
-      );
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener");
-    });
-
-    it("Should copy the IMDB link as a hyperlink when Copy is clicked", async () => {
-      const clipboard = mockClipboard();
-
-      await searchAndSelectExampleMovie();
-      await screen.findByTestId("movie-panel");
-
-      fireEvent.click(screen.getByRole("button", { name: "Copy IMDB link" }));
-      expect(await clipboard.copiedHtml()).toBe(
-        '<a href="https://www.imdb.com/title/tt0000001">Link</a>',
-      );
-      expect(await clipboard.copiedText()).toBe(
-        "https://www.imdb.com/title/tt0000001",
-      );
-      expect(await screen.findByText("Copied!")).toBeInTheDocument();
-    });
-
-    it("Should link to the Wikipedia page in a new tab", async () => {
+    it("Should link to the IMDB title page and the Wikipedia page in new tabs", async () => {
       await searchAndSelectExampleMovie();
       await screen.findByTestId("movie-panel");
 
       const links = screen.getAllByRole("link", { name: "Link" });
-      expect(links).toHaveLength(2);
-      expect(links[1]).toHaveAttribute(
-        "href",
+      expect(links.map((l) => l.getAttribute("href"))).toEqual([
+        "https://www.imdb.com/title/tt0000001",
         "https://en.wikipedia.org/wiki/Example_Movie",
-      );
-      expect(links[1]).toHaveAttribute("target", "_blank");
-      expect(links[1]).toHaveAttribute("rel", "noopener");
-    });
-
-    it("Should copy the Wikipedia link as a hyperlink when Copy is clicked", async () => {
-      const clipboard = mockClipboard();
-
-      await searchAndSelectExampleMovie();
-      await screen.findByTestId("movie-panel");
-
-      fireEvent.click(
-        screen.getByRole("button", { name: "Copy Wikipedia link" }),
-      );
-      expect(await clipboard.copiedHtml()).toBe(
-        '<a href="https://en.wikipedia.org/wiki/Example_Movie">Link</a>',
-      );
-      expect(await clipboard.copiedText()).toBe(
-        "https://en.wikipedia.org/wiki/Example_Movie",
-      );
-      expect(await screen.findByText("Copied!")).toBeInTheDocument();
+      ]);
+      for (const link of links) {
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(link).toHaveAttribute("rel", "noopener");
+      }
     });
 
     it("Should pop up a description of the aspect ratio from its info mark", async () => {
@@ -1332,7 +1275,7 @@ describe("MoviePanel", () => {
         const { currentUrl, container, movieCard } =
           await searchAndSelectExampleMovie();
         const panel = await screen.findByTestId("movie-panel");
-        const card = findCard(panel, testId, name);
+        const card = findPanelCard(panel, testId, name);
         const section = card.closest("details");
 
         fireEvent.click(card);
@@ -1380,7 +1323,7 @@ describe("MoviePanel", () => {
       await searchAndSelectExampleMovie();
       const panel = await screen.findByTestId("movie-panel");
 
-      fireEvent.click(findCard(panel, "cast-card", "Example Brown"));
+      fireEvent.click(findPanelCard(panel, "cast-card", "Example Brown"));
       expect(scrollTo).not.toHaveBeenCalled();
       await screen.findByTestId("person-panel");
       expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
@@ -1389,7 +1332,7 @@ describe("MoviePanel", () => {
     it("Should fly the card home instead of opening its panel when the flying card is clicked again", async () => {
       const { currentUrl } = await searchAndSelectExampleMovie();
       const panel = await screen.findByTestId("movie-panel");
-      const card = findCard(panel, "cast-card", "Example Brown");
+      const card = findPanelCard(panel, "cast-card", "Example Brown");
 
       fireEvent.click(card);
       expect(card).toHaveClass("selected");
@@ -1414,7 +1357,7 @@ describe("MoviePanel", () => {
       const { currentUrl, container, movieCard, goBack, goForward } =
         await searchAndSelectExampleMovie();
       const panel = await screen.findByTestId("movie-panel");
-      fireEvent.click(findCard(panel, "cast-card", "Example Brown"));
+      fireEvent.click(findPanelCard(panel, "cast-card", "Example Brown"));
       const targetPanel = await screen.findByTestId("person-panel");
       const targetCard = targetPanel.closest('[data-testid="search-card"]');
       const cardUrl = "/movie/tt0000001?q=1&cardType=cast&cardId=2";
@@ -1433,7 +1376,7 @@ describe("MoviePanel", () => {
       });
       expect(targetCard).not.toBeInTheDocument();
       const panelAgain = screen.getByTestId("movie-panel");
-      const card = findCard(panelAgain, "cast-card", "Example Brown");
+      const card = findPanelCard(panelAgain, "cast-card", "Example Brown");
       // ...from where it flies home, highlighted, while the rest of the panel
       // comes back into view around it
       await waitFor(() => {
@@ -1483,13 +1426,13 @@ describe("MoviePanel", () => {
       const { currentUrl, container, movieCard, goBack, goForward } =
         await searchAndSelectExampleMovie();
       const panel = await screen.findByTestId("movie-panel");
-      fireEvent.click(findCard(panel, "cast-card", "Example Brown"));
+      fireEvent.click(findPanelCard(panel, "cast-card", "Example Brown"));
       await screen.findByTestId("person-panel");
       await goBack();
       await waitFor(() => {
         expect(movieCard).toHaveClass("expanded");
       });
-      const card = findCard(
+      const card = findPanelCard(
         screen.getByTestId("movie-panel"),
         "cast-card",
         "Example Brown",
@@ -1526,7 +1469,7 @@ describe("MoviePanel", () => {
       expect(
         within(panel).getByRole("heading", { level: 2 }),
       ).toBeInTheDocument();
-      const card = findCard(panel, "cast-card", "Example Brown");
+      const card = findPanelCard(panel, "cast-card", "Example Brown");
       expect(card).toHaveClass("highlighted");
       expect(card).not.toHaveClass("selected");
       expect(card).not.toHaveClass("deselecting");

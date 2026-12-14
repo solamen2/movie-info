@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { type PersonTvSeriesCrew } from "./personTypes";
-import TvSeriesCrewCard from "./TvSeriesCrewCard";
+import TvSeriesCreditCard from "./TvSeriesCreditCard";
 
 const credit: PersonTvSeriesCrew = {
   id: "c1",
@@ -17,10 +17,11 @@ const credit: PersonTvSeriesCrew = {
   job: "Executive Producer",
 };
 
-describe("TvSeriesCrewCard", () => {
+describe("TvSeriesCreditCard", () => {
   it("Should label the date of the person's first credit as their first appearance", () => {
     render(
-      <TvSeriesCrewCard
+      <TvSeriesCreditCard
+        testId="tv-series-crew-card"
         credit={credit}
         selected={false}
         deselecting={false}
@@ -35,7 +36,8 @@ describe("TvSeriesCrewCard", () => {
 
   it("Should label the date the series first aired as such when the credit has no date of its own", () => {
     render(
-      <TvSeriesCrewCard
+      <TvSeriesCreditCard
+        testId="tv-series-crew-card"
         credit={{ ...credit, firstCreditAirDate: null }}
         selected={false}
         deselecting={false}

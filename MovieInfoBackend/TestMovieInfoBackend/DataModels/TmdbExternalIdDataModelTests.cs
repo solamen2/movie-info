@@ -4,66 +4,20 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbExternalIdDataModelTests
 {
-    private readonly string tmdbHttpClientMovieExternalIdsResponse;
-    private readonly string tmdbHttpClientPersonExternalIdsResponse;
-    private readonly string tmdbHttpClientTvEpisodeExternalIdsResponse;
-    private readonly string tmdbHttpClientTvSeriesExternalIdsResponse;
-
-    public TmdbExternalIdDataModelTests()
-    {
-        // Arrange
-
-        string testMovieExternalIdsDataFilename = "TmdbHttpClientMovieExternalIdsResponse.json";
-        string testPersonExternalIdsDataFilename = "TmdbHttpClientPersonExternalIdsResponse.json";
-        string testTvEpisodeExternalIdsDataFilename = "TmdbHttpClientTvEpisodeExternalIdsResponse.json";
-        string testTvSeriesExternalIdsDataFilename = "TmdbHttpClientTvSeriesExternalIdsResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testMovieExternalIdsDataFilename}"))
-        {
-            tmdbHttpClientMovieExternalIdsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientMovieExternalIdsResponse))
-        {
-            throw new ArgumentException($"{testMovieExternalIdsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testPersonExternalIdsDataFilename}"))
-        {
-            tmdbHttpClientPersonExternalIdsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientPersonExternalIdsResponse))
-        {
-            throw new ArgumentException($"{testPersonExternalIdsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvEpisodeExternalIdsDataFilename}"))
-        {
-            tmdbHttpClientTvEpisodeExternalIdsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvEpisodeExternalIdsResponse))
-        {
-            throw new ArgumentException($"{testTvEpisodeExternalIdsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeriesExternalIdsDataFilename}"))
-        {
-            tmdbHttpClientTvSeriesExternalIdsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeriesExternalIdsResponse))
-        {
-            throw new ArgumentException($"{testTvSeriesExternalIdsDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string tmdbHttpClientMovieExternalIdsResponse = TestFiles.Read("TmdbHttpClientMovieExternalIdsResponse.json");
+    private readonly string tmdbHttpClientPersonExternalIdsResponse = TestFiles.Read("TmdbHttpClientPersonExternalIdsResponse.json");
+    private readonly string tmdbHttpClientTvEpisodeExternalIdsResponse = TestFiles.Read("TmdbHttpClientTvEpisodeExternalIdsResponse.json");
+    private readonly string tmdbHttpClientTvSeriesExternalIdsResponse = TestFiles.Read("TmdbHttpClientTvSeriesExternalIdsResponse.json");
 
     [Fact]
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
 
-        TmdbMovieExternalIdsResponseDataModel? movieExternalIdsResponse = TmdbHttpClient.GetMovieExternalIdsModelFromResponse(tmdbHttpClientMovieExternalIdsResponse);
-        TmdbPersonExternalIdsResponseDataModel? personExternalIdsResponse = TmdbHttpClient.GetPersonExternalIdsModelFromResponse(tmdbHttpClientPersonExternalIdsResponse);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse = TmdbHttpClient.GetTvEpisodeExternalIdsModelFromResponse(tmdbHttpClientTvEpisodeExternalIdsResponse);
-        TmdbTvSeriesExternalIdsResponseDataModel? tvSeriesExternalIdsResponse = TmdbHttpClient.GetTvSeriesExternalIdsModelFromResponse(tmdbHttpClientTvSeriesExternalIdsResponse);
+        TmdbMovieExternalIdsResponseDataModel? movieExternalIdsResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieExternalIdsResponseDataModel>(tmdbHttpClientMovieExternalIdsResponse);
+        TmdbPersonExternalIdsResponseDataModel? personExternalIdsResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonExternalIdsResponseDataModel>(tmdbHttpClientPersonExternalIdsResponse);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeExternalIdsResponseDataModel>(tmdbHttpClientTvEpisodeExternalIdsResponse);
+        TmdbTvSeriesExternalIdsResponseDataModel? tvSeriesExternalIdsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesExternalIdsResponseDataModel>(tmdbHttpClientTvSeriesExternalIdsResponse);
 
         // Assert
 
@@ -100,10 +54,10 @@ public class TmdbExternalIdDataModelTests
     {
         // Act
 
-        TmdbMovieExternalIdsResponseDataModel? movieExternalIdsResponse = TmdbHttpClient.GetMovieExternalIdsModelFromResponse(tmdbHttpClientMovieExternalIdsResponse);
-        TmdbPersonExternalIdsResponseDataModel? personExternalIdsResponse = TmdbHttpClient.GetPersonExternalIdsModelFromResponse(tmdbHttpClientPersonExternalIdsResponse);
-        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse = TmdbHttpClient.GetTvEpisodeExternalIdsModelFromResponse(tmdbHttpClientTvEpisodeExternalIdsResponse);
-        TmdbTvSeriesExternalIdsResponseDataModel? tvSeriesExternalIdsResponse = TmdbHttpClient.GetTvSeriesExternalIdsModelFromResponse(tmdbHttpClientTvSeriesExternalIdsResponse);
+        TmdbMovieExternalIdsResponseDataModel? movieExternalIdsResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieExternalIdsResponseDataModel>(tmdbHttpClientMovieExternalIdsResponse);
+        TmdbPersonExternalIdsResponseDataModel? personExternalIdsResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonExternalIdsResponseDataModel>(tmdbHttpClientPersonExternalIdsResponse);
+        TmdbTvEpisodeExternalIdsResponseDataModel? tvEpisodeExternalIdsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeExternalIdsResponseDataModel>(tmdbHttpClientTvEpisodeExternalIdsResponse);
+        TmdbTvSeriesExternalIdsResponseDataModel? tvSeriesExternalIdsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesExternalIdsResponseDataModel>(tmdbHttpClientTvSeriesExternalIdsResponse);
 
         // Assert
 

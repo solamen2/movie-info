@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import searchDataJson1 from "../../tests/mocks/data/searchData1.json" with { type: "json" };
 import { server } from "../../tests/mocks/node";
-import { findResultCards, renderApp } from "../../tests/renderApp";
+import {
+  findResultCards,
+  renderApp,
+  submitSearch,
+} from "../../tests/renderApp";
 import { SEARCH_AUTO_SUBMIT_MS } from "../utilities/constants";
 
 function typeQuery(value: string) {
@@ -27,18 +31,12 @@ describe("SuggestionSearch", () => {
   describe("When using search terms with results", () => {
     it("Should return search results", async () => {
       renderApp();
-      const searchQueryInput = screen.getByRole("textbox", {
-        name: "Search movies, people, and TV shows",
-      });
-      fireEvent.change(searchQueryInput, { target: { value: "1" } });
-      const searchButton = screen.getByRole("button", { name: "Search" });
-      fireEvent.click(searchButton);
+      submitSearch("1");
       await findResultCards(8);
       // The number of results is only ever mentioned when it is zero
       expect(screen.queryByText(/results\./)).not.toBeInTheDocument();
 
-      fireEvent.change(searchQueryInput, { target: { value: "2" } });
-      fireEvent.click(searchButton);
+      submitSearch("2");
       await findResultCards(5);
     });
   });
@@ -65,12 +63,7 @@ describe("SuggestionSearch", () => {
   describe("When using search terms with no results", () => {
     it("Should show 'No results. Please try another search.'", async () => {
       renderApp();
-      const searchQueryInput = screen.getByRole("textbox", {
-        name: "Search movies, people, and TV shows",
-      });
-      fireEvent.change(searchQueryInput, { target: { value: "empty" } });
-      const searchButton = screen.getByRole("button", { name: "Search" });
-      fireEvent.click(searchButton);
+      submitSearch("empty");
       const noSearchResults = await screen.findByText(
         "No results. Please try another search.",
       );
@@ -82,12 +75,7 @@ describe("SuggestionSearch", () => {
   describe("When using a bad search term", () => {
     it("Should show the 404 error and suggest another search", async () => {
       renderApp();
-      const searchQueryInput = screen.getByRole("textbox", {
-        name: "Search movies, people, and TV shows",
-      });
-      fireEvent.change(searchQueryInput, { target: { value: "error" } });
-      const searchButton = screen.getByRole("button", { name: "Search" });
-      fireEvent.click(searchButton);
+      submitSearch("error");
       const errorSearchResults = await screen.findByText(
         "Search failed with status 404: Not a valid search query for mock. Please try another search.",
       );

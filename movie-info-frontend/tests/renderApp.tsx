@@ -1,4 +1,11 @@
-import { act, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { expect } from "vitest";
 
@@ -35,4 +42,40 @@ export async function findResultCards(count: number): Promise<Element[]> {
   return [
     ...document.querySelectorAll('[data-testid="search-card"]:not(.stand-in)'),
   ];
+}
+
+// Types a query into the search box and submits it with the Search button.
+// Returns the search box.
+export function submitSearch(text: string): HTMLElement {
+  const searchQueryInput = screen.getByRole("textbox", {
+    name: "Search movies, people, and TV shows",
+  });
+  fireEvent.change(searchQueryInput, { target: { value: text } });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  return searchQueryInput;
+}
+
+// Resolves to the search result card with the given text in it.
+export async function findSearchCard(name: string): Promise<HTMLDivElement> {
+  const text = await screen.findByText(name);
+  const card = text.closest<HTMLDivElement>('[data-testid="search-card"]');
+  if (!card) {
+    throw new Error(`Search card for ${name} not found`);
+  }
+  return card;
+}
+
+// The card with the given text (a person or a credit) inside a panel.
+export function findPanelCard(
+  panel: HTMLElement,
+  testId: string,
+  text: string,
+): HTMLElement {
+  const card = within(panel)
+    .getAllByTestId(testId)
+    .find((c) => c.textContent.includes(text));
+  if (!card) {
+    throw new Error(`${testId} containing ${text} not found`);
+  }
+  return card;
 }

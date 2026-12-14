@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import tvSeasonDataJson1 from "../../tests/mocks/data/tvSeasonData1.json" with { type: "json" };
 import { server } from "../../tests/mocks/node.ts";
-import { type AppRouter, renderApp } from "../../tests/renderApp";
+import { type AppRouter, renderApp, submitSearch } from "../../tests/renderApp";
 import TvSeasonPanel from "./TvSeasonPanel";
 
 const SERIES_URL = "/tvseries/tt10000002?q=1";
@@ -31,11 +31,7 @@ function findSeasonCard(name: string) {
 // Search, open the TV series panel, and click Expand on its first season card.
 async function searchAndSelectExampleSeason() {
   const utils = renderApp();
-  const searchQueryInput = screen.getByRole("textbox", {
-    name: "Search movies, people, and TV shows",
-  });
-  fireEvent.change(searchQueryInput, { target: { value: "1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  submitSearch("1");
 
   const tvSeriesText = await screen.findByText("Example TV Series");
   const tvSeriesCard = tvSeriesText.closest<HTMLDivElement>(

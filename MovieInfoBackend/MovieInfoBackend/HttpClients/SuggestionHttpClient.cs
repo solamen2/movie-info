@@ -25,15 +25,9 @@ public class SuggestionHttpClient
 
     public async Task<SuggestionsResponseDataModel?> GetSuggestions(string searchQuery)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"suggestion/a/{Uri.EscapeDataString(searchQuery)}.json");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
+        string? responseJsonString = await _httpClient.GetStringOrNull($"suggestion/a/{Uri.EscapeDataString(searchQuery)}.json");
 
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetModelFromResponse(responseJsonString);
+        return responseJsonString == null ? null : GetModelFromResponse(responseJsonString);
     }
 
     public static SuggestionsResponseDataModel? GetModelFromResponse(string responseJsonString)

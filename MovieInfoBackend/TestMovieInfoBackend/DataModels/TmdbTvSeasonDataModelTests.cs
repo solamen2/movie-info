@@ -4,30 +4,14 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbTvSeasonDataModelTests
 {
-    private readonly string tmdbHttpClientTvSeasonResponse;
-
-    public TmdbTvSeasonDataModelTests()
-    {
-        // Arrange
-
-        string testTvSeasonDataFilename = "TmdbHttpClientTvSeasonResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeasonDataFilename}"))
-        {
-            tmdbHttpClientTvSeasonResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeasonResponse))
-        {
-            throw new ArgumentException($"{testTvSeasonDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string tmdbHttpClientTvSeasonResponse = TestFiles.Read("TmdbHttpClientTvSeasonResponse.json");
 
     [Fact]
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
 
-        TmdbTvSeasonResponseDataModel? tvSeasonResponse = TmdbHttpClient.GetTvSeasonModelFromResponse(tmdbHttpClientTvSeasonResponse);
+        TmdbTvSeasonResponseDataModel? tvSeasonResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeasonResponseDataModel>(tmdbHttpClientTvSeasonResponse);
 
         // Assert
 
@@ -96,7 +80,7 @@ public class TmdbTvSeasonDataModelTests
     {
         // Act
 
-        TmdbTvSeasonResponseDataModel? tvSeasonResponse = TmdbHttpClient.GetTvSeasonModelFromResponse(tmdbHttpClientTvSeasonResponse);
+        TmdbTvSeasonResponseDataModel? tvSeasonResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeasonResponseDataModel>(tmdbHttpClientTvSeasonResponse);
 
         // Assert
 

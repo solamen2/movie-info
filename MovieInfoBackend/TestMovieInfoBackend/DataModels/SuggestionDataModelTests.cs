@@ -4,34 +4,8 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class SuggestionDataModelTests
 {
-    private readonly string suggestionHttpClientResponse1;
-    private readonly string suggestionHttpClientResponse2;
-
-    public SuggestionDataModelTests()
-    {
-        // Arrange
-
-        string testDataFilename1 = "SuggestionHttpClientResponse1.json";
-        string testDataFilename2 = "SuggestionHttpClientResponse2.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testDataFilename1}"))
-        {
-            suggestionHttpClientResponse1 = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(suggestionHttpClientResponse1))
-        {
-            throw new ArgumentException($"{testDataFilename1} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testDataFilename2}"))
-        {
-            suggestionHttpClientResponse2 = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(suggestionHttpClientResponse2))
-        {
-            throw new ArgumentException($"{testDataFilename2} is not valid test data.");
-        }
-    }
+    private readonly string suggestionHttpClientResponse1 = TestFiles.Read("SuggestionHttpClientResponse1.json");
+    private readonly string suggestionHttpClientResponse2 = TestFiles.Read("SuggestionHttpClientResponse2.json");
 
     [Theory]
     [InlineData("tt0111161", true)]

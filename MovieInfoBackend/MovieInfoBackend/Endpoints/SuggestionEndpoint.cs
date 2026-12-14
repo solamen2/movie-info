@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -14,67 +13,35 @@ namespace MovieInfoBackend.Endpoints;
 public class SuggestionEndpoint
 {
     public const string CachePrefix = "suggestions-";
+    public const string ItemCachePrefix = "suggestion-";
 
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/search", [Authorize]
         async (
                 string searchQuery,
-                ClaimsPrincipal user,
                 [FromServices] SuggestionHttpClient suggestionHttpClient,
                 [FromServices] IMemoryCache cache) =>
             {
                 searchQuery = RequestTextHelper.WithoutLineBreaks(searchQuery);
 
-                try
+                string suggestionsCacheKey = CachePrefix + searchQuery;
+                if (cache.TryGetValue(suggestionsCacheKey, out IResult? cachedSuggestions) && cachedSuggestions != null)
                 {
-                    string suggestionsCacheKey = CachePrefix + searchQuery;  // NOTE: We may not hit the cache that often for suggestions, but being a bit paranoid here to minimize impact
-
-                    if (!cache.TryGetValue(suggestionsCacheKey, out IResult? suggestionViewModelsJson))
-                    {
-                        SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions(searchQuery);
-
-                        List<SuggestionViewModel> suggestionViewModels = [];
-                        if (suggestionsResponse?.Suggestions is not { Length: > 0 })
-                        {
-                            return Results.Json(suggestionViewModels);  // empty array, so the frontend can always parse the body as JSON
-                        }
-
-                        foreach (SuggestionDataModel suggestionDataModel in suggestionsResponse.Suggestions)
-                        {
-                            if (!suggestionDataModel.IsTitleOrPerson)
-                            {
-                                continue;
-                            }
-
-                            suggestionViewModels.Add(new SuggestionViewModel(suggestionDataModel));
-                        }
-
-                        string username = user?.Identity?.Name ?? "<no username found>";
-                        AppLog.Here().Debug($"Username: {username}");
-                        AppLog.Here().Debug($"Suggestions:\n\n{suggestionsResponse}\n\n");   // NOTE: Not destructuring using @ operator because Serilog doesn't let you configure output easily
-                                                                                             // (and Seq doesn't support Azure Container Apps, so it's not used in this app)
-
-                        suggestionViewModelsJson = Results.Json(suggestionViewModels);
-
-                        MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
-                            .SetSize(1)
-                            .SetAbsoluteExpiration(TimeSpan.FromDays(1))
-                            .SetSlidingExpiration(TimeSpan.FromHours(1));
-                        cache.Set(suggestionsCacheKey, suggestionViewModelsJson, cacheEntryOptions);
-                    }
-
-                    return suggestionViewModelsJson;
+                    return cachedSuggestions;
                 }
-                catch (Exception e)
+
+                SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions(searchQuery);
+                if (suggestionsResponse?.Suggestions is not { Length: > 0 })
                 {
-                    string username = user.Identity?.Name ?? "<no username found>";
-
-                    AppLog.Here().ForContext("Username", username)
-                        .Error(e, $"An error occurred while processing the /search request '{searchQuery}'.");
-
-                    throw;
+                    // An empty array, so the frontend can always parse the body as JSON. Not cached: IMDB may just not have answered.
+                    return Results.Json(Array.Empty<SuggestionViewModel>());
                 }
+
+                return cache.CacheJson(suggestionsCacheKey, suggestionsResponse.Suggestions
+                    .Where(suggestionDataModel => suggestionDataModel.IsTitleOrPerson)
+                    .Select(suggestionDataModel => new SuggestionViewModel(suggestionDataModel))
+                    .ToList());
             }
         )
         .WithSummary("Search")
@@ -82,5 +49,24 @@ public class SuggestionEndpoint
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
+    }
+
+    // The suggestion for the movie, TV series or person with the given IMDB ID, which is where its name, year and
+    // picture come from: IMDB is searched for the ID itself. Null when IMDB gave no answer, or none for that ID.
+    public static async Task<SuggestionViewModel?> GetSuggestionViewModel(string imdbId, SuggestionHttpClient suggestionHttpClient, IMemoryCache cache)
+    {
+        string suggestionCacheKey = ItemCachePrefix + imdbId;
+
+        if (!cache.TryGetValue(suggestionCacheKey, out SuggestionViewModel? suggestionViewModel) || suggestionViewModel == null)
+        {
+            SuggestionDataModel? suggestionDataModel = (await suggestionHttpClient.GetSuggestions(imdbId))?.FindByItemId(imdbId);
+            if (suggestionDataModel == null)
+            {
+                return null;
+            }
+            suggestionViewModel = cache.SetForADay(suggestionCacheKey, new SuggestionViewModel(suggestionDataModel));
+        }
+
+        return suggestionViewModel;
     }
 }

@@ -10,34 +10,14 @@ namespace TestMovieInfoBackend.HttpClients;
 
 public class OscarsHttpClientTests
 {
-    private readonly string oscarsResponse;
+    private readonly string oscarsResponse = TestFiles.Read("OscarsHttpClientResponse.tsv");
     private readonly int oscarsResponseRowCount;  // The file's lines less its header, so the file can grow
 
     public OscarsHttpClientTests()
     {
         // Arrange
 
-        oscarsResponse = ReadTestData("OscarsHttpClientResponse.tsv");
         oscarsResponseRowCount = oscarsResponse.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
-    }
-
-    private static string ReadTestData(string filename)
-    {
-        string testData;
-        using (StreamReader sr = File.OpenText($"../../../TestData/{filename}"))
-        {
-            testData = sr.ReadToEnd();
-        }
-        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
-    }
-
-    // Each test gets its own (empty) cache, like the app's singleton IMemoryCache
-    private static IMemoryCache GetMemoryCache()
-    {
-        ServiceCollection services = new();
-        services.AddMemoryCache();
-        ServiceProvider serviceProvider = services.BuildServiceProvider();
-        return serviceProvider.GetRequiredService<IMemoryCache>();
     }
 
     // A client whose every request gets the given response; recordRequest is called once per request made
@@ -246,7 +226,7 @@ public class OscarsHttpClientTests
     {
         // Arrange
         Uri? requestUri = null;
-        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, GetMemoryCache(), uri => requestUri = uri);
+        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, MockHttp.Cache(), uri => requestUri = uri);
         int ceremonies = OscarsHttpClient.GetModelFromResponse(oscarsResponse)!.Rows.Select(row => row.Ceremony).Distinct().Count();
 
         // Act
@@ -264,7 +244,7 @@ public class OscarsHttpClientTests
     {
         // Arrange
         int requests = 0;
-        IMemoryCache cache = GetMemoryCache();
+        IMemoryCache cache = MockHttp.Cache();
         OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, cache, _ => requests++);
 
         // Act
@@ -288,7 +268,7 @@ public class OscarsHttpClientTests
     {
         // Arrange
         int requests = 0;
-        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, GetMemoryCache(), _ => Interlocked.Increment(ref requests));
+        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, MockHttp.Cache(), _ => Interlocked.Increment(ref requests));
 
         // Act
         OscarsViewModel?[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => oscarsHttpClient.GetOscars()));
@@ -304,7 +284,7 @@ public class OscarsHttpClientTests
     {
         // Arrange
         int requests = 0;
-        IMemoryCache cache = GetMemoryCache();
+        IMemoryCache cache = MockHttp.Cache();
         OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, "<html>Not the dataset</html>", cache, _ => requests++);
 
         // Act
@@ -325,7 +305,7 @@ public class OscarsHttpClientTests
     public async Task GetOscars_NotOk_ReturnsNull(HttpStatusCode statusCode)
     {
         // Arrange
-        IMemoryCache cache = GetMemoryCache();
+        IMemoryCache cache = MockHttp.Cache();
         OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(statusCode, "Not Found", cache);
 
         // Act

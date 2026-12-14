@@ -6,44 +6,18 @@ namespace TestMovieInfoBackend.ViewModels;
 
 public class TvSeasonViewModelTests
 {
-    private readonly string tmdbHttpClientTvSeasonResponse;
-    private readonly string tmdbHttpClientTvSeasonWatchProvidersResponse;
-
-    public TvSeasonViewModelTests()
-    {
-        // Arrange
-
-        string testTvSeasonDataFilename = "TmdbHttpClientTvSeasonResponse.json";
-        string testTvSeasonWatchProvidersDataFilename = "TmdbHttpClientTvSeasonWatchProvidersResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeasonDataFilename}"))
-        {
-            tmdbHttpClientTvSeasonResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeasonResponse))
-        {
-            throw new ArgumentException($"{testTvSeasonDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeasonWatchProvidersDataFilename}"))
-        {
-            tmdbHttpClientTvSeasonWatchProvidersResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeasonWatchProvidersResponse))
-        {
-            throw new ArgumentException($"{testTvSeasonWatchProvidersDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string tmdbHttpClientTvSeasonResponse = TestFiles.Read("TmdbHttpClientTvSeasonResponse.json");
+    private readonly string tmdbHttpClientTvSeasonWatchProvidersResponse = TestFiles.Read("TmdbHttpClientTvSeasonWatchProvidersResponse.json");
 
     [Fact]
     public void GetViewModelFromDataModel_ValidDataModel_ReturnsValidViewModel()
     {
         // Arrange (continued)
 
-        TmdbTvSeasonResponseDataModel? tmdbTvSeasonResponse = TmdbHttpClient.GetTvSeasonModelFromResponse(tmdbHttpClientTvSeasonResponse);
+        TmdbTvSeasonResponseDataModel? tmdbTvSeasonResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeasonResponseDataModel>(tmdbHttpClientTvSeasonResponse);
         Assert.NotNull(tmdbTvSeasonResponse);
 
-        TmdbWatchProvidersResponseDataModel? tmdbTvSeasonWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeasonWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tmdbTvSeasonWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeasonWatchProvidersResponse);
         Assert.NotNull(tmdbTvSeasonWatchProvidersResponse);
 
         // Act
@@ -73,7 +47,7 @@ public class TvSeasonViewModelTests
     {
         // Arrange (continued)
 
-        TmdbWatchProvidersResponseDataModel? tmdbTvSeasonWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeasonWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tmdbTvSeasonWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeasonWatchProvidersResponse);
         Assert.NotNull(tmdbTvSeasonWatchProvidersResponse);
 
         TmdbTvSeasonResponseDataModel tmdbTvSeasonResponseDataModel = new()
@@ -213,10 +187,10 @@ public class TvSeasonViewModelTests
     {
         // Arrange (continued)
 
-        TmdbTvSeasonResponseDataModel? tmdbTvSeasonResponse = TmdbHttpClient.GetTvSeasonModelFromResponse(tmdbHttpClientTvSeasonResponse);
+        TmdbTvSeasonResponseDataModel? tmdbTvSeasonResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeasonResponseDataModel>(tmdbHttpClientTvSeasonResponse);
         Assert.NotNull(tmdbTvSeasonResponse);
 
-        TmdbWatchProvidersResponseDataModel? tmdbTvSeasonWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeasonWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tmdbTvSeasonWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeasonWatchProvidersResponse);
         Assert.NotNull(tmdbTvSeasonWatchProvidersResponse);
 
         // Act

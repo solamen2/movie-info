@@ -7,21 +7,11 @@ namespace TestMovieInfoBackend.HttpClients;
 
 public class WikidataHttpClientTests
 {
-    private readonly string movieResponse = ReadTestData("WikidataHttpClientMovieResponse.json");
-    private readonly string tvSeriesResponse = ReadTestData("WikidataHttpClientTvSeriesResponse.json");
-    private readonly string emptyResponse = ReadTestData("WikidataHttpClientEmptyResponse.json");
-    private readonly string malformedResponse = ReadTestData("WikidataHttpClientMalformedResponse.json");
-    private readonly string wikipediaLinkResponse = ReadTestData("WikidataHttpClientWikipediaLinkResponse.json");
-
-    private static string ReadTestData(string filename)
-    {
-        string testData;
-        using (StreamReader sr = File.OpenText($"../../../TestData/{filename}"))
-        {
-            testData = sr.ReadToEnd();
-        }
-        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
-    }
+    private readonly string movieResponse = TestFiles.Read("WikidataHttpClientMovieResponse.json");
+    private readonly string tvSeriesResponse = TestFiles.Read("WikidataHttpClientTvSeriesResponse.json");
+    private readonly string emptyResponse = TestFiles.Read("WikidataHttpClientEmptyResponse.json");
+    private readonly string malformedResponse = TestFiles.Read("WikidataHttpClientMalformedResponse.json");
+    private readonly string wikipediaLinkResponse = TestFiles.Read("WikidataHttpClientWikipediaLinkResponse.json");
 
     // A client whose requests all get the given response, which also records the URIs of all requests made
     private static WikidataHttpClient GetWikidataHttpClient(HttpStatusCode statusCode, string content, List<Uri?>? requestUris = null)
