@@ -12,14 +12,13 @@ public class AuthEndpoint
     public static void Map(WebApplication app)
     {
         app.MapPost($"{ApiRoutePrefix}/logout", async (SignInManager<ApplicationUser> signInManager,
-            [FromBody] EmptyBodyRequest emptyBodyRequest) =>
+            // Not used, but must stay: a required body parameter makes ASP.NET Core answer 415 to anything that is
+            // not JSON and 400 to a missing or null body before this code runs. A form on another site can send
+            // neither a JSON content type nor a JSON body, so it cannot log the user out (CSRF).
+            [FromBody] EmptyBodyRequest _) =>
             {
-                if (emptyBodyRequest != null)
-                {
-                    await signInManager.SignOutAsync();
-                    return Results.Ok();
-                }
-                return Results.Unauthorized();
+                await signInManager.SignOutAsync();
+                return Results.Ok();
             }
         )
         .WithSummary("Logout")
