@@ -281,7 +281,9 @@ CI/CD is performed at the PR level. All unit / integration tests (backend and fr
 
 ## Architecture: Security Scanning
 
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/solamen2/movie-info/badge)](https://scorecard.dev/viewer/?uri=github.com/solamen2/movie-info) (click for breakdown)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/solamen2/movie-info/badge)](https://scorecard.dev/viewer/?uri=github.com/solamen2/movie-info) (click for breakdown, and note that any leftover issues should be either covered in time as more scans run, or aren't appropriate for a solo dev)
+
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18124/badge)](https://www.bestpractices.dev/projects/18124)
 
 This project is scanned for security risks using [OpenSSF Scorecard](https://openssf.org/projects/scorecard/) via GitHub's [scorecard-action](https://github.com/ossf/scorecard-action). Secrets detection is performed via [gitleaks](https://github.com/gitleaks/gitleaks) locally and in CI/CD. [GitHub's secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning) is also turned on along with [push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection), so pushes containing recognized secrets are rejected before making it to the repo. [Dependabot](https://github.com/dependabot) is run weekly with a 7-day cooldown. On every PR, "npm audit" is run to check for frontend vulnerabilities, "dotnet list" is run to check for backend vulnerabilities, and [GitHub's dependency review](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review) flags any newly-added dependency vulnerabilities. [CodeQL](https://codeql.github.com/) analyzes C#, TypeScript, and GitHub Actions. [trivy](https://trivy.dev/) checks for known vulnerabilities, secrets, misconfiguration in the Dockerfile, and builds and scans the Docker image for vulnerabilities.
 
