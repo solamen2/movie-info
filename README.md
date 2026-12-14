@@ -13,6 +13,12 @@ If you'd like to see how the app works, please go to [movieinfo.dev](https://mov
 
 This account is heavily rate-limited, at roughly 30 requests per minute per user, and not much more than that across all users combined. But if the app isn't working after retrying for a couple of minutes, feel free to send me an email and I'll investigate.
 
+## Contributions And Bug Reports
+
+Sorry, this project does not accept contributions, since one of its main purposes is as a portfolio project to show my skills to potential employers. This purpose would be defeated by allowing contributors, so any PRs against it will be closed. Please feel free to fork it for your own purposes, however.
+
+Bug reports are welcome, but please note I will address them using solely code I write myself, due what I said in the previous paragraph.
+
 ## Screenshots
 
 Click screenshots to see them in full size.
