@@ -8,7 +8,8 @@ import {
 } from "../shared/aspectRatioUtils";
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
-import ExternalLinkRow from "../shared/ExternalLinkRow";
+import DetailPanelStatus from "../shared/DetailPanelStatus";
+import DetailPoster from "../shared/DetailPoster";
 import { homepageFact } from "../shared/homepageFact";
 import HorizontalList from "../shared/HorizontalList";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
@@ -16,10 +17,14 @@ import { knownForActorsFact, peopleFact } from "../shared/linkFacts";
 import PlotSection from "../shared/PlotSection";
 import { separatedValues } from "../shared/separatedValues";
 import TitleStatus from "../shared/TitleStatus";
-import { useCardSelection } from "../shared/useCardSelection";
+import {
+  selectionCardProps,
+  useCardSelection,
+} from "../shared/useCardSelection";
 import { useDetailData } from "../shared/useDetailData";
 import { usePanelCards } from "../shared/usePanelCards";
 import WatchProviderSection from "../shared/WatchProviderSection";
+import WikipediaLinkRow from "../shared/WikipediaLinkRow";
 import { usePageTitle } from "../utilities/pageTitle";
 import {
   detailIdQuery,
@@ -83,24 +88,8 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
 
   usePageTitle(tvSeries?.name, 1);
 
-  if (error) {
-    return (
-      <div className="detail-panel">
-        <p className="error-message" role="alert">
-          {error}
-        </p>
-      </div>
-    );
-  }
-
-  if (!tvSeries) {
-    return (
-      <div className="detail-panel">
-        <p className="detail-loading" role="status">
-          Loading TV series details…
-        </p>
-      </div>
-    );
+  if (error || !tvSeries) {
+    return <DetailPanelStatus error={error} what="TV series" />;
   }
 
   const imdbUrl = imdbTitleUrl(tvSeries.imdbId);
@@ -153,15 +142,7 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
       data-testid="tv-series-panel"
     >
       <div className="detail-panel-top">
-        {tvSeries.image ? (
-          <img
-            src={tvSeries.image.imageURL}
-            alt={tvSeries.name}
-            className="detail-poster"
-          />
-        ) : (
-          <div className="detail-poster card-image-placeholder">No image</div>
-        )}
+        <DetailPoster src={tvSeries.image?.imageURL} alt={tvSeries.name} />
         <div className="detail-panel-heading">
           <div className="detail-title detail-title-row">
             <h2>{tvSeries.name}</h2>
@@ -176,11 +157,7 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
             votes={tvSeries.imdbVotes}
             rank={tvSeries.imdbRank}
           />
-          <ExternalLinkRow
-            url={tvSeries.wikipediaLink ?? ""}
-            label="Wikipedia:"
-            copyAriaLabel="Copy Wikipedia link"
-          />
+          <WikipediaLinkRow url={tvSeries.wikipediaLink} />
           <DetailFacts facts={facts} />
         </div>
       </div>
@@ -202,12 +179,7 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
                   tmdbTvSeriesId={tmdbTvSeriesId}
                   tvSeriesImdbId={tvSeries.imdbId}
                   tvSeriesName={tvSeries.name}
-                  selected={seasonSelection.selectedId === seasonId}
-                  expanded={seasonSelection.expandedId === seasonId}
-                  deselecting={
-                    seasonSelection.previouslySelectedId === seasonId &&
-                    seasonSelection.selectedId !== seasonId
-                  }
+                  {...selectionCardProps(seasonSelection, seasonId)}
                   onExpand={() => {
                     void navigate(
                       withQueryParams(location.pathname, location.search, {

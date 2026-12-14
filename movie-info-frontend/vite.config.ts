@@ -16,15 +16,9 @@ export default defineConfig({
           proxy.on("error", (err) => {
             console.log("proxy error", err);
           });
-          proxy.on("proxyReq", (_proxyReq, req) => {
-            console.log("Sending Request to the Target:", req.method, req.url);
-          });
+          // One line per call to the backend, once it has answered
           proxy.on("proxyRes", (proxyRes, req) => {
-            console.log(
-              "Received Response from the Target:",
-              proxyRes.statusCode,
-              req.url,
-            );
+            console.log("API:", req.method, req.url, proxyRes.statusCode);
           });
         },
       },

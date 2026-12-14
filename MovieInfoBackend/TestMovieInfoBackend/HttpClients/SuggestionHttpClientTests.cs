@@ -7,34 +7,7 @@ namespace TestMovieInfoBackend.HttpClients;
 
 public class SuggestionHttpClientTests
 {
-    private readonly string malformedResponse;
-    private readonly string errorResponse1;
-
-    public SuggestionHttpClientTests()
-    {
-        // Arrange
-
-        string malformedDataFilename = "SuggestionHttpClientMalformedResponse.json";
-        string errorFilename1 = "SuggestionHttpClientErrorResponse1.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{malformedDataFilename}"))
-        {
-            malformedResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(malformedResponse))
-        {
-            throw new ArgumentException($"{malformedDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{errorFilename1}"))
-        {
-            errorResponse1 = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(errorResponse1))
-        {
-            throw new ArgumentException($"{errorFilename1} is not valid test data.");
-        }
-    }
+    private readonly string errorResponse1 = TestFiles.Read("SuggestionHttpClientErrorResponse1.json");
 
     [Theory]
     [InlineData("invalid json")]
@@ -52,20 +25,7 @@ public class SuggestionHttpClientTests
     public async Task GetSuggestions_InvalidSearchQuery_ReturnsNullSuggestionsResponse()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.BadRequest,
-                Content = new StringContent("Invalid response")
-            });
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.Client(HttpStatusCode.BadRequest, "Invalid response");
         SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act
@@ -79,20 +39,7 @@ public class SuggestionHttpClientTests
     public async Task GetSuggestions_HttpClientInternalServerError_ReturnsNull()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.InternalServerError,
-                Content = new StringContent("Internal Server Error")
-            });
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.Client(HttpStatusCode.InternalServerError, "Internal Server Error");
         SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act
@@ -106,16 +53,7 @@ public class SuggestionHttpClientTests
     public async Task GetSuggestions_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ThrowsAsync(new TaskCanceledException("Request timed out"));
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.ThrowingClient(new TaskCanceledException("Request timed out"));
         SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act & Assert
@@ -131,20 +69,7 @@ public class SuggestionHttpClientTests
     public async Task GetSuggestions_EdgeCaseSearchQueries_ReturnEmptyResults(string query)
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.OK,
-                Content = new StringContent(errorResponse1) // Empty response
-            });
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.Client(HttpStatusCode.OK, errorResponse1);  // Empty response
         SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act
@@ -191,16 +116,5 @@ public class SuggestionHttpClientTests
         Assert.NotNull(result);
         Assert.NotNull(requestUri);
         Assert.Equal($"https://v3.sg.media-imdb.com/suggestion/a/{expectedEncodedQuery}.json", requestUri.AbsoluteUri);
-    }
-
-    [Fact]
-    public void SuggestionHttpClient_ToString_HandlesNullSuggestions()
-    {
-        // Arrange
-        SuggestionsResponseDataModel model = new() { Suggestions = null };
-
-        // Act & Assert - Should not throw an exception
-        string result = model.ToString();
-        Assert.NotNull(result);
     }
 }

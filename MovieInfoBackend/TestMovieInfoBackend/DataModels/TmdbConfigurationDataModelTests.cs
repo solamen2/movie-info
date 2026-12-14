@@ -4,34 +4,8 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbConfigurationDataModelTests
 {
-    private readonly string tmdbHttpClientConfigurationCountriesResponse;
-    private readonly string tmdbHttpClientConfigurationLanguagesResponse;
-
-    public TmdbConfigurationDataModelTests()
-    {
-        // Arrange
-
-        string testCountriesDataFilename = "TmdbHttpClientConfigurationCountriesResponse.json";
-        string testLanguagesDataFilename = "TmdbHttpClientConfigurationLanguagesResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testCountriesDataFilename}"))
-        {
-            tmdbHttpClientConfigurationCountriesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientConfigurationCountriesResponse))
-        {
-            throw new ArgumentException($"{testCountriesDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testLanguagesDataFilename}"))
-        {
-            tmdbHttpClientConfigurationLanguagesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientConfigurationLanguagesResponse))
-        {
-            throw new ArgumentException($"{testLanguagesDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string tmdbHttpClientConfigurationCountriesResponse = TestFiles.Read("TmdbHttpClientConfigurationCountriesResponse.json");
+    private readonly string tmdbHttpClientConfigurationLanguagesResponse = TestFiles.Read("TmdbHttpClientConfigurationLanguagesResponse.json");
 
     [Fact]
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()

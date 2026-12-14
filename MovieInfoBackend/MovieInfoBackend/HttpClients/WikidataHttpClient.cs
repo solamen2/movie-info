@@ -37,15 +37,9 @@ public partial class WikidataHttpClient
 
         string query = $"SELECT DISTINCT ?aspectRatio ?aspectRatioLabel WHERE {{ ?item wdt:P345 \"{imdbId}\" ; wdt:P2061 ?aspectRatio . SERVICE wikibase:label {{ bd:serviceParam wikibase:language \"en\" . }} }}";
 
-        using HttpResponseMessage response = await _httpClient.GetAsync($"sparql?format=json&query={Uri.EscapeDataString(query)}");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
+        string? responseJsonString = await _httpClient.GetStringOrNull($"sparql?format=json&query={Uri.EscapeDataString(query)}");
 
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetModelFromResponse(responseJsonString);
+        return responseJsonString == null ? null : GetModelFromResponse(responseJsonString);
     }
 
     // The link to the English Wikipedia article about the movie with the given IMDB ID (property P345), e.g.
@@ -62,15 +56,9 @@ public partial class WikidataHttpClient
 
         string query = $"SELECT ?article WHERE {{ ?item wdt:P345 \"{imdbId}\" . ?article schema:about ?item ; schema:isPartOf <{EnglishWikipediaUrl}> . }}";
 
-        using HttpResponseMessage response = await _httpClient.GetAsync($"sparql?format=json&query={Uri.EscapeDataString(query)}");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
+        string? responseJsonString = await _httpClient.GetStringOrNull($"sparql?format=json&query={Uri.EscapeDataString(query)}");
 
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetEnglishWikipediaLinkFromResponse(responseJsonString);
+        return responseJsonString == null ? null : GetEnglishWikipediaLinkFromResponse(responseJsonString);
     }
 
     // Reads the article link out of the answer to GetEnglishWikipediaLink's query:

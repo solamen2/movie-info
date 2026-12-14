@@ -4,54 +4,18 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbWatchProviderDataModelTests
 {
-    private readonly string tmdbHttpClientMovieWatchProvidersResponse;
-    private readonly string tmdbHttpClientTvSeasonWatchProvidersResponse;
-    private readonly string tmdbHttpClientTvSeriesWatchProvidersResponse;
-
-    public TmdbWatchProviderDataModelTests()
-    {
-        // Arrange
-
-        string testMovieWatchProvidersDataFilename = "TmdbHttpClientMovieWatchProvidersResponse.json";
-        string testTvSeasonWatchProvidersDataFilename = "TmdbHttpClientTvSeasonWatchProvidersResponse.json";
-        string testTvSeriesWatchProvidersDataFilename = "TmdbHttpClientTvSeriesWatchProvidersResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testMovieWatchProvidersDataFilename}"))
-        {
-            tmdbHttpClientMovieWatchProvidersResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientMovieWatchProvidersResponse))
-        {
-            throw new ArgumentException($"{testMovieWatchProvidersDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeasonWatchProvidersDataFilename}"))
-        {
-            tmdbHttpClientTvSeasonWatchProvidersResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeasonWatchProvidersResponse))
-        {
-            throw new ArgumentException($"{testTvSeasonWatchProvidersDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeriesWatchProvidersDataFilename}"))
-        {
-            tmdbHttpClientTvSeriesWatchProvidersResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeriesWatchProvidersResponse))
-        {
-            throw new ArgumentException($"{testTvSeriesWatchProvidersDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string tmdbHttpClientMovieWatchProvidersResponse = TestFiles.Read("TmdbHttpClientMovieWatchProvidersResponse.json");
+    private readonly string tmdbHttpClientTvSeasonWatchProvidersResponse = TestFiles.Read("TmdbHttpClientTvSeasonWatchProvidersResponse.json");
+    private readonly string tmdbHttpClientTvSeriesWatchProvidersResponse = TestFiles.Read("TmdbHttpClientTvSeriesWatchProvidersResponse.json");
 
     [Fact]
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Assert
 
-        TmdbWatchProvidersResponseDataModel? movieWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientMovieWatchProvidersResponse);
-        TmdbWatchProvidersResponseDataModel? tvSeasonWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeasonWatchProvidersResponse);
-        TmdbWatchProvidersResponseDataModel? tvSeriesWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeriesWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? movieWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientMovieWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tvSeasonWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeasonWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tvSeriesWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeriesWatchProvidersResponse);
 
         // Act
 
@@ -129,9 +93,9 @@ public class TmdbWatchProviderDataModelTests
     {
         // Assert
 
-        TmdbWatchProvidersResponseDataModel? movieWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientMovieWatchProvidersResponse);
-        TmdbWatchProvidersResponseDataModel? tvSeasonWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeasonWatchProvidersResponse);
-        TmdbWatchProvidersResponseDataModel? tvSeriesWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientTvSeriesWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? movieWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientMovieWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tvSeasonWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeasonWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tvSeriesWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientTvSeriesWatchProvidersResponse);
 
         // Act
 

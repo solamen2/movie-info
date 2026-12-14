@@ -7,24 +7,14 @@ namespace TestMovieInfoBackend.HttpClients;
 
 public class WikipediaHttpClientTests
 {
-    private readonly string movieResponse = ReadTestData("WikipediaHttpClientMovieResponse.json");
-    private readonly string movieBareTitleResponse = ReadTestData("WikipediaHttpClientMovieBareTitleResponse.json");
-    private readonly string personResponse = ReadTestData("WikipediaHttpClientPersonResponse.json");
-    private readonly string tvSeriesResponse = ReadTestData("WikipediaHttpClientTvSeriesResponse.json");
-    private readonly string emptyResponse = ReadTestData("WikipediaHttpClientEmptyResponse.json");
-    private readonly string malformedResponse = ReadTestData("WikipediaHttpClientMalformedResponse.json");
-    private readonly string movieExtractResponse = ReadTestData("WikipediaHttpClientMovieExtractResponse.json");
-    private readonly string missingPageExtractResponse = ReadTestData("WikipediaHttpClientMissingPageExtractResponse.json");
-
-    private static string ReadTestData(string filename)
-    {
-        string testData;
-        using (StreamReader sr = File.OpenText($"../../../TestData/{filename}"))
-        {
-            testData = sr.ReadToEnd();
-        }
-        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
-    }
+    private readonly string movieResponse = TestFiles.Read("WikipediaHttpClientMovieResponse.json");
+    private readonly string movieBareTitleResponse = TestFiles.Read("WikipediaHttpClientMovieBareTitleResponse.json");
+    private readonly string personResponse = TestFiles.Read("WikipediaHttpClientPersonResponse.json");
+    private readonly string tvSeriesResponse = TestFiles.Read("WikipediaHttpClientTvSeriesResponse.json");
+    private readonly string emptyResponse = TestFiles.Read("WikipediaHttpClientEmptyResponse.json");
+    private readonly string malformedResponse = TestFiles.Read("WikipediaHttpClientMalformedResponse.json");
+    private readonly string movieExtractResponse = TestFiles.Read("WikipediaHttpClientMovieExtractResponse.json");
+    private readonly string missingPageExtractResponse = TestFiles.Read("WikipediaHttpClientMissingPageExtractResponse.json");
 
     private static WikipediaHttpClient GetWikipediaHttpClient(HttpStatusCode statusCode, string content, Action<Uri?>? recordRequestUri = null)
     {
@@ -322,16 +312,7 @@ public class WikipediaHttpClientTests
     public async Task GetLinks_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ThrowsAsync(new TaskCanceledException("Request timed out"));
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.ThrowingClient(new TaskCanceledException("Request timed out"));
         WikipediaHttpClient wikipediaHttpClient = new(httpClient);
 
         // Act & Assert
@@ -478,16 +459,7 @@ public class WikipediaHttpClientTests
     public async Task GetPageText_HttpClientTimeout_ThrowsException()
     {
         // Arrange
-        Mock<HttpMessageHandler> httpMessageHandlerMock = new();
-        httpMessageHandlerMock
-            .Protected()
-            .Setup<Task<HttpResponseMessage>>(
-                "SendAsync",
-                ItExpr.IsAny<HttpRequestMessage>(),
-                ItExpr.IsAny<CancellationToken>())
-            .ThrowsAsync(new TaskCanceledException("Request timed out"));
-
-        HttpClient httpClient = new(httpMessageHandlerMock.Object);
+        HttpClient httpClient = MockHttp.ThrowingClient(new TaskCanceledException("Request timed out"));
         WikipediaHttpClient wikipediaHttpClient = new(httpClient);
 
         // Act & Assert

@@ -5,67 +5,11 @@ namespace TestMovieInfoBackend.ViewModels;
 
 public class PersonViewModelTests
 {
-    private readonly string suggestionHttpClientResponse1;
-    private readonly string tmdbHttpClientPersonResponse;
-    private readonly string tmdbHttpClientPersonMovieCreditsResponse;
-    private readonly string tmdbHttpClientPersonTvSeriesCreditsResponse;
-    private readonly string tmdbHttpClientPersonImagesResponse;
-
-    public PersonViewModelTests()
-    {
-        // Arrange
-
-        string testDataFilename1 = "SuggestionHttpClientResponse1.json";
-        string testPersonDataFilename = "TmdbHttpClientPersonResponse.json";
-        string testPersonMovieCreditsDataFilename = "TmdbHttpClientPersonMovieCreditsResponse.json";
-        string testPersonTvSeriesCreditsDataFilename = "TmdbHttpClientPersonTvSeriesCreditsResponse.json";
-        string testPersonImagesDataFilename = "TmdbHttpClientPersonImagesResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testDataFilename1}"))
-        {
-            suggestionHttpClientResponse1 = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(suggestionHttpClientResponse1))
-        {
-            throw new ArgumentException($"{testDataFilename1} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testPersonDataFilename}"))
-        {
-            tmdbHttpClientPersonResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientPersonResponse))
-        {
-            throw new ArgumentException($"{testPersonDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testPersonMovieCreditsDataFilename}"))
-        {
-            tmdbHttpClientPersonMovieCreditsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientPersonMovieCreditsResponse))
-        {
-            throw new ArgumentException($"{testPersonMovieCreditsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testPersonTvSeriesCreditsDataFilename}"))
-        {
-            tmdbHttpClientPersonTvSeriesCreditsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientPersonTvSeriesCreditsResponse))
-        {
-            throw new ArgumentException($"{testPersonTvSeriesCreditsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testPersonImagesDataFilename}"))
-        {
-            tmdbHttpClientPersonImagesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientPersonImagesResponse))
-        {
-            throw new ArgumentException($"{testPersonImagesDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string suggestionHttpClientResponse1 = TestFiles.Read("SuggestionHttpClientResponse1.json");
+    private readonly string tmdbHttpClientPersonResponse = TestFiles.Read("TmdbHttpClientPersonResponse.json");
+    private readonly string tmdbHttpClientPersonMovieCreditsResponse = TestFiles.Read("TmdbHttpClientPersonMovieCreditsResponse.json");
+    private readonly string tmdbHttpClientPersonTvSeriesCreditsResponse = TestFiles.Read("TmdbHttpClientPersonTvSeriesCreditsResponse.json");
+    private readonly string tmdbHttpClientPersonImagesResponse = TestFiles.Read("TmdbHttpClientPersonImagesResponse.json");
 
     [Fact]
     public void GetViewModelFromDataModel_ValidDataModel_ReturnsValidViewModel()
@@ -79,16 +23,16 @@ public class PersonViewModelTests
         Assert.NotNull(suggestionPersonDataModel);
         SuggestionViewModel suggestionPersonViewModel = new(suggestionPersonDataModel);
 
-        TmdbPersonResponseDataModel? tmdbPersonResponse = TmdbHttpClient.GetPersonModelFromResponse(tmdbHttpClientPersonResponse);
+        TmdbPersonResponseDataModel? tmdbPersonResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonResponseDataModel>(tmdbHttpClientPersonResponse);
         Assert.NotNull(tmdbPersonResponse);
 
-        TmdbPersonMovieCreditsResponseDataModel? tmdbPersonMovieCreditsResponse = TmdbHttpClient.GetPersonMovieCreditsModelFromResponse(tmdbHttpClientPersonMovieCreditsResponse);
+        TmdbPersonMovieCreditsResponseDataModel? tmdbPersonMovieCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonMovieCreditsResponseDataModel>(tmdbHttpClientPersonMovieCreditsResponse);
         Assert.NotNull(tmdbPersonMovieCreditsResponse);
 
-        TmdbPersonTvSeriesCreditsResponseDataModel? tmdbPersonTvSeriesCreditsResponse = TmdbHttpClient.GetPersonTvSeriesCreditsModelFromResponse(tmdbHttpClientPersonTvSeriesCreditsResponse);
+        TmdbPersonTvSeriesCreditsResponseDataModel? tmdbPersonTvSeriesCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonTvSeriesCreditsResponseDataModel>(tmdbHttpClientPersonTvSeriesCreditsResponse);
         Assert.NotNull(tmdbPersonTvSeriesCreditsResponse);
 
-        TmdbPersonImagesResponseDataModel? tmdbPersonImagesResponse = TmdbHttpClient.GetPersonImagesModelFromResponse(tmdbHttpClientPersonImagesResponse);
+        TmdbPersonImagesResponseDataModel? tmdbPersonImagesResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonImagesResponseDataModel>(tmdbHttpClientPersonImagesResponse);
         Assert.NotNull(tmdbPersonImagesResponse);
 
         // Act
@@ -122,16 +66,16 @@ public class PersonViewModelTests
         Assert.NotNull(suggestionPersonDataModel);
         SuggestionViewModel suggestionPersonViewModel = new(suggestionPersonDataModel);
 
-        TmdbPersonResponseDataModel? tmdbPersonResponse = TmdbHttpClient.GetPersonModelFromResponse(tmdbHttpClientPersonResponse);
+        TmdbPersonResponseDataModel? tmdbPersonResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonResponseDataModel>(tmdbHttpClientPersonResponse);
         Assert.NotNull(tmdbPersonResponse);
 
-        TmdbPersonMovieCreditsResponseDataModel? tmdbPersonMovieCreditsResponse = TmdbHttpClient.GetPersonMovieCreditsModelFromResponse(tmdbHttpClientPersonMovieCreditsResponse);
+        TmdbPersonMovieCreditsResponseDataModel? tmdbPersonMovieCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonMovieCreditsResponseDataModel>(tmdbHttpClientPersonMovieCreditsResponse);
         Assert.NotNull(tmdbPersonMovieCreditsResponse);
 
-        TmdbPersonTvSeriesCreditsResponseDataModel? tmdbPersonTvSeriesCreditsResponse = TmdbHttpClient.GetPersonTvSeriesCreditsModelFromResponse(tmdbHttpClientPersonTvSeriesCreditsResponse);
+        TmdbPersonTvSeriesCreditsResponseDataModel? tmdbPersonTvSeriesCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonTvSeriesCreditsResponseDataModel>(tmdbHttpClientPersonTvSeriesCreditsResponse);
         Assert.NotNull(tmdbPersonTvSeriesCreditsResponse);
 
-        TmdbPersonImagesResponseDataModel? tmdbPersonImagesResponse = TmdbHttpClient.GetPersonImagesModelFromResponse(tmdbHttpClientPersonImagesResponse);
+        TmdbPersonImagesResponseDataModel? tmdbPersonImagesResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonImagesResponseDataModel>(tmdbHttpClientPersonImagesResponse);
         Assert.NotNull(tmdbPersonImagesResponse);
 
         // Act

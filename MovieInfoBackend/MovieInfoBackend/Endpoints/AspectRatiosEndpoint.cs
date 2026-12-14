@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
@@ -12,13 +11,7 @@ public class AspectRatiosEndpoint
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/aspectratios", [Authorize]
-        (ClaimsPrincipal user) =>
-            {
-                string username = user?.Identity?.Name ?? "<no username found>";
-                AppLog.Here().Debug($"Username: {username}");
-
-                return Results.Json(AspectRatiosHelper.All());
-            }
+        () => Results.Json(AspectRatiosHelper.All())
         )
         .WithSummary("Aspect Ratios")
         .WithDescription("Lists every aspect ratio the app has a name or description for, narrowest first (see AspectRatiosHelper).")

@@ -44,13 +44,11 @@ public class WikipediaHttpClient
 
     private async Task<string?> GetLink(string searchQuery)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"api.php?action=opensearch&search={Uri.EscapeDataString(searchQuery)}&limit=1&namespace=0&format=json");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
+        string? responseJsonString = await _httpClient.GetStringOrNull($"api.php?action=opensearch&search={Uri.EscapeDataString(searchQuery)}&limit=1&namespace=0&format=json");
+        if (responseJsonString == null)
         {
             return null;
         }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
 
         WikipediaOpenSearchResponseDataModel? openSearchResponseDataModel = GetModelFromResponse(responseJsonString);
         return openSearchResponseDataModel?.Links switch
@@ -66,13 +64,11 @@ public class WikipediaHttpClient
     // "" when there is no such page, null when the call failed.
     public async Task<string?> GetPageText(string title)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"api.php?action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&titles={Uri.EscapeDataString(title)}&format=json&formatversion=2");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
+        string? responseJsonString = await _httpClient.GetStringOrNull($"api.php?action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&titles={Uri.EscapeDataString(title)}&format=json&formatversion=2");
+        if (responseJsonString == null)
         {
             return null;
         }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
 
         WikipediaExtractResponseDataModel? extractResponseDataModel = GetExtractModelFromResponse(responseJsonString);
         return extractResponseDataModel?.Query?.Pages is [WikipediaExtractPageDataModel page, ..]

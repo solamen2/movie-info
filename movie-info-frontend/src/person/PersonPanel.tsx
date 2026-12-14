@@ -1,8 +1,10 @@
 import { useState } from "react";
 
+import OscarsSection from "../oscars/OscarsSection";
 import Collapsible from "../shared/Collapsible";
 import DetailFacts, { type DetailFact } from "../shared/DetailFacts";
-import ExternalLinkRow from "../shared/ExternalLinkRow";
+import DetailPanelStatus from "../shared/DetailPanelStatus";
+import DetailPoster from "../shared/DetailPoster";
 import { homepageFact } from "../shared/homepageFact";
 import HorizontalList from "../shared/HorizontalList";
 import ImdbLinkRow from "../shared/ImdbLinkRow";
@@ -11,6 +13,7 @@ import OptionToggle from "../shared/OptionToggle";
 import type { TmdbGender } from "../shared/sharedTypes";
 import { useDetailData } from "../shared/useDetailData";
 import { type PanelCardProps, usePanelCards } from "../shared/usePanelCards";
+import WikipediaLinkRow from "../shared/WikipediaLinkRow";
 import { usePageTitle } from "../utilities/pageTitle";
 import {
   detailIdQuery,
@@ -26,16 +29,13 @@ import {
   NO_CREW_FILTER,
   TV_SERIES_CREW_FILTERS,
 } from "./crewFilters";
-import MovieCastCard from "./MovieCastCard";
-import MovieCrewCard from "./MovieCrewCard";
-import PersonOscars from "./PersonOscars";
+import MovieCreditCard from "./MovieCreditCard";
 import { imdbNameUrl, sortByDateDescending } from "./personTypes";
 import ProfileImagesList from "./ProfileImagesList";
 
 import "../shared/shared.css";
 import "./person.css";
-import TvSeriesCastCard from "./TvSeriesCastCard";
-import TvSeriesCrewCard from "./TvSeriesCrewCard";
+import TvSeriesCreditCard from "./TvSeriesCreditCard";
 
 const GENDER_LABELS: Record<TmdbGender, string> = {
   NotSetNotSpecified: "Not specified",
@@ -87,24 +87,8 @@ function PersonPanel({ itemId }: PersonPanelProps) {
 
   usePageTitle(person?.name, 1);
 
-  if (error) {
-    return (
-      <div className="detail-panel">
-        <p className="error-message" role="alert">
-          {error}
-        </p>
-      </div>
-    );
-  }
-
-  if (!person) {
-    return (
-      <div className="detail-panel">
-        <p className="detail-loading" role="status">
-          Loading person details…
-        </p>
-      </div>
-    );
+  if (error || !person) {
+    return <DetailPanelStatus error={error} what="person" />;
   }
 
   const movieCastCredits = sortByDateDescending(
@@ -195,26 +179,14 @@ function PersonPanel({ itemId }: PersonPanelProps) {
       data-testid="person-panel"
     >
       <div className="detail-panel-top">
-        {person.image ? (
-          <img
-            src={person.image.imageURL}
-            alt={person.name}
-            className="detail-poster"
-          />
-        ) : (
-          <div className="detail-poster card-image-placeholder">No image</div>
-        )}
+        <DetailPoster src={person.image?.imageURL} alt={person.name} />
         <div className="detail-panel-heading">
           <h2 className="detail-title">{person.name}</h2>
           <ImdbLinkRow
             url={imdbNameUrl(person.imdbId)}
             rank={person.imdbRank}
           />
-          <ExternalLinkRow
-            url={person.wikipediaLink ?? ""}
-            label="Wikipedia:"
-            copyAriaLabel="Copy Wikipedia link"
-          />
+          <WikipediaLinkRow url={person.wikipediaLink} />
           <DetailFacts facts={facts} />
         </div>
       </div>
@@ -225,7 +197,7 @@ function PersonPanel({ itemId }: PersonPanelProps) {
             <p className="detail-prose person-biography">{person.biography}</p>
           </Collapsible>
         )}
-        <PersonOscars oscars={person.oscars} />
+        <OscarsSection oscars={person.oscars} context="person" />
         <Collapsible
           title="Movie Cast Credits"
           count={movieCastCredits.length}
@@ -233,8 +205,9 @@ function PersonPanel({ itemId }: PersonPanelProps) {
         >
           <HorizontalList hasSelection={movieCastSelected}>
             {movieCastCredits.map((c) => (
-              <MovieCastCard
+              <MovieCreditCard
                 key={c.id}
+                testId="movie-cast-card"
                 credit={c}
                 {...cards.cardProps("movie-cast-credits", "movie", c.tmdbId)}
               />
@@ -261,7 +234,14 @@ function PersonPanel({ itemId }: PersonPanelProps) {
                 c.tmdbId,
               );
               return isShown(movieCrewFilter, c, cardProps)
-                ? [<MovieCrewCard key={c.id} credit={c} {...cardProps} />]
+                ? [
+                    <MovieCreditCard
+                      key={c.id}
+                      testId="movie-crew-card"
+                      credit={c}
+                      {...cardProps}
+                    />,
+                  ]
                 : [];
             })}
           </HorizontalList>
@@ -273,8 +253,9 @@ function PersonPanel({ itemId }: PersonPanelProps) {
         >
           <HorizontalList hasSelection={tvSeriesCastSelected}>
             {tvSeriesCastCredits.map((c) => (
-              <TvSeriesCastCard
+              <TvSeriesCreditCard
                 key={c.id}
+                testId="tv-series-cast-card"
                 credit={c}
                 {...cards.cardProps(
                   "tv-series-cast-credits",
@@ -305,7 +286,14 @@ function PersonPanel({ itemId }: PersonPanelProps) {
                 c.tmdbId,
               );
               return isShown(tvSeriesCrewFilter, c, cardProps)
-                ? [<TvSeriesCrewCard key={c.id} credit={c} {...cardProps} />]
+                ? [
+                    <TvSeriesCreditCard
+                      key={c.id}
+                      testId="tv-series-crew-card"
+                      credit={c}
+                      {...cardProps}
+                    />,
+                  ]
                 : [];
             })}
           </HorizontalList>

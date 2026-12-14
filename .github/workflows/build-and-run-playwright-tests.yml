@@ -32,6 +32,9 @@ jobs:
     name: Run Playwright end-to-end tests
     needs: deploy-dev
     runs-on: ubuntu-latest
+    # Both runs together take about 5 minutes. Without a limit a run can go on for hours (GitHub's own limit is 6),
+    # as one did when the dev site stopped answering and every test waited out its timeout, retries included.
+    timeout-minutes: 30
     container:
       # NOTE: Update this when updating Playwright, tag and digest both! Much faster than installing each time.
       # The digest is the "Digest:" line of: docker buildx imagetools inspect mcr.microsoft.com/playwright:<tag>

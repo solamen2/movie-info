@@ -4,42 +4,16 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class TmdbTvSeriesDataModelTests
 {
-    private readonly string tmdbHttpClientTvSeriesAggregateCreditsResponse;
-    private readonly string tmdbHttpClientTvSeriesResponse;
-
-    public TmdbTvSeriesDataModelTests()
-    {
-        // Arrange
-
-        string testTvSeriesAggregateCreditsDataFilename = "TmdbHttpClientTvSeriesAggregateCreditsResponse.json";
-        string testTvSeriesDataFilename = "TmdbHttpClientTvSeriesResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeriesAggregateCreditsDataFilename}"))
-        {
-            tmdbHttpClientTvSeriesAggregateCreditsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeriesAggregateCreditsResponse))
-        {
-            throw new ArgumentException($"{testTvSeriesAggregateCreditsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTvSeriesDataFilename}"))
-        {
-            tmdbHttpClientTvSeriesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientTvSeriesResponse))
-        {
-            throw new ArgumentException($"{testTvSeriesDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string tmdbHttpClientTvSeriesAggregateCreditsResponse = TestFiles.Read("TmdbHttpClientTvSeriesAggregateCreditsResponse.json");
+    private readonly string tmdbHttpClientTvSeriesResponse = TestFiles.Read("TmdbHttpClientTvSeriesResponse.json");
 
     [Fact]
     public void GetModelFromResponse_ValidResponse_ReturnsValidModels()
     {
         // Act
 
-        TmdbTvSeriesAggregateCreditsResponseDataModel? tvSeriesAggregateCreditsResponse = TmdbHttpClient.GetTvSeriesAggregateCreditsModelFromResponse(tmdbHttpClientTvSeriesAggregateCreditsResponse);
-        TmdbTvSeriesResponseDataModel? tvSeriesResponse = TmdbHttpClient.GetTvSeriesModelFromResponse(tmdbHttpClientTvSeriesResponse);
+        TmdbTvSeriesAggregateCreditsResponseDataModel? tvSeriesAggregateCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesAggregateCreditsResponseDataModel>(tmdbHttpClientTvSeriesAggregateCreditsResponse);
+        TmdbTvSeriesResponseDataModel? tvSeriesResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesResponseDataModel>(tmdbHttpClientTvSeriesResponse);
 
         // Assert
 
@@ -159,8 +133,8 @@ public class TmdbTvSeriesDataModelTests
     {
         // Act
 
-        TmdbTvSeriesAggregateCreditsResponseDataModel? tvSeriesAggregateCreditsResponse = TmdbHttpClient.GetTvSeriesAggregateCreditsModelFromResponse(tmdbHttpClientTvSeriesAggregateCreditsResponse);
-        TmdbTvSeriesResponseDataModel? tvSeriesResponse = TmdbHttpClient.GetTvSeriesModelFromResponse(tmdbHttpClientTvSeriesResponse);
+        TmdbTvSeriesAggregateCreditsResponseDataModel? tvSeriesAggregateCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesAggregateCreditsResponseDataModel>(tmdbHttpClientTvSeriesAggregateCreditsResponse);
+        TmdbTvSeriesResponseDataModel? tvSeriesResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesResponseDataModel>(tmdbHttpClientTvSeriesResponse);
 
         // Assert
         Assert.NotNull(tvSeriesAggregateCreditsResponse);
