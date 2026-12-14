@@ -71,11 +71,13 @@ function InfoPopup({
         e.stopPropagation();
       }
     }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    // Aborting takes both listeners off again
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener("pointerdown", onPointerDown, { signal });
+    document.addEventListener("keydown", onKeyDown, { signal });
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+      controller.abort();
     };
   }, [open]);
 

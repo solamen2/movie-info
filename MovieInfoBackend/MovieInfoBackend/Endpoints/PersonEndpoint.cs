@@ -172,7 +172,7 @@ public class PersonEndpoint
         {
             SuggestionsResponseDataModel? suggestionsResponse = await suggestionHttpClient.GetSuggestions(imdbId);
 
-            if (suggestionsResponse == null || suggestionsResponse.Suggestions == null || suggestionsResponse.Suggestions.Length <= 0)
+            if (suggestionsResponse?.Suggestions is not { Length: > 0 })
             {
                 return null;
             }
@@ -252,14 +252,14 @@ public class PersonEndpoint
     public static async Task<int?> GetTmdbId(string imdbId, TmdbHttpClient tmdbHttpClient)
     {
         TmdbIdResponseDataModel? tmdbIdResponseDataModel = await tmdbHttpClient.GetFindByImdbIdResults(imdbId);
-        if (tmdbIdResponseDataModel == null || tmdbIdResponseDataModel.PersonResults == null || tmdbIdResponseDataModel.PersonResults.Length <= 0)
+        if (tmdbIdResponseDataModel?.PersonResults is not [var firstResult, ..])
         {
             return null;
         }
 
         AppLog.Here().Debug($"TMDB person find by IMDB Id response:\n\n{tmdbIdResponseDataModel}\n\n");
 
-        return tmdbIdResponseDataModel.PersonResults[0].TmdbId;
+        return firstResult.TmdbId;
     }
 
     public static async Task<TmdbPersonResponseDataModel?> GetTmdbPersonResponseDataModel(int tmdbId, TmdbHttpClient tmdbHttpClient)

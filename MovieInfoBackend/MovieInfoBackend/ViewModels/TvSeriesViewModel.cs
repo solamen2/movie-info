@@ -80,15 +80,9 @@ public record TvSeriesViewModel
         this.TvSeriesType = tmdbTvSeriesDataModel.Type;
         this.Cast = [.. tmdbTvSeriesAggregateCreditsDataModel.Cast.Select(ttsacdm => new TvSeriesCastViewModel(ttsacdm, testGuid))];
         TmdbWatchProviderCountryDataModel? tmdbWatchProviderCountryDataModel = tmdbWatchProvidersDataModel?.Results?.US;
-        this.WatchProvidersBuy = tmdbWatchProviderCountryDataModel?.Buy != null
-            ? [.. tmdbWatchProviderCountryDataModel.Buy.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
-            : [];
-        this.WatchProvidersFlatrate = tmdbWatchProviderCountryDataModel?.Flatrate != null
-            ? [.. tmdbWatchProviderCountryDataModel.Flatrate.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
-            : [];
-        this.WatchProvidersRent = tmdbWatchProviderCountryDataModel?.Rent != null
-            ? [.. tmdbWatchProviderCountryDataModel.Rent.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
-            : [];
+        this.WatchProvidersBuy = [.. tmdbWatchProviderCountryDataModel?.Buy?.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid)) ?? []];
+        this.WatchProvidersFlatrate = [.. tmdbWatchProviderCountryDataModel?.Flatrate?.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid)) ?? []];
+        this.WatchProvidersRent = [.. tmdbWatchProviderCountryDataModel?.Rent?.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid)) ?? []];
     }
 
     public SuggestionImageViewModel? Image { get; }
