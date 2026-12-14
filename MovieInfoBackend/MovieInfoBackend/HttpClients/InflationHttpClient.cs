@@ -87,13 +87,11 @@ public partial class InflationHttpClient
     // Null when the download failed, the page couldn't be parsed, or it describes some other series than the one asked for
     private async Task<BlsTimeSeriesResponseDataModel?> DownloadSeries(string seriesId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"{seriesId}?years_option=all_years");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
+        string? responseHtmlString = await _httpClient.GetStringOrNull($"{seriesId}?years_option=all_years", logBody: false);
+        if (responseHtmlString == null)
         {
             return null;
         }
-
-        string responseHtmlString = await response.Content.ReadAsStringAsync();
 
         BlsTimeSeriesResponseDataModel? seriesResponseDataModel = GetModelFromResponse(responseHtmlString);
         return seriesResponseDataModel?.SeriesId == seriesId ? seriesResponseDataModel : null;

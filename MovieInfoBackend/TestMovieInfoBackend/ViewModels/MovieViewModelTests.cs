@@ -5,89 +5,13 @@ namespace TestMovieInfoBackend.ViewModels;
 
 public class MovieViewModelTests
 {
-    private readonly string suggestionHttpClientResponse1;
-    private readonly string omdbHttpClientMovieResponse;
-    private readonly string tmdbHttpClientMovieResponse;
-    private readonly string tmdbHttpClientMovieCreditsResponse;
-    private readonly string tmdbHttpClientMovieWatchProvidersResponse;
-    private readonly string tmdbHttpClientConfigurationCountriesResponse;
-    private readonly string tmdbHttpClientConfigurationLanguagesResponse;
-
-    public MovieViewModelTests()
-    {
-        // Arrange
-
-        string testSuggestionDataFilename1 = "SuggestionHttpClientResponse1.json";
-        string testOmdbMovieDataFilename = "OmdbHttpClientMovieResponse.json";
-        string testTmdbMovieDataFilename = "TmdbHttpClientMovieResponse.json";
-        string testMovieCreditsDataFilename = "TmdbHttpClientMovieCreditsResponse.json";
-        string testMovieWatchProvidersDataFilename = "TmdbHttpClientMovieWatchProvidersResponse.json";
-        string testCountriesDataFilename = "TmdbHttpClientConfigurationCountriesResponse.json";
-        string testLanguagesDataFilename = "TmdbHttpClientConfigurationLanguagesResponse.json";
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testSuggestionDataFilename1}"))
-        {
-            suggestionHttpClientResponse1 = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(suggestionHttpClientResponse1))
-        {
-            throw new ArgumentException($"{testSuggestionDataFilename1} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testOmdbMovieDataFilename}"))
-        {
-            omdbHttpClientMovieResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(omdbHttpClientMovieResponse))
-        {
-            throw new ArgumentException($"{testOmdbMovieDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testTmdbMovieDataFilename}"))
-        {
-            tmdbHttpClientMovieResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientMovieResponse))
-        {
-            throw new ArgumentException($"{testTmdbMovieDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testMovieCreditsDataFilename}"))
-        {
-            tmdbHttpClientMovieCreditsResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientMovieCreditsResponse))
-        {
-            throw new ArgumentException($"{testMovieCreditsDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testMovieWatchProvidersDataFilename}"))
-        {
-            tmdbHttpClientMovieWatchProvidersResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientMovieWatchProvidersResponse))
-        {
-            throw new ArgumentException($"{testMovieWatchProvidersDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testCountriesDataFilename}"))
-        {
-            tmdbHttpClientConfigurationCountriesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientConfigurationCountriesResponse))
-        {
-            throw new ArgumentException($"{testCountriesDataFilename} is not valid test data.");
-        }
-
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testLanguagesDataFilename}"))
-        {
-            tmdbHttpClientConfigurationLanguagesResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(tmdbHttpClientConfigurationLanguagesResponse))
-        {
-            throw new ArgumentException($"{testLanguagesDataFilename} is not valid test data.");
-        }
-    }
+    private readonly string suggestionHttpClientResponse1 = TestFiles.Read("SuggestionHttpClientResponse1.json");
+    private readonly string omdbHttpClientMovieResponse = TestFiles.Read("OmdbHttpClientMovieResponse.json");
+    private readonly string tmdbHttpClientMovieResponse = TestFiles.Read("TmdbHttpClientMovieResponse.json");
+    private readonly string tmdbHttpClientMovieCreditsResponse = TestFiles.Read("TmdbHttpClientMovieCreditsResponse.json");
+    private readonly string tmdbHttpClientMovieWatchProvidersResponse = TestFiles.Read("TmdbHttpClientMovieWatchProvidersResponse.json");
+    private readonly string tmdbHttpClientConfigurationCountriesResponse = TestFiles.Read("TmdbHttpClientConfigurationCountriesResponse.json");
+    private readonly string tmdbHttpClientConfigurationLanguagesResponse = TestFiles.Read("TmdbHttpClientConfigurationLanguagesResponse.json");
 
     [Fact]
     public void GetViewModelFromDataModel_ValidDataModel_ReturnsValidViewModel()
@@ -104,13 +28,13 @@ public class MovieViewModelTests
         OmdbResponseDataModel? omdbMovieResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientMovieResponse);
         Assert.NotNull(omdbMovieResponse);
 
-        TmdbMovieResponseDataModel? tmdbMovieResponse = TmdbHttpClient.GetMovieModelFromResponse(tmdbHttpClientMovieResponse);
+        TmdbMovieResponseDataModel? tmdbMovieResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieResponseDataModel>(tmdbHttpClientMovieResponse);
         Assert.NotNull(tmdbMovieResponse);
 
-        TmdbMovieCreditsResponseDataModel? tmdbMovieCreditsResponse = TmdbHttpClient.GetMovieCreditsModelFromResponse(tmdbHttpClientMovieCreditsResponse);
+        TmdbMovieCreditsResponseDataModel? tmdbMovieCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieCreditsResponseDataModel>(tmdbHttpClientMovieCreditsResponse);
         Assert.NotNull(tmdbMovieCreditsResponse);
 
-        TmdbWatchProvidersResponseDataModel? tmdbMovieWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientMovieWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tmdbMovieWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientMovieWatchProvidersResponse);
         Assert.NotNull(tmdbMovieWatchProvidersResponse);
 
         TmdbConfigurationCountriesResponseDataModel? tmdbConfigurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);
@@ -174,13 +98,13 @@ public class MovieViewModelTests
         OmdbResponseDataModel? omdbMovieResponse = OmdbHttpClient.GetModelFromResponse(omdbHttpClientMovieResponse);
         Assert.NotNull(omdbMovieResponse);
 
-        TmdbMovieResponseDataModel? tmdbMovieResponse = TmdbHttpClient.GetMovieModelFromResponse(tmdbHttpClientMovieResponse);
+        TmdbMovieResponseDataModel? tmdbMovieResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieResponseDataModel>(tmdbHttpClientMovieResponse);
         Assert.NotNull(tmdbMovieResponse);
 
-        TmdbMovieCreditsResponseDataModel? tmdbMovieCreditsResponse = TmdbHttpClient.GetMovieCreditsModelFromResponse(tmdbHttpClientMovieCreditsResponse);
+        TmdbMovieCreditsResponseDataModel? tmdbMovieCreditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieCreditsResponseDataModel>(tmdbHttpClientMovieCreditsResponse);
         Assert.NotNull(tmdbMovieCreditsResponse);
 
-        TmdbWatchProvidersResponseDataModel? tmdbMovieWatchProvidersResponse = TmdbHttpClient.GetWatchProvidersModelFromResponse(tmdbHttpClientMovieWatchProvidersResponse);
+        TmdbWatchProvidersResponseDataModel? tmdbMovieWatchProvidersResponse = TmdbHttpClient.GetModelFromResponse<TmdbWatchProvidersResponseDataModel>(tmdbHttpClientMovieWatchProvidersResponse);
         Assert.NotNull(tmdbMovieWatchProvidersResponse);
 
         TmdbConfigurationCountriesResponseDataModel? tmdbConfigurationCountriesResponse = TmdbHttpClient.GetConfigurationCountriesModelFromResponse(tmdbHttpClientConfigurationCountriesResponse);

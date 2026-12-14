@@ -21,12 +21,6 @@ public class AspectRatiosHelperTests
         };
     }
 
-    private static string ReadTestData(string filename)
-    {
-        using StreamReader sr = File.OpenText($"../../../TestData/{filename}");
-        return sr.ReadToEnd();
-    }
-
     [Fact]
     public void FromWikidata_FailedLookup_ReturnsNull()
     {
@@ -221,9 +215,9 @@ public class AspectRatiosHelperTests
     [Fact]
     public void FromWikidata_RealResponses_GiveTheExpectedRatios()
     {
-        WikidataSparqlResponseDataModel? movieResponse = WikidataHttpClient.GetModelFromResponse(ReadTestData("WikidataHttpClientMovieResponse.json"));
-        WikidataSparqlResponseDataModel? tvSeriesResponse = WikidataHttpClient.GetModelFromResponse(ReadTestData("WikidataHttpClientTvSeriesResponse.json"));
-        WikidataSparqlResponseDataModel? emptyResponse = WikidataHttpClient.GetModelFromResponse(ReadTestData("WikidataHttpClientEmptyResponse.json"));
+        WikidataSparqlResponseDataModel? movieResponse = WikidataHttpClient.GetModelFromResponse(TestFiles.Read("WikidataHttpClientMovieResponse.json"));
+        WikidataSparqlResponseDataModel? tvSeriesResponse = WikidataHttpClient.GetModelFromResponse(TestFiles.Read("WikidataHttpClientTvSeriesResponse.json"));
+        WikidataSparqlResponseDataModel? emptyResponse = WikidataHttpClient.GetModelFromResponse(TestFiles.Read("WikidataHttpClientEmptyResponse.json"));
 
         List<AspectRatioViewModel>? movieAspectRatios = AspectRatiosHelper.FromWikidata(movieResponse);
         List<AspectRatioViewModel>? tvSeriesAspectRatios = AspectRatiosHelper.FromWikidata(tvSeriesResponse);

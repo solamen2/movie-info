@@ -10,10 +10,14 @@ import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mockClipboard } from "../../tests/mockClipboard";
 import tvEpisodeDataJson1 from "../../tests/mocks/data/tvEpisodeData1.json" with { type: "json" };
 import { server } from "../../tests/mocks/node.ts";
-import { type AppRouter, renderApp } from "../../tests/renderApp";
+import {
+  type AppRouter,
+  renderApp,
+  submitSearch,
+  findPanelCard,
+} from "../../tests/renderApp";
 import TvEpisodePanel from "./TvEpisodePanel";
 
 const SEASON_URL =
@@ -34,11 +38,7 @@ function findCardByText(testId: string, text: string) {
 // on the season's first episode card.
 async function searchAndSelectExampleEpisode() {
   const utils = renderApp();
-  const searchQueryInput = screen.getByRole("textbox", {
-    name: "Search movies, people, and TV shows",
-  });
-  fireEvent.change(searchQueryInput, { target: { value: "1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  submitSearch("1");
 
   const tvSeriesText = await screen.findByText("Example TV Series");
   const tvSeriesCard = tvSeriesText.closest<HTMLDivElement>(
@@ -57,17 +57,6 @@ async function searchAndSelectExampleEpisode() {
   const episodeCard = findCardByText("episode-card", "Example Pilot");
   fireEvent.click(within(episodeCard).getByRole("button", { name: "Expand" }));
   return { ...utils, tvSeriesCard, seasonCard, episodeCard };
-}
-
-// Finds the card with the given text (a person or a credit) inside a panel.
-function findCard(panel: HTMLElement, testId: string, text: string) {
-  const card = within(panel)
-    .getAllByTestId(testId)
-    .find((c) => c.textContent.includes(text));
-  if (!card) {
-    throw new Error(`${testId} containing ${text} not found`);
-  }
-  return card;
 }
 
 describe("TvEpisodePanel", () => {
@@ -300,24 +289,6 @@ describe("TvEpisodePanel", () => {
       ).toHaveLength(1);
     });
 
-    it("Should copy the episode's IMDB link as a hyperlink when Copy is clicked", async () => {
-      const clipboard = mockClipboard();
-
-      await searchAndSelectExampleEpisode();
-      const panel = await screen.findByTestId("tv-episode-panel");
-
-      fireEvent.click(
-        within(panel).getByRole("button", { name: "Copy IMDB link" }),
-      );
-      expect(await clipboard.copiedHtml()).toBe(
-        '<a href="https://www.imdb.com/title/tt20000001">Link</a>',
-      );
-      expect(await clipboard.copiedText()).toBe(
-        "https://www.imdb.com/title/tt20000001",
-      );
-      expect(await within(panel).findByText("Copied!")).toBeInTheDocument();
-    });
-
     it("Should not deselect the card when clicking inside the panel", async () => {
       const { episodeCard } = await searchAndSelectExampleEpisode();
       const panel = await screen.findByTestId("tv-episode-panel");
@@ -547,7 +518,7 @@ describe("TvEpisodePanel", () => {
         const { currentUrl, container, tvSeriesCard } =
           await searchAndSelectExampleEpisode();
         const episodePanel = await screen.findByTestId("tv-episode-panel");
-        const card = findCard(episodePanel, testId, name);
+        const card = findPanelCard(episodePanel, testId, name);
 
         fireEvent.click(card);
         // Step 1: the URL names the card on top of the season and episode;
@@ -597,7 +568,7 @@ describe("TvEpisodePanel", () => {
         await searchAndSelectExampleEpisode();
       const episodePanel = await screen.findByTestId("tv-episode-panel");
       fireEvent.click(
-        findCard(episodePanel, "guest-star-card", "Example Guest"),
+        findPanelCard(episodePanel, "guest-star-card", "Example Guest"),
       );
       const personPanel = await screen.findByTestId("person-panel");
       const personCard = personPanel.closest('[data-testid="search-card"]');
@@ -620,7 +591,7 @@ describe("TvEpisodePanel", () => {
       expect(screen.getByTestId("tv-season-panel")).toContainElement(
         episodePanelAgain,
       );
-      const card = findCard(
+      const card = findPanelCard(
         episodePanelAgain,
         "guest-star-card",
         "Example Guest",

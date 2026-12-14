@@ -68,15 +68,9 @@ public class OscarsHttpClient
 
     private async Task<OscarsResponseDataModel?> DownloadOscars()
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync(FileName);
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
+        string? responseTsvString = await _httpClient.GetStringOrNull(FileName, logBody: false);
 
-        string responseTsvString = await response.Content.ReadAsStringAsync();
-
-        return GetModelFromResponse(responseTsvString);
+        return responseTsvString == null ? null : GetModelFromResponse(responseTsvString);
     }
 
     // Parses the tab separated file. Returns null when the header row doesn't have the expected columns.

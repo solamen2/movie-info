@@ -4,20 +4,10 @@ namespace TestMovieInfoBackend.DataModels;
 
 public class WikipediaDataModelTests
 {
-    private readonly string wikipediaHttpClientMovieResponse = ReadTestData("WikipediaHttpClientMovieResponse.json");
-    private readonly string wikipediaHttpClientPersonResponse = ReadTestData("WikipediaHttpClientPersonResponse.json");
-    private readonly string wikipediaHttpClientTvSeriesResponse = ReadTestData("WikipediaHttpClientTvSeriesResponse.json");
-    private readonly string wikipediaHttpClientEmptyResponse = ReadTestData("WikipediaHttpClientEmptyResponse.json");
-
-    private static string ReadTestData(string filename)
-    {
-        string testData;
-        using (StreamReader sr = File.OpenText($"../../../TestData/{filename}"))
-        {
-            testData = sr.ReadToEnd();
-        }
-        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
-    }
+    private readonly string wikipediaHttpClientMovieResponse = TestFiles.Read("WikipediaHttpClientMovieResponse.json");
+    private readonly string wikipediaHttpClientPersonResponse = TestFiles.Read("WikipediaHttpClientPersonResponse.json");
+    private readonly string wikipediaHttpClientTvSeriesResponse = TestFiles.Read("WikipediaHttpClientTvSeriesResponse.json");
+    private readonly string wikipediaHttpClientEmptyResponse = TestFiles.Read("WikipediaHttpClientEmptyResponse.json");
 
     [Fact]
     public void GetModelFromResponse_ValidResponses_ReturnsValidModels()

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieInfoBackend.DataModels;
@@ -14,32 +13,17 @@ public class InflationEndpoint
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/inflation", [Authorize]
-        async (
-                ClaimsPrincipal user,
-                [FromServices] InflationHttpClient inflationHttpClient) =>
+        async ([FromServices] InflationHttpClient inflationHttpClient) =>
             {
-                try
+                // Null when either series couldn't be downloaded or parsed, which is the inflation data being unavailable rather than an error
+                InflationDataModel? inflationDataModel = await EndpointHelper.OrNullOnFailure(inflationHttpClient.GetInflation, "Downloading the inflation data");
+                if (inflationDataModel == null)
                 {
-                    InflationDataModel? inflationDataModel = await GetInflationDataModel(inflationHttpClient);
-                    if (inflationDataModel == null)
-                    {
-                        return Results.Problem(detail: "The inflation data could not be loaded.", statusCode: StatusCodes.Status503ServiceUnavailable);
-                    }
-
-                    string username = user?.Identity?.Name ?? "<no username found>";
-                    AppLog.Here().Debug($"Username: {username}");
-
-                    return Results.Json(inflationDataModel);
+                    AppLog.Here().Warning("Inflation data unavailable: the BLS Consumer Price Index series could not be downloaded or parsed.");
+                    return Results.Problem(detail: "The inflation data could not be loaded.", statusCode: StatusCodes.Status503ServiceUnavailable);
                 }
-                catch (Exception e)
-                {
-                    string username = user.Identity?.Name ?? "<no username found>";
 
-                    AppLog.Here().ForContext("Username", username)
-                        .Error(e, "An error occurred while processing the /inflation request.");
-
-                    throw;
-                }
+                return Results.Json(inflationDataModel);
             }
         )
         .WithSummary("Inflation")
@@ -47,32 +31,5 @@ public class InflationEndpoint
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
-    }
-
-    // Null when either series couldn't be downloaded or parsed, which the callers treat as the inflation data being
-    // unavailable rather than as an error
-    public static async Task<InflationDataModel?> GetInflationDataModel(InflationHttpClient inflationHttpClient)
-    {
-        InflationDataModel? inflationDataModel;
-        try
-        {
-            inflationDataModel = await inflationHttpClient.GetInflation();
-        }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or Polly.CircuitBreaker.BrokenCircuitException)
-        {
-            AppLog.Here().Warning(e, "Downloading the inflation data failed.");
-            return null;
-        }
-
-        if (inflationDataModel == null)
-        {
-            AppLog.Here().Warning("Inflation data unavailable: the BLS Consumer Price Index series could not be downloaded or parsed.");
-        }
-        else
-        {
-            AppLog.Here().Debug($"Inflation series years: {inflationDataModel.SeasonallyAdjusted.Rows.Count} seasonally adjusted, {inflationDataModel.NotSeasonallyAdjusted.Rows.Count} not seasonally adjusted");
-        }
-
-        return inflationDataModel;
     }
 }

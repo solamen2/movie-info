@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
+using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.DataModels.TmdbConfigurationCountriesResponseDataModel;
 using static MovieInfoBackend.DataModels.TmdbConfigurationLanguagesResponseDataModel;
 
@@ -14,8 +15,6 @@ public class TmdbHttpClient
     private readonly IMemoryCache _cache;
     private readonly string _readAccessToken;
     public const string CachePrefix = "tmdb-";
-    public TimeSpan AbsoluteExpirationTime { get; } = TimeSpan.FromDays(1);
-    public TimeSpan SlidingExpirationTime { get; } = TimeSpan.FromHours(1);
 
     public TmdbHttpClient(HttpClient httpClient, IMemoryCache cache)
     {
@@ -30,401 +29,160 @@ public class TmdbHttpClient
         _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _readAccessToken);
     }
 
+    // The countries and languages change about never and are needed for every movie and TV series, so they are cached
     public async Task<ConfigurationCountriesLookup?> GetCountries()
     {
         string countriesCacheKey = CachePrefix + "countries";
 
-        if (!_cache.TryGetValue(countriesCacheKey, out ConfigurationCountriesLookup? countriesDictionary))
+        if (!_cache.TryGetValue(countriesCacheKey, out ConfigurationCountriesLookup? countriesLookup))
         {
-            using HttpResponseMessage response = await _httpClient.GetAsync($"configuration/countries");
-            if (response.StatusCode != System.Net.HttpStatusCode.OK)
+            string? responseJsonString = await _httpClient.GetStringOrNull("configuration/countries");
+            countriesLookup = responseJsonString == null ? null : GetConfigurationCountriesModelFromResponse(responseJsonString)?.GetConfigurationCountriesLookup();
+            if (countriesLookup != null)
             {
-                return null;
+                _cache.SetForADay(countriesCacheKey, countriesLookup);
             }
-            string responseJsonString = await response.Content.ReadAsStringAsync();
-
-            TmdbConfigurationCountriesResponseDataModel? countriesResponseDataModel = GetConfigurationCountriesModelFromResponse(responseJsonString);
-            if (countriesResponseDataModel == null)
-            {
-                return null;
-            }
-            countriesDictionary = countriesResponseDataModel.GetConfigurationCountriesLookup();
-
-            MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetSize(1)
-                .SetAbsoluteExpiration(AbsoluteExpirationTime)
-                .SetSlidingExpiration(SlidingExpirationTime);
-            _cache.Set(countriesCacheKey, countriesDictionary, cacheEntryOptions);
         }
 
-        return countriesDictionary;
+        return countriesLookup;
     }
 
     public async Task<ConfigurationLanguagesLookup?> GetLanguages()
     {
         string languagesCacheKey = CachePrefix + "languages";
 
-        if (!_cache.TryGetValue(languagesCacheKey, out ConfigurationLanguagesLookup? languagesDictionary))
+        if (!_cache.TryGetValue(languagesCacheKey, out ConfigurationLanguagesLookup? languagesLookup))
         {
-            using HttpResponseMessage response = await _httpClient.GetAsync($"configuration/languages");
-            if (response.StatusCode != System.Net.HttpStatusCode.OK)
+            string? responseJsonString = await _httpClient.GetStringOrNull("configuration/languages");
+            languagesLookup = responseJsonString == null ? null : GetConfigurationLanguagesModelFromResponse(responseJsonString)?.GetConfigurationLanguagesLookup();
+            if (languagesLookup != null)
             {
-                return null;
+                _cache.SetForADay(languagesCacheKey, languagesLookup);
             }
-            string responseJsonString = await response.Content.ReadAsStringAsync();
-
-            TmdbConfigurationLanguagesResponseDataModel? languagesResponseDataModel = GetConfigurationLanguagesModelFromResponse(responseJsonString);
-            if (languagesResponseDataModel == null)
-            {
-                return null;
-            }
-            languagesDictionary = languagesResponseDataModel.GetConfigurationLanguagesLookup();
-
-            MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetSize(1)
-                .SetAbsoluteExpiration(AbsoluteExpirationTime)
-                .SetSlidingExpiration(SlidingExpirationTime);
-            _cache.Set(languagesCacheKey, languagesDictionary, cacheEntryOptions);
         }
 
-        return languagesDictionary;
+        return languagesLookup;
     }
 
-    public async Task<TmdbIdResponseDataModel?> GetFindByImdbIdResults(string imdbId)
+    public Task<TmdbIdResponseDataModel?> GetFindByImdbIdResults(string imdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"find/{Uri.EscapeDataString(imdbId)}?external_source=imdb_id");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetIdModelFromResponse(responseJsonString);
+        return Get<TmdbIdResponseDataModel>($"find/{Uri.EscapeDataString(imdbId)}?external_source=imdb_id");
     }
 
-    public async Task<TmdbMovieResponseDataModel?> GetMovie(int movieTmdbId)
+    public Task<TmdbMovieResponseDataModel?> GetMovie(int movieTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"movie/{movieTmdbId}");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetMovieModelFromResponse(responseJsonString);
+        return Get<TmdbMovieResponseDataModel>($"movie/{movieTmdbId}");
     }
 
-    public async Task<TmdbMovieCreditsResponseDataModel?> GetMovieCredits(int movieTmdbId)
+    public Task<TmdbMovieCreditsResponseDataModel?> GetMovieCredits(int movieTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"movie/{movieTmdbId}/credits");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetMovieCreditsModelFromResponse(responseJsonString);
+        return Get<TmdbMovieCreditsResponseDataModel>($"movie/{movieTmdbId}/credits");
     }
 
-    public async Task<TmdbMovieExternalIdsResponseDataModel?> GetMovieExternalIds(int movieTmdbId)
+    public Task<TmdbMovieExternalIdsResponseDataModel?> GetMovieExternalIds(int movieTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"movie/{movieTmdbId}/external_ids");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetMovieExternalIdsModelFromResponse(responseJsonString);
+        return Get<TmdbMovieExternalIdsResponseDataModel>($"movie/{movieTmdbId}/external_ids");
     }
 
-    public async Task<TmdbPersonResponseDataModel?> GetPerson(int personTmdbId)
+    public Task<TmdbPersonResponseDataModel?> GetPerson(int personTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"person/{personTmdbId}");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetPersonModelFromResponse(responseJsonString);
+        return Get<TmdbPersonResponseDataModel>($"person/{personTmdbId}");
     }
 
-    public async Task<TmdbPersonExternalIdsResponseDataModel?> GetPersonExternalIds(int personTmdbId)
+    public Task<TmdbPersonExternalIdsResponseDataModel?> GetPersonExternalIds(int personTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"person/{personTmdbId}/external_ids");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetPersonExternalIdsModelFromResponse(responseJsonString);
+        return Get<TmdbPersonExternalIdsResponseDataModel>($"person/{personTmdbId}/external_ids");
     }
 
-    public async Task<TmdbPersonImagesResponseDataModel?> GetPersonImages(int personTmdbId)
+    public Task<TmdbPersonImagesResponseDataModel?> GetPersonImages(int personTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"person/{personTmdbId}/images");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetPersonImagesModelFromResponse(responseJsonString);
+        return Get<TmdbPersonImagesResponseDataModel>($"person/{personTmdbId}/images");
     }
 
-    public async Task<TmdbPersonMovieCreditsResponseDataModel?> GetPersonMovieCredits(int personTmdbId)
+    public Task<TmdbPersonMovieCreditsResponseDataModel?> GetPersonMovieCredits(int personTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"person/{personTmdbId}/movie_credits");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetPersonMovieCreditsModelFromResponse(responseJsonString);
+        return Get<TmdbPersonMovieCreditsResponseDataModel>($"person/{personTmdbId}/movie_credits");
     }
 
-    public async Task<TmdbPersonTvSeriesCreditsResponseDataModel?> GetPersonTvSeriesCredits(int personTmdbId)
+    public Task<TmdbPersonTvSeriesCreditsResponseDataModel?> GetPersonTvSeriesCredits(int personTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"person/{personTmdbId}/tv_credits");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetPersonTvSeriesCreditsModelFromResponse(responseJsonString);
+        return Get<TmdbPersonTvSeriesCreditsResponseDataModel>($"person/{personTmdbId}/tv_credits");
     }
 
-    public async Task<TmdbTvEpisodeResponseDataModel?> GetTvEpisode(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
+    public Task<TmdbTvEpisodeResponseDataModel?> GetTvEpisode(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetTvEpisodeModelFromResponse(responseJsonString);
+        return Get<TmdbTvEpisodeResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}");
     }
 
-    public async Task<TmdbTvEpisodeCreditsResponseDataModel?> GetTvEpisodeCredits(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
+    public Task<TmdbTvEpisodeCreditsResponseDataModel?> GetTvEpisodeCredits(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}/credits");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetTvEpisodeCreditsModelFromResponse(responseJsonString);
+        return Get<TmdbTvEpisodeCreditsResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}/credits");
     }
 
-    public async Task<TmdbTvEpisodeExternalIdsResponseDataModel?> GetTvEpisodeExternalIds(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
+    public Task<TmdbTvEpisodeExternalIdsResponseDataModel?> GetTvEpisodeExternalIds(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}/external_ids");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetTvEpisodeExternalIdsModelFromResponse(responseJsonString);
+        return Get<TmdbTvEpisodeExternalIdsResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}/external_ids");
     }
 
-    public async Task<TmdbTvSeasonResponseDataModel?> GetTvSeason(int tvSeriesTmdbId, int seasonNumber)
+    public Task<TmdbTvSeasonResponseDataModel?> GetTvSeason(int tvSeriesTmdbId, int seasonNumber)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}/season/{seasonNumber}");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetTvSeasonModelFromResponse(responseJsonString);
+        return Get<TmdbTvSeasonResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}");
     }
 
-    public async Task<TmdbTvSeriesResponseDataModel?> GetTvSeries(int tvSeriesTmdbId)
+    public Task<TmdbTvSeriesResponseDataModel?> GetTvSeries(int tvSeriesTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetTvSeriesModelFromResponse(responseJsonString);
+        return Get<TmdbTvSeriesResponseDataModel>($"tv/{tvSeriesTmdbId}");
     }
 
-    public async Task<TmdbTvSeriesAggregateCreditsResponseDataModel?> GetTvSeriesAggregateCredits(int tvSeriesTmdbId)
+    public Task<TmdbTvSeriesAggregateCreditsResponseDataModel?> GetTvSeriesAggregateCredits(int tvSeriesTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}/aggregate_credits");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetTvSeriesAggregateCreditsModelFromResponse(responseJsonString);
+        return Get<TmdbTvSeriesAggregateCreditsResponseDataModel>($"tv/{tvSeriesTmdbId}/aggregate_credits");
     }
 
-    public async Task<TmdbTvSeriesExternalIdsResponseDataModel?> GetTvSeriesExternalIds(int tvSeriesTmdbId)
+    public Task<TmdbTvSeriesExternalIdsResponseDataModel?> GetTvSeriesExternalIds(int tvSeriesTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}/external_ids");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetTvSeriesExternalIdsModelFromResponse(responseJsonString);
+        return Get<TmdbTvSeriesExternalIdsResponseDataModel>($"tv/{tvSeriesTmdbId}/external_ids");
     }
 
-    public async Task<TmdbWatchProvidersResponseDataModel?> GetMovieWatchProviders(int movieTmdbId)
+    public Task<TmdbWatchProvidersResponseDataModel?> GetMovieWatchProviders(int movieTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"movie/{movieTmdbId}/watch/providers");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetWatchProvidersModelFromResponse(responseJsonString);
+        return Get<TmdbWatchProvidersResponseDataModel>($"movie/{movieTmdbId}/watch/providers");
     }
 
-    public async Task<TmdbWatchProvidersResponseDataModel?> GetTvSeasonWatchProviders(int tvSeriesTmdbId, int seasonNumber)
+    public Task<TmdbWatchProvidersResponseDataModel?> GetTvSeasonWatchProviders(int tvSeriesTmdbId, int seasonNumber)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/watch/providers");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
-
-        string responseJsonString = await response.Content.ReadAsStringAsync();
-
-        return GetWatchProvidersModelFromResponse(responseJsonString);
+        return Get<TmdbWatchProvidersResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/watch/providers");
     }
 
-    public async Task<TmdbWatchProvidersResponseDataModel?> GetTvSeriesWatchProviders(int tvSeriesTmdbId)
+    public Task<TmdbWatchProvidersResponseDataModel?> GetTvSeriesWatchProviders(int tvSeriesTmdbId)
     {
-        using HttpResponseMessage response = await _httpClient.GetAsync($"tv/{tvSeriesTmdbId}/watch/providers");
-        if (response.StatusCode != System.Net.HttpStatusCode.OK)
-        {
-            return null;
-        }
+        return Get<TmdbWatchProvidersResponseDataModel>($"tv/{tvSeriesTmdbId}/watch/providers");
+    }
 
-        string responseJsonString = await response.Content.ReadAsStringAsync();
+    // Null when the TMDB's answer is anything but a 200 (an unknown ID, say)
+    private async Task<T?> Get<T>(string path) where T : class
+    {
+        string? responseJsonString = await _httpClient.GetStringOrNull(path);
 
-        return GetWatchProvidersModelFromResponse(responseJsonString);
+        return responseJsonString == null ? null : GetModelFromResponse<T>(responseJsonString);
+    }
+
+    public static T? GetModelFromResponse<T>(string responseJsonString) where T : class
+    {
+        return JsonSerializer.Deserialize<T>(responseJsonString);
     }
 
     public static TmdbConfigurationCountriesResponseDataModel? GetConfigurationCountriesModelFromResponse(string responseJsonString)
     {
         TmdbConfigurationCountryDataModel[]? configurationCountries = JsonSerializer.Deserialize<TmdbConfigurationCountryDataModel[]>(responseJsonString);
-        if (configurationCountries == null)
-        {
-            return null;
-        }
-        TmdbConfigurationCountriesResponseDataModel countriesResponse = new() { Countries = configurationCountries };
 
-        return countriesResponse;
+        return configurationCountries == null ? null : new() { Countries = configurationCountries };
     }
+
     public static TmdbConfigurationLanguagesResponseDataModel? GetConfigurationLanguagesModelFromResponse(string responseJsonString)
     {
         TmdbConfigurationLanguageDataModel[]? configurationLanguages = JsonSerializer.Deserialize<TmdbConfigurationLanguageDataModel[]>(responseJsonString);
-        if (configurationLanguages == null)
-        {
-            return null;
-        }
-        TmdbConfigurationLanguagesResponseDataModel languagesResponse = new() { Languages = configurationLanguages };
 
-        return languagesResponse;
-    }
-    public static TmdbIdResponseDataModel? GetIdModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbIdResponseDataModel>(responseJsonString);
-    }
-    public static TmdbMovieResponseDataModel? GetMovieModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbMovieResponseDataModel>(responseJsonString);
-    }
-    public static TmdbMovieCreditsResponseDataModel? GetMovieCreditsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbMovieCreditsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbMovieExternalIdsResponseDataModel? GetMovieExternalIdsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbMovieExternalIdsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbPersonResponseDataModel? GetPersonModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbPersonResponseDataModel>(responseJsonString);
-    }
-    public static TmdbPersonExternalIdsResponseDataModel? GetPersonExternalIdsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbPersonExternalIdsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbPersonImagesResponseDataModel? GetPersonImagesModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbPersonImagesResponseDataModel>(responseJsonString);
-    }
-    public static TmdbPersonMovieCreditsResponseDataModel? GetPersonMovieCreditsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbPersonMovieCreditsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbPersonTvSeriesCreditsResponseDataModel? GetPersonTvSeriesCreditsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbPersonTvSeriesCreditsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbTvEpisodeResponseDataModel? GetTvEpisodeModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbTvEpisodeResponseDataModel>(responseJsonString);
-    }
-    public static TmdbTvEpisodeCreditsResponseDataModel? GetTvEpisodeCreditsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbTvEpisodeCreditsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbTvEpisodeExternalIdsResponseDataModel? GetTvEpisodeExternalIdsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbTvEpisodeExternalIdsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbTvSeasonResponseDataModel? GetTvSeasonModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbTvSeasonResponseDataModel>(responseJsonString);
-    }
-    public static TmdbTvSeriesResponseDataModel? GetTvSeriesModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbTvSeriesResponseDataModel>(responseJsonString);
-    }
-    public static TmdbTvSeriesAggregateCreditsResponseDataModel? GetTvSeriesAggregateCreditsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbTvSeriesAggregateCreditsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbTvSeriesExternalIdsResponseDataModel? GetTvSeriesExternalIdsModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbTvSeriesExternalIdsResponseDataModel>(responseJsonString);
-    }
-    public static TmdbWatchProvidersResponseDataModel? GetWatchProvidersModelFromResponse(string responseJsonString)
-    {
-        return JsonSerializer.Deserialize<TmdbWatchProvidersResponseDataModel>(responseJsonString);
+        return configurationLanguages == null ? null : new() { Languages = configurationLanguages };
     }
 }

@@ -1,5 +1,3 @@
-using MovieInfoBackend.Helpers;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MovieInfoBackend.Auth;
@@ -14,27 +12,14 @@ public class AuthEndpoint
     public static void Map(WebApplication app)
     {
         app.MapPost($"{ApiRoutePrefix}/logout", async (SignInManager<ApplicationUser> signInManager,
-            [FromBody] EmptyBodyRequest emptyBodyRequest,
-            ClaimsPrincipal user) =>
+            [FromBody] EmptyBodyRequest emptyBodyRequest) =>
             {
-                try
+                if (emptyBodyRequest != null)
                 {
-                    if (emptyBodyRequest != null)
-                    {
-                        await signInManager.SignOutAsync();
-                        return Results.Ok();
-                    }
-                    return Results.Unauthorized();
+                    await signInManager.SignOutAsync();
+                    return Results.Ok();
                 }
-                catch (Exception e)
-                {
-                    string username = user.Identity?.Name ?? "<no username found>";
-
-                    AppLog.Here().ForContext("Username", username)
-                        .Error(e, $"An error occurred while logging out the user.");
-
-                    throw;
-                }
+                return Results.Unauthorized();
             }
         )
         .WithSummary("Logout")

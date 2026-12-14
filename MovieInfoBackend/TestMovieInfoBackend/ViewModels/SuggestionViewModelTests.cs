@@ -5,37 +5,18 @@ namespace TestMovieInfoBackend.ViewModels;
 
 public class SuggestionViewModelTests
 {
-    private readonly string suggestionHttpClientResponse1;
-    private readonly string suggestionHttpClientResponse2;
+    private readonly string suggestionHttpClientResponse1 = TestFiles.Read("SuggestionHttpClientResponse1.json");
+    private readonly string suggestionHttpClientResponse2 = TestFiles.Read("SuggestionHttpClientResponse2.json");
     private readonly string noSuggestionsErrorResponse;
-    private readonly string badDataErrorResponse;
+    private readonly string badDataErrorResponse = TestFiles.Read("SuggestionHttpClientErrorResponse2.json");
 
     public SuggestionViewModelTests()
     {
         // Arrange
 
-        string testDataFilename1 = "SuggestionHttpClientResponse1.json";
-        string testDataFilename2 = "SuggestionHttpClientResponse2.json";
         string noSuggestionsDataFilename = "SuggestionHttpClientErrorResponse1.json";
-        string badDataFilename = "SuggestionHttpClientErrorResponse2.json";
 
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testDataFilename1}"))
-        {
-            suggestionHttpClientResponse1 = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(suggestionHttpClientResponse1))
-        {
-            throw new ArgumentException($"{testDataFilename1} is not valid test data.");
-        }
 
-        using (StreamReader sr = File.OpenText($"../../../TestData/{testDataFilename2}"))
-        {
-            suggestionHttpClientResponse2 = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(suggestionHttpClientResponse2))
-        {
-            throw new ArgumentException($"{testDataFilename2} is not valid test data.");
-        }
 
         using (StreamReader sr = File.OpenText($"../../../TestData/{noSuggestionsDataFilename}"))
         {
@@ -46,14 +27,6 @@ public class SuggestionViewModelTests
             throw new ArgumentException($"{noSuggestionsErrorResponse} is not valid test data.");
         }
 
-        using (StreamReader sr = File.OpenText($"../../../TestData/{badDataFilename}"))
-        {
-            badDataErrorResponse = sr.ReadToEnd();
-        }
-        if (String.IsNullOrWhiteSpace(badDataErrorResponse))
-        {
-            throw new ArgumentException($"{badDataFilename} is not valid test data.");
-        }
     }
 
     [Fact]
@@ -351,23 +324,6 @@ public class SuggestionViewModelTests
                 Assert.Null(suggestionViewModel14.Years);
             }
         }  // End second movie suggestions data file
-    }
-
-    [Fact]
-    public void SuggestionViewModel_ValidViewModelToString_ReturnsFormattedString()
-    {
-        // Act
-        SuggestionsResponseDataModel? actual1 = SuggestionHttpClient.GetModelFromResponse(suggestionHttpClientResponse1);
-        SuggestionDataModel[]? suggestions1 = actual1?.Suggestions;
-        Assert.NotNull(suggestions1);
-        Assert.NotEmpty(suggestions1);
-        SuggestionViewModel tvMiniSeriesViewModel = new(suggestions1[3]);
-        string tvMiniSeriesViewModelString = tvMiniSeriesViewModel.ToString();
-
-        // Assert
-
-        Assert.Contains("Image:\n*****\nHeight: 300\nImageURL: https://example.com/example4.jpg\nWidth: 209\n*****\nItemID: tt0100005\nName: Example TV Mini Series\nSearchType: Media\nMediaType: TV Mini Series\nRank: 4444\nKnownFor: Maria Garcia, James Smith\nYear: 1982\nYears: 1982-1982"
-            , tvMiniSeriesViewModelString);
     }
 
     [Fact]

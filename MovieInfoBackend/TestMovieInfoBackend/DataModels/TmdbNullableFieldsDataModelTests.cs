@@ -47,7 +47,7 @@ public class TmdbNullableFieldsDataModelTests
         JsonObject movie = ReadTestData("TmdbHttpClientMovieResponse.json");
         SetNull(movie, "backdrop_path", "imdb_id", "poster_path");
 
-        TmdbMovieResponseDataModel? movieResponse = TmdbHttpClient.GetMovieModelFromResponse(movie.ToJsonString());
+        TmdbMovieResponseDataModel? movieResponse = TmdbHttpClient.GetModelFromResponse<TmdbMovieResponseDataModel>(movie.ToJsonString());
 
         Assert.NotNull(movieResponse);
         Assert.Null(movieResponse.BackdropPath);
@@ -61,7 +61,7 @@ public class TmdbNullableFieldsDataModelTests
         JsonObject person = ReadTestData("TmdbHttpClientPersonResponse.json");
         SetNull(person, "birthday", "imdb_id", "known_for_department", "place_of_birth");
 
-        TmdbPersonResponseDataModel? personResponse = TmdbHttpClient.GetPersonModelFromResponse(person.ToJsonString());
+        TmdbPersonResponseDataModel? personResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonResponseDataModel>(person.ToJsonString());
 
         Assert.NotNull(personResponse);
         Assert.Null(personResponse.Birthday);
@@ -82,7 +82,7 @@ public class TmdbNullableFieldsDataModelTests
             Remove(credit, "genre_ids", "popularity", "release_date", "softcore", "video", "vote_average", "vote_count");
         }
 
-        TmdbPersonMovieCreditsResponseDataModel? creditsResponse = TmdbHttpClient.GetPersonMovieCreditsModelFromResponse(credits.ToJsonString());
+        TmdbPersonMovieCreditsResponseDataModel? creditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonMovieCreditsResponseDataModel>(credits.ToJsonString());
 
         Assert.NotNull(creditsResponse);
         Assert.Null(creditsResponse.Cast[0].PosterPath);
@@ -100,7 +100,7 @@ public class TmdbNullableFieldsDataModelTests
         SetNull(FirstOf(credits, "cast"), "backdrop_path", "poster_path", "first_credit_air_date");
         SetNull(FirstOf(credits, "crew"), "backdrop_path", "poster_path");
 
-        TmdbPersonTvSeriesCreditsResponseDataModel? creditsResponse = TmdbHttpClient.GetPersonTvSeriesCreditsModelFromResponse(credits.ToJsonString());
+        TmdbPersonTvSeriesCreditsResponseDataModel? creditsResponse = TmdbHttpClient.GetModelFromResponse<TmdbPersonTvSeriesCreditsResponseDataModel>(credits.ToJsonString());
 
         Assert.NotNull(creditsResponse);
         Assert.Null(creditsResponse.Cast[0].PosterPath);
@@ -119,7 +119,7 @@ public class TmdbNullableFieldsDataModelTests
         SetNull(lastEpisodeToAir, "production_code", "still_path", "runtime");
         Remove(lastEpisodeToAir, "show_id");
 
-        TmdbTvSeriesResponseDataModel? tvSeriesResponse = TmdbHttpClient.GetTvSeriesModelFromResponse(tvSeries.ToJsonString());
+        TmdbTvSeriesResponseDataModel? tvSeriesResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesResponseDataModel>(tvSeries.ToJsonString());
 
         Assert.NotNull(tvSeriesResponse);
         Assert.Null(tvSeriesResponse.BackdropPath);
@@ -140,7 +140,7 @@ public class TmdbNullableFieldsDataModelTests
         SetNull(episode, "production_code", "runtime", "still_path");
         Remove(episode, "show_id");
 
-        TmdbTvSeasonResponseDataModel? tvSeasonResponse = TmdbHttpClient.GetTvSeasonModelFromResponse(tvSeason.ToJsonString());
+        TmdbTvSeasonResponseDataModel? tvSeasonResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvSeasonResponseDataModel>(tvSeason.ToJsonString());
 
         Assert.NotNull(tvSeasonResponse);
         Assert.Null(tvSeasonResponse.PosterPath);
@@ -160,7 +160,7 @@ public class TmdbNullableFieldsDataModelTests
         JsonObject tvEpisode = ReadTestData("TmdbHttpClientTvEpisodeResponse.json");
         SetNull(tvEpisode, "production_code", "runtime", "still_path");
 
-        TmdbTvEpisodeResponseDataModel? tvEpisodeResponse = TmdbHttpClient.GetTvEpisodeModelFromResponse(tvEpisode.ToJsonString());
+        TmdbTvEpisodeResponseDataModel? tvEpisodeResponse = TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeResponseDataModel>(tvEpisode.ToJsonString());
 
         Assert.NotNull(tvEpisodeResponse);
         Assert.Null(tvEpisodeResponse.ProductionCode);
@@ -180,9 +180,9 @@ public class TmdbNullableFieldsDataModelTests
         JsonObject tvEpisodeIds = ReadTestData("TmdbHttpClientTvEpisodeExternalIdsResponse.json");
         SetNull(tvEpisodeIds, "imdb_id", "freebase_mid", "freebase_id", "wikidata_id");
 
-        Assert.Null(TmdbHttpClient.GetMovieExternalIdsModelFromResponse(movieIds.ToJsonString())?.ImdbId);
-        Assert.Null(TmdbHttpClient.GetPersonExternalIdsModelFromResponse(personIds.ToJsonString())?.ImdbId);
-        Assert.Null(TmdbHttpClient.GetTvSeriesExternalIdsModelFromResponse(tvSeriesIds.ToJsonString())?.WikidataId);
-        Assert.Null(TmdbHttpClient.GetTvEpisodeExternalIdsModelFromResponse(tvEpisodeIds.ToJsonString())?.WikidataId);
+        Assert.Null(TmdbHttpClient.GetModelFromResponse<TmdbMovieExternalIdsResponseDataModel>(movieIds.ToJsonString())?.ImdbId);
+        Assert.Null(TmdbHttpClient.GetModelFromResponse<TmdbPersonExternalIdsResponseDataModel>(personIds.ToJsonString())?.ImdbId);
+        Assert.Null(TmdbHttpClient.GetModelFromResponse<TmdbTvSeriesExternalIdsResponseDataModel>(tvSeriesIds.ToJsonString())?.WikidataId);
+        Assert.Null(TmdbHttpClient.GetModelFromResponse<TmdbTvEpisodeExternalIdsResponseDataModel>(tvEpisodeIds.ToJsonString())?.WikidataId);
     }
 }

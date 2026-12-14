@@ -9,30 +9,11 @@ namespace TestMovieInfoBackend.HttpClients;
 
 public class InflationHttpClientTests
 {
-    private readonly string seasonallyAdjustedResponse = ReadTestData("InflationHttpClientSeasonallyAdjustedResponse.html");
-    private readonly string notSeasonallyAdjustedResponse = ReadTestData("InflationHttpClientNotSeasonallyAdjustedResponse.html");
+    private readonly string seasonallyAdjustedResponse = TestFiles.Read("InflationHttpClientSeasonallyAdjustedResponse.html");
+    private readonly string notSeasonallyAdjustedResponse = TestFiles.Read("InflationHttpClientNotSeasonallyAdjustedResponse.html");
 
     private const string SeasonallyAdjustedUri = "https://data.bls.gov/timeseries/CUSR0000SA0?years_option=all_years";
     private const string NotSeasonallyAdjustedUri = "https://data.bls.gov/timeseries/CUUR0000SA0?years_option=all_years";
-
-    private static string ReadTestData(string filename)
-    {
-        string testData;
-        using (StreamReader sr = File.OpenText($"../../../TestData/{filename}"))
-        {
-            testData = sr.ReadToEnd();
-        }
-        return String.IsNullOrWhiteSpace(testData) ? throw new ArgumentException($"{filename} is not valid test data.") : testData;
-    }
-
-    // Each test gets its own (empty) cache, like the app's singleton IMemoryCache
-    private static IMemoryCache GetMemoryCache()
-    {
-        ServiceCollection services = new();
-        services.AddMemoryCache();
-        ServiceProvider serviceProvider = services.BuildServiceProvider();
-        return serviceProvider.GetRequiredService<IMemoryCache>();
-    }
 
     // A client whose requests get the response for the series they ask for (by URI); recordRequest is called once per request made
     private static InflationHttpClient GetInflationHttpClient(Dictionary<string, (HttpStatusCode statusCode, string content)> responsesByUri, IMemoryCache cache, Action<Uri?>? recordRequest = null)
@@ -264,7 +245,7 @@ public class InflationHttpClientTests
     {
         // Arrange
         List<Uri?> requestUris = [];
-        InflationHttpClient inflationHttpClient = GetInflationHttpClient(GetMemoryCache(), uri => { lock (requestUris) { requestUris.Add(uri); } });
+        InflationHttpClient inflationHttpClient = GetInflationHttpClient(MockHttp.Cache(), uri => { lock (requestUris) { requestUris.Add(uri); } });
 
         // Act
         InflationDataModel? inflationDataModel = await inflationHttpClient.GetInflation();
@@ -287,7 +268,7 @@ public class InflationHttpClientTests
     {
         // Arrange
         int requests = 0;
-        IMemoryCache cache = GetMemoryCache();
+        IMemoryCache cache = MockHttp.Cache();
         InflationHttpClient inflationHttpClient = GetInflationHttpClient(cache, _ => Interlocked.Increment(ref requests));
 
         // Act
@@ -311,7 +292,7 @@ public class InflationHttpClientTests
     {
         // Arrange
         int requests = 0;
-        InflationHttpClient inflationHttpClient = GetInflationHttpClient(GetMemoryCache(), _ => Interlocked.Increment(ref requests));
+        InflationHttpClient inflationHttpClient = GetInflationHttpClient(MockHttp.Cache(), _ => Interlocked.Increment(ref requests));
 
         // Act
         InflationDataModel?[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => inflationHttpClient.GetInflation()));
@@ -329,7 +310,7 @@ public class InflationHttpClientTests
     {
         // Arrange
         int requests = 0;
-        IMemoryCache cache = GetMemoryCache();
+        IMemoryCache cache = MockHttp.Cache();
         InflationHttpClient inflationHttpClient = GetInflationHttpClient(new Dictionary<string, (HttpStatusCode, string)>
         {
             [SeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedFails ? "<html>Not the series</html>" : seasonallyAdjustedResponse),
@@ -351,7 +332,7 @@ public class InflationHttpClientTests
     public async Task GetInflation_PageForAnotherSeries_ReturnsNull()
     {
         // Arrange (the seasonally adjusted page served for both series)
-        IMemoryCache cache = GetMemoryCache();
+        IMemoryCache cache = MockHttp.Cache();
         InflationHttpClient inflationHttpClient = GetInflationHttpClient(new Dictionary<string, (HttpStatusCode, string)>
         {
             [SeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedResponse),
@@ -374,7 +355,7 @@ public class InflationHttpClientTests
     public async Task GetInflation_OneSeriesNotOk_ReturnsNull(HttpStatusCode statusCode)
     {
         // Arrange
-        IMemoryCache cache = GetMemoryCache();
+        IMemoryCache cache = MockHttp.Cache();
         InflationHttpClient inflationHttpClient = GetInflationHttpClient(new Dictionary<string, (HttpStatusCode, string)>
         {
             [SeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedResponse),

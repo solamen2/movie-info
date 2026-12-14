@@ -10,6 +10,8 @@ export default defineConfig({
   testDir: "./tests/e2e/",
   // This avoids running Vitest tests on accident
   testMatch: "*.spec.ts",
+  /* Checks that the site answers before any test runs */
+  globalSetup: "./tests/playwright.globalSetup.ts",
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Each step takes several times longer on CI's Linux WebKit ("Mobile Safari")
@@ -19,6 +21,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
+  /* On CI, give up on the whole run once this many tests have failed for good
+     (retries included). Several tests failing at once is the site having gone
+     down, or a deploy that broke everything, and each further test would only
+     wait out its timeouts to say so again. */
+  maxFailures: process.env.CI ? 3 : undefined,
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
@@ -33,6 +40,9 @@ export default defineConfig({
     /* The tests check colours of the dark theme, and the app follows the OS
        setting, which Playwright otherwise emulates as light */
     colorScheme: "dark",
+    /* A page that has not loaded in this time is not going to: fail with the
+       navigation's own error, not by running out the test's whole timeout */
+    navigationTimeout: 30_000,
     /* Collect a trace of failed tests (see https://playwright.dev/docs/trace-viewer),
        but not on CI: a trace holds everything the browser sent, the password
        and the login cookie included, and the reports of the runs on GitHub
