@@ -185,7 +185,7 @@ public class AspectRatiosHelperTests
         List<double> decimals = [.. aspectRatios.Select(aspectRatio => double.Parse(aspectRatio.Decimal, System.Globalization.CultureInfo.InvariantCulture))];
         Assert.Equal(decimals.Order(), decimals);
         Assert.Equal("9:16", aspectRatios.First().Ratio);
-        Assert.Equal("4:1", aspectRatios.Last().Ratio);
+        Assert.Equal("4:1", aspectRatios[^1].Ratio);
         // Ratios that are the same thing written differently are one entry each
         Assert.Equal(aspectRatios.Where(aspectRatio => aspectRatio.Name != null).Select(aspectRatio => aspectRatio.Name).Distinct(),
                      aspectRatios.Where(aspectRatio => aspectRatio.Name != null).Select(aspectRatio => aspectRatio.Name));

@@ -21,15 +21,9 @@ public record TvSeasonViewModel
         this.PosterPath = tmdbTvSeasonDataModel.PosterPath;
         this.SeasonNumber = tmdbTvSeasonDataModel.SeasonNumber;
         TmdbWatchProviderCountryDataModel? tmdbWatchProviderCountryDataModel = tmdbWatchProvidersDataModel?.Results?.US;
-        this.WatchProvidersBuy = tmdbWatchProviderCountryDataModel?.Buy != null
-            ? [.. tmdbWatchProviderCountryDataModel.Buy.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
-            : [];
-        this.WatchProvidersFlatrate = tmdbWatchProviderCountryDataModel?.Flatrate != null
-            ? [.. tmdbWatchProviderCountryDataModel.Flatrate.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
-            : [];
-        this.WatchProvidersRent = tmdbWatchProviderCountryDataModel?.Rent != null
-            ? [.. tmdbWatchProviderCountryDataModel.Rent.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid))]
-            : [];
+        this.WatchProvidersBuy = [.. tmdbWatchProviderCountryDataModel?.Buy?.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid)) ?? []];
+        this.WatchProvidersFlatrate = [.. tmdbWatchProviderCountryDataModel?.Flatrate?.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid)) ?? []];
+        this.WatchProvidersRent = [.. tmdbWatchProviderCountryDataModel?.Rent?.Select(twpdm => new WatchProviderViewModel(twpdm, testGuid)) ?? []];
         this.NumberOfEpisodes = this.Episodes.Count;
     }
 

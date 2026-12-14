@@ -104,17 +104,17 @@ public partial class InflationHttpClient
     // footnote marker such as "-(X)" when the BLS has no value for it; the table's HALF1 / HALF2 columns are ignored.
     public static BlsTimeSeriesResponseDataModel? GetModelFromResponse(string responseHtmlString)
     {
-        Match seriesIdMatch = SeriesIdRegex().Match(responseHtmlString);
-        Match seriesTitleMatch = SeriesTitleRegex().Match(responseHtmlString);
-        Match seasonalAdjustmentMatch = SeasonalAdjustmentRegex().Match(responseHtmlString);
-        Match tableMatch = DataTableRegex().Match(responseHtmlString);
+        Match seriesIdMatch = SeriesIdRegex.Match(responseHtmlString);
+        Match seriesTitleMatch = SeriesTitleRegex.Match(responseHtmlString);
+        Match seasonalAdjustmentMatch = SeasonalAdjustmentRegex.Match(responseHtmlString);
+        Match tableMatch = DataTableRegex.Match(responseHtmlString);
         if (!seriesIdMatch.Success || !seasonalAdjustmentMatch.Success || !tableMatch.Success)
         {
             return null;
         }
 
         string table = tableMatch.Groups[1].Value;
-        string[] headerColumns = [.. HeaderCellRegex().Matches(table).Select(match => match.Groups[1].Value.Trim())];
+        string[] headerColumns = [.. HeaderCellRegex.Matches(table).Select(match => match.Groups[1].Value.Trim())];
         if (headerColumns.Length < 1 + MonthColumns.Length
             || headerColumns[0] != "Year"
             || !headerColumns.Skip(1).Take(MonthColumns.Length).SequenceEqual(MonthColumns))
@@ -123,9 +123,9 @@ public partial class InflationHttpClient
         }
 
         List<BlsTimeSeriesRowDataModel> rows = [];
-        foreach (Match rowMatch in RowRegex().Matches(table))
+        foreach (Match rowMatch in RowRegex.Matches(table))
         {
-            string[] cells = [.. DataCellRegex().Matches(rowMatch.Groups[2].Value).Select(match => match.Groups[1].Value.Trim())];
+            string[] cells = [.. DataCellRegex.Matches(rowMatch.Groups[2].Value).Select(match => match.Groups[1].Value.Trim())];
             if (cells.Length < MonthColumns.Length)
             {
                 continue;  // Not a data row
@@ -154,25 +154,25 @@ public partial class InflationHttpClient
 
     // The catalog table above the data, e.g. <th class="catalog" scope="row">Series Id:</th><td class="catalog">CUSR0000SA0</td>
     [GeneratedRegex(@"Series Id:\s*</th>\s*<td[^>]*>\s*([^<]*?)\s*</td>", RegexOptions.IgnoreCase)]
-    private static partial Regex SeriesIdRegex();
+    private static partial Regex SeriesIdRegex { get; }
 
     [GeneratedRegex(@"Series Title:\s*</th>\s*<td[^>]*>\s*([^<]*?)\s*</td>", RegexOptions.IgnoreCase)]
-    private static partial Regex SeriesTitleRegex();
+    private static partial Regex SeriesTitleRegex { get; }
 
     // A row of its own in the catalog, either "Seasonally Adjusted" or "Not Seasonally Adjusted"
     [GeneratedRegex(@"<td[^>]*>\s*((?:Not )?Seasonally Adjusted)\s*</td>", RegexOptions.IgnoreCase)]
-    private static partial Regex SeasonalAdjustmentRegex();
+    private static partial Regex SeasonalAdjustmentRegex { get; }
 
-    [GeneratedRegex(@"<table\s+id=""table0""[^>]*>(.*?)</table>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
-    private static partial Regex DataTableRegex();
+    [GeneratedRegex("""<table\s+id="table0"[^>]*>(.*?)</table>""", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex DataTableRegex { get; }
 
-    [GeneratedRegex(@"<th\s+scope=""col""[^>]*>([^<]*)</th>", RegexOptions.IgnoreCase)]
-    private static partial Regex HeaderCellRegex();
+    [GeneratedRegex("""<th\s+scope="col"[^>]*>([^<]*)</th>""", RegexOptions.IgnoreCase)]
+    private static partial Regex HeaderCellRegex { get; }
 
     // A data row: the year as its heading cell, then the months' cells
-    [GeneratedRegex(@"<th\s+scope=""row""[^>]*>\s*(\d{4})\s*</th>((?:\s*<td[^>]*>[^<]*</td>)+)", RegexOptions.IgnoreCase)]
-    private static partial Regex RowRegex();
+    [GeneratedRegex("""<th\s+scope="row"[^>]*>\s*(\d{4})\s*</th>((?:\s*<td[^>]*>[^<]*</td>)+)""", RegexOptions.IgnoreCase)]
+    private static partial Regex RowRegex { get; }
 
     [GeneratedRegex(@"<td[^>]*>([^<]*)</td>", RegexOptions.IgnoreCase)]
-    private static partial Regex DataCellRegex();
+    private static partial Regex DataCellRegex { get; }
 }

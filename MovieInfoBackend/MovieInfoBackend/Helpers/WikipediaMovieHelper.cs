@@ -94,7 +94,7 @@ public static partial class WikipediaMovieHelper
                 continue;
             }
 
-            for (Match consensusMatch = RtCriticsConsensusRegex().Match(paragraph, rottenTomatoesIndex); consensusMatch.Success; consensusMatch = consensusMatch.NextMatch())
+            for (Match consensusMatch = RtCriticsConsensusRegex.Match(paragraph, rottenTomatoesIndex); consensusMatch.Success; consensusMatch = consensusMatch.NextMatch())
             {
                 string consensus = consensusMatch.Groups["text"].Value.Trim();
                 if (consensus != "")
@@ -147,6 +147,6 @@ public static partial class WikipediaMovieHelper
     //   quotation. A consensus may quote something itself (a "so-called" comedy) without being cut short there: a
     //   quotation mark that follows a space (or a bracket or a dash) and is followed by a word opens a quotation within
     //   the consensus, which runs to its own closing mark. The same goes for a quotation that starts the consensus.
-    [GeneratedRegex(@"consensus\b[""”']?[^\n""“”.]{0,80}?[""“”](?<text>(?:[""“”][^\n""“”]+[""”])?(?:[^\n""“”]|(?<=[\s(\[—–\-])[""“](?=\S)[^\n""“”]+[""”])*)(?:[""”]|$)", RegexOptions.IgnoreCase)]
-    private static partial Regex RtCriticsConsensusRegex();
+    [GeneratedRegex("""consensus\b["”']?[^\n"“”.]{0,80}?["“”](?<text>(?:["“”][^\n"“”]+["”])?(?:[^\n"“”]|(?<=[\s(\[—–\-])["“](?=\S)[^\n"“”]+["”])*)(?:["”]|$)""", RegexOptions.IgnoreCase)]
+    private static partial Regex RtCriticsConsensusRegex { get; }
 }

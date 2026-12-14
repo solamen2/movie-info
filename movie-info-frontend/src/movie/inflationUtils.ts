@@ -82,11 +82,7 @@ function monthsOf(
 
 // The last month the series has a value for; null when it has none at all.
 export function latestAvailable(series: BlsTimeSeries): YearMonth | null {
-  const months = monthsOf(series);
-  for (let i = months.length - 1; i >= 0; i--) {
-    if (months[i].value !== null) return months[i].date;
-  }
-  return null;
+  return monthsOf(series).findLast((m) => m.value !== null)?.date ?? null;
 }
 
 // The series that a figure from one month, adjusted to another, is adjusted
@@ -131,14 +127,10 @@ export function getIndexValue(
   if (at < 0) return null;
   if (months[at].value !== null) return months[at].value;
 
-  let before: number | null = null;
-  for (let i = at - 1; i >= 0 && before === null; i--) {
-    before = months[i].value;
-  }
-  let after: number | null = null;
-  for (let i = at + 1; i < months.length && after === null; i++) {
-    after = months[i].value;
-  }
+  const before =
+    months.findLast((m, i) => i < at && m.value !== null)?.value ?? null;
+  const after =
+    months.find((m, i) => i > at && m.value !== null)?.value ?? null;
   if (before !== null && after !== null) return (before + after) / 2;
   return before ?? after;
 }

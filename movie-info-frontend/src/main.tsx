@@ -30,10 +30,10 @@ repaintAfterHistoryMoves();
 applyTheme(getStoredTheme());
 onThemeChangedElsewhere(applyTheme);
 
-void enableMocking().then(() => {
-  createRoot(document.getElementById("root") ?? new HTMLElement()).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
-});
+await enableMocking();
+
+createRoot(document.getElementById("root") ?? new HTMLElement()).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

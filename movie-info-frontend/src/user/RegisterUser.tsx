@@ -1,4 +1,4 @@
-import { type SubmitEvent, useState } from "react";
+import { useActionState, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { usePageTitle } from "../utilities/pageTitle";
@@ -18,16 +18,15 @@ export interface RegisterResponse {
 function RegisterUser() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   // The email of the account just registered, once registering has worked
   const [registeredEmail, setRegisteredEmail] = useState("");
+  // The form's action: registers, and answers with what went wrong ("" when
+  // nothing did), which is shown until the next attempt has its own answer
+  const [error, register] = useActionState(handleRegister, "");
 
   usePageTitle("Register");
 
-  async function handleRegister(e: SubmitEvent) {
-    e.preventDefault();
-    setError("");
-
+  async function handleRegister(): Promise<string> {
     try {
       const response = await fetch("/api/register", {
         method: "POST",
@@ -37,25 +36,21 @@ function RegisterUser() {
 
       if (response.ok) {
         setRegisteredEmail(email);
-      } else {
-        // The backend lists what is wrong with emails or passwords; any
-        // other failure (e.g. the backend being down) has no such list, and
-        // may not even be JSON.
-        const data: unknown = await response
-          .clone()
-          .json()
-          .catch(() => null);
-        if (isJsonObject(data) && isJsonObject(data.errors)) {
-          const messages = Object.values(data.errors).flat().join(" ");
-          setError(messages);
-        } else {
-          setError(
-            `${await describeFailedResponse("Registration", response)} Please try again.`,
-          );
-        }
+        return "";
       }
+      // The backend lists what is wrong with emails or passwords; any
+      // other failure (e.g. the backend being down) has no such list, and
+      // may not even be JSON.
+      const data: unknown = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      if (isJsonObject(data) && isJsonObject(data.errors)) {
+        return Object.values(data.errors).flat().join(" ");
+      }
+      return `${await describeFailedResponse("Registration", response)} Please try again.`;
     } catch (registrationError) {
-      setError(describeFailedRequest("Registration", registrationError));
+      return describeFailedRequest("Registration", registrationError);
     }
   }
 
@@ -80,7 +75,7 @@ function RegisterUser() {
           </p>
         </>
       ) : (
-        <form onSubmit={handleRegister}>
+        <form action={register}>
           <div className="form-field">
             <label htmlFor="email">Email</label>
             <input

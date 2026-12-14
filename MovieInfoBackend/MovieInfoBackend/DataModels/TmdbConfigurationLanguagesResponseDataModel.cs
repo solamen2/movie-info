@@ -20,7 +20,7 @@ public record TmdbConfigurationLanguagesResponseDataModel
 
     public ConfigurationLanguagesLookup? GetConfigurationLanguagesLookup()
     {
-        if (Languages == null || Languages.Length <= 0)
+        if (Languages is not { Length: > 0 })
         {
             return null;
         }

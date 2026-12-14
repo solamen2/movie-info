@@ -10,7 +10,7 @@ public enum SearchResultType
 
 public static class SearchResultTypeExtensions
 {
-    extension(SearchResultType searchResultType)
+    extension(SearchResultType)
     {
         public static SearchResultType? GetSearchType(string? itemId)
         {
@@ -30,7 +30,7 @@ public static class SearchResultTypeExtensions
             }
             else
             {
-                AppLog.Here().Warning("Item id has invalid prefix: '" + itemId + "'.");
+                AppLog.Here().Warning($"Item id has invalid prefix: '{itemId}'.");
                 return null;
             }
         }

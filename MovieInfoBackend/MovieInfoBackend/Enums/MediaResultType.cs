@@ -9,7 +9,7 @@ public class MediaResultType
 {
     private MediaResultType(string value) { Value = value; }
 
-    public string Value { get; private set; }
+    public string Value { get; }
     public static MediaResultType Movie => new("Movie");
     public static MediaResultType TVSeries => new("TV Series");
     public static MediaResultType TVMiniSeries => new("TV Mini Series");
@@ -31,39 +31,28 @@ public class MediaResultType
 
     public static MediaResultType? GetMediaType(string? mediaType)
     {
-        switch (mediaType)  // From IMDB 
+        return mediaType switch  // From IMDB
         {
-            case "movie":
-                return Movie;
-            case "tvSeries":
-                return TVSeries;
-            case "tvMiniSeries":
-                return TVMiniSeries;
-            case "tvMovie":
-                return TVMovie;
-            case "tvEpisode":  // NOTE: Does not seem to be used in IMDB's suggestion API
-                return TVEpisode;
-            case "tvSpecial":
-                return TVSpecial;
-            case "tvShort":
-                return TVShort;
-            case "short":
-                return ShortFilm;
-            case "videoGame":
-                return VideoGame;
-            case "video":
-                return Video;
-            case "musicVideo":
-                return MusicVideo;
-            case "podcastEpisode":
-                return PodcastEpisode;  // NOTE: Does not seem to be used in IMDB's suggestion API
-            case "podcastSeries":
-                return PodcastSeries;
-            default:
-                {
-                    AppLog.Here().Warning("Media result type is invalid: '" + mediaType + "'.");
-                    return null;
-                }
-        }
+            "movie" => Movie,
+            "tvSeries" => TVSeries,
+            "tvMiniSeries" => TVMiniSeries,
+            "tvMovie" => TVMovie,
+            "tvEpisode" => TVEpisode,  // NOTE: Does not seem to be used in IMDB's suggestion API
+            "tvSpecial" => TVSpecial,
+            "tvShort" => TVShort,
+            "short" => ShortFilm,
+            "videoGame" => VideoGame,
+            "video" => Video,
+            "musicVideo" => MusicVideo,
+            "podcastEpisode" => PodcastEpisode,  // NOTE: Does not seem to be used in IMDB's suggestion API
+            "podcastSeries" => PodcastSeries,
+            _ => Invalid(mediaType),
+        };
+    }
+
+    private static MediaResultType? Invalid(string? mediaType)
+    {
+        AppLog.Here().Warning($"Media result type is invalid: '{mediaType}'.");
+        return null;
     }
 }

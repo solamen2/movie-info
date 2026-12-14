@@ -1,4 +1,4 @@
-import { type SubmitEvent, useState } from "react";
+import { useActionState, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { usePageTitle } from "../utilities/pageTitle";
@@ -11,15 +11,14 @@ import {
 function LoginUser() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const navigate = useNavigate();
+  // The form's action: logs in, and answers with what went wrong ("" when
+  // nothing did), which is shown until the next attempt has its own answer
+  const [error, login] = useActionState(handleLogin, "");
 
   usePageTitle("Login");
 
-  async function handleLogin(e: SubmitEvent) {
-    e.preventDefault();
-    setError("");
-
+  async function handleLogin(): Promise<string> {
     try {
       const response = await fetch("/api/login?useCookies=true", {
         method: "POST",
@@ -29,31 +28,28 @@ function LoginUser() {
 
       if (response.ok) {
         await navigate("/search");
-      } else if (response.status === 400 || response.status === 401) {
+        return "";
+      }
+      if (response.status === 400 || response.status === 401) {
         // The backend answers 401 with a reason: "Failed" for a wrong email
         // or password (it doesn't say which), "LockedOut" after too many of
         // those in a row.
-        setError(
-          (await getErrorResponseMessage(response)) === "LockedOut"
-            ? "Login failed because of too many failed attempts. Please wait a few minutes and try again."
-            : "Login failed. Please check your credentials and try again.",
-        );
-      } else {
-        // Not about the credentials: the backend is down (a proxy in front of
-        // it answers 502 or 503), failing (500), or is turning requests away
-        setError(
-          `${await describeFailedResponse("Login", response)} Login failed due to a server error, not the credentials. Please try again later.`,
-        );
+        return (await getErrorResponseMessage(response)) === "LockedOut"
+          ? "Login failed because of too many failed attempts. Please wait a few minutes and try again."
+          : "Login failed. Please check your credentials and try again.";
       }
+      // Not about the credentials: the backend is down (a proxy in front of
+      // it answers 502 or 503), failing (500), or is turning requests away
+      return `${await describeFailedResponse("Login", response)} Login failed due to a server error, not the credentials. Please try again later.`;
     } catch (loginError) {
-      setError(describeFailedRequest("Login", loginError));
+      return describeFailedRequest("Login", loginError);
     }
   }
 
   return (
     <div className="auth-page">
       <h1>Login</h1>
-      <form onSubmit={handleLogin}>
+      <form action={login}>
         <div className="form-field">
           <label htmlFor="email">Email</label>
           <input

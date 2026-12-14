@@ -20,7 +20,7 @@ public record TmdbConfigurationCountriesResponseDataModel
 
     public ConfigurationCountriesLookup? GetConfigurationCountriesLookup()
     {
-        if (Countries == null || Countries.Length <= 0)
+        if (Countries is not { Length: > 0 })
         {
             return null;
         }
