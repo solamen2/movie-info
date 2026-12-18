@@ -13,6 +13,13 @@ If you'd like to see how the app works, please go to [movieinfo.dev](https://mov
 
 This account is heavily rate-limited, at roughly 30 requests per minute per user, and not much more than that across all users combined. But if the app isn't working after retrying for a couple of minutes, feel free to send me an email and I'll investigate.
 
+## AI Usage During Development
+
+- I did not use AI at all during the setup of the project, since I wanted to have a very good understanding of the basic architecture of the app and the technical tradeoffs I was making.
+- After setting up the basic skeleton and fleshing out the backend by hand, I used Claude Code to help me code the frontend React pages quickly, since I have some experience with React already. After that, I added some extra features and lots of polish using AI for both the backend and frontend. I personally reviewed every change AI made, and sometimes re-prompted or made small changes myself. Commits and PRs that were totally (or even mostly) AI-created I have labeled with the prefix "AI-GENERATED:". I used Opus to start with, and later transitioned to Fable exclusively.
+- All Git commit messages and PR descriptions were written myself by hand, without AI.
+- As mentioned at the top, I did not use AI to write almost any of the text in this document. AI did generate the architecture diagrams (which I vetted myself afterwards and suggested many changes for), helped me format this document some, and suggested a few wordings, though.
+
 ## Contributions And Bug Reports
 
 Sorry, this project does not accept contributions, since one of its main purposes is as a portfolio project to show my skills to potential employers. This purpose would be defeated by allowing contributors, so any PRs against it will be closed. Please feel free to fork it for your own purposes, however.
@@ -94,14 +101,6 @@ Click screenshots to see them in full size.
 <hr>
 
 </details>
-
-## AI Usage During Development
-
-- I did not use AI at all during the setup of the project, since I wanted to have a very good understanding of the basic architecture of the app and the technical tradeoffs I was making.
-- After setting up the basic skeleton and fleshing out the backend, I have been using Claude Code to help me code the frontend React pages quickly, since I have some experience with React already. (I personally review every change it makes, and sometimes re-prompt or make small changes myself.) Commits and PRs that are totally (or even mostly) AI-created I have labeled with the prefix "AI-GENERATED:".
-- I also used AI to generate some test cases after I had set up some test cases myself, in order to test new features, increase test coverage of similar cases, and to catch scenarios I had not considered.
-- All Git commit messages and PR descriptions were written by hand, without AI.
-- As mentioned at the top, I did not use AI to write any of the text in this document. AI did generate the architecture diagrams (which I vetted myself afterwards and suggested many changes for) and helped me format this document some, though.
 
 ## Architecture: Backend
 
@@ -260,9 +259,11 @@ flowchart TB
     dev["<b>dev</b><br/>Fly.io<br/>+ separate Azure SQL db"]
     stage["<b>stage</b><br/>Azure Container App<br/>+ separate Azure SQL db"]
     prod["<b>prod</b><br/>Azure Container App<br/>+ separate Azure SQL db"]
-    e2e["<b>GitHub Actions: end-to-end tests</b><br/>Playwright, run against dev"]
+    e2e["<b>GitHub Actions: end-to-end tests</b><br/>Playwright, run against dev<br/>(mock data, then real data)"]
+    e2emock["<b>GitHub Actions: end-to-end tests</b><br/>Playwright, mock data only, run against a dev server started in this job"]
 
     pr --> tests
+    pr --> e2emock
     pr -- "merged to main" --> build
     build -- "push" --> flyreg
     flyreg -- "automatic deploy" --> dev
@@ -277,7 +278,7 @@ flowchart TB
 
 ## Architecture: CI/CD
 
-CI/CD is performed at the PR level. All unit / integration tests (backend and frontend) are checked when a PR is created or merged. Linters and security scans (described later) run at these same times. As mentioned earlier, when the PR is merged, the app is automatically built and deployed to my dev environment in Fly.io (using Fly.io's [private Docker registry](https://fly.io/docs/blueprints/using-the-fly-docker-registry/)) and all end-to-end tests are run on that Fly.io site. All of this is accomplished via [GitHub Actions](https://github.com/features/actions), which have their workflows linted using [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://github.com/zizmorcore/zizmor) (pedantic). Dependencies are pinned by hash in many places: GitHub Actions, Docker base images, npm packages, and NuGet packages all have hashes. Security scans run weekly (also described below).
+CI/CD is performed at the PR level. All unit / integration tests (backend and frontend) are checked when a PR is created or merged, along with end-to-end tests on mock data running on a dev server started by those triggers. Linters and security scans (described later) run at these same times. Dockerfile changes trigger building of the image, running the container, and checking to make sure it responds to its own health check. As mentioned earlier, when the PR is merged, the app is automatically built and deployed to my dev environment in Fly.io (using Fly.io's [private Docker registry](https://fly.io/docs/blueprints/using-the-fly-docker-registry/)) and all end-to-end tests are run on that Fly.io site. All of this is accomplished via [GitHub Actions](https://github.com/features/actions), which have their workflows linted using [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://github.com/zizmorcore/zizmor) (pedantic). Dependencies are pinned by hash in many places: GitHub Actions, Docker base images, npm packages, and NuGet packages all have hashes. Security scans run weekly (also described below).
 
 ## Architecture: Security Scanning
 
