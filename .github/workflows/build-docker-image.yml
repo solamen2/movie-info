@@ -1,0 +1,56 @@
+---
+# The image is built on every push to main as well: for the deploy to the dev instance, and to be scanned
+# ("Security - Secrets And Dependencies"). Both come after the merge, and a pull request that breaks the build (a
+# new digest of a base image, say) would otherwise look fine until then. The build takes a while, so only the pull
+# requests that change what goes into the Docker image's setup get it, not every one.
+name: CI - Build The Docker Image
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/build-docker-image.yml
+
+# Nothing by default: the job asks for what it needs
+permissions: {}
+
+# A newer push to the same pull request replaces a run that is still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the Docker image and check that it starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read  # to check out the code
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --tag movie-info:pull-request .
+
+      # No database and no API keys here, so only the health check is asked for: it answers once the app is up,
+      # whatever the app can reach. (/healthz is ProgramConstants.HealthCheckRoute.)
+      - name: Start a container and wait for its health check
+        run: |
+          set -euo pipefail
+          docker run --detach --name movie-info --publish 127.0.0.1:8080:8080 movie-info:pull-request
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail --output /dev/null --max-time 5 http://127.0.0.1:8080/healthz; then
+              echo "The health check answered on attempt $attempt"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::The container's health check did not answer"
+          docker logs movie-info
+          exit 1

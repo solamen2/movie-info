@@ -148,7 +148,8 @@ jobs:
 
   trivy-image:
     name: Build the Docker image and scan it (Trivy)
-    # Not on pull requests: the build takes a while, and the Dockerfile and lock files are scanned above
+    # Not on pull requests: the build takes a while, and the Dockerfile and lock files are scanned above. (A pull
+    # request that changes the Dockerfile does get the image built, without the scan, using build-docker-image.yml.)
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
