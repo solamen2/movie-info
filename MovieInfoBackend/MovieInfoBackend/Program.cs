@@ -15,6 +15,8 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Security.Cryptography.X509Certificates;
+using System.IO.Compression;
+using System.Net;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 WebApplication app;
@@ -88,6 +90,10 @@ void AddServices()
                 options.Providers.Add<BrotliCompressionProvider>();
                 options.Providers.Add<GzipCompressionProvider>();
             })
+            // The default level ("Fastest") leaves the responses two to three times as big: the /oscars response is some
+            // 950 KB with it and 370 KB with this one, and the frontend's script 130 KB and 100 KB. The extra work is
+            // a few milliseconds for most responses, and some tens of milliseconds for /oscars.
+            .Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal)
             .ConfigureHttpJsonOptions(options =>
             {
                 options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());  // serializes enums as string, not backing int
@@ -195,6 +201,9 @@ void AddServices()
 void AddApiHttpClient<TClient>(int retries = 3) where TClient : class
 {
     builder.Services.AddHttpClient<TClient>()
+                        // Asks the site to compress its answers (and unpacks them), which they aren't otherwise: a TV series'
+                        // credits or a Wikipedia page's text is then a quarter to a third of the size to download
+                        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
                         .AddTransientHttpErrorPolicy(policyBuilder =>
                             policyBuilder.WaitAndRetryAsync(retries, retryNumber => TimeSpan.FromMilliseconds(600)))  // Retry with 0.6 second delay
                         .AddTransientHttpErrorPolicy(policyBuilder =>
@@ -235,6 +244,8 @@ void ConfigDatabase()
     }
 
     builder.Services.AddDbContext<MovieInfoDbContext>(options => options.UseSqlServer(connectionString));
+    // Closes database connections that are no longer in use (see the class for why)
+    builder.Services.AddHostedService<IdleDatabaseConnectionCloser>();
 }
 
 void ConfigAuth()
@@ -399,9 +410,25 @@ void SetUpApp()
     app.UseResponseCompression();
 
     // For React
+    StaticFileOptions staticFileOptions = new()
+    {
+        // How long the browser may keep each of the frontend's files without asking for it again
+        OnPrepareResponse = context =>
+        {
+            context.Context.Response.Headers.CacheControl =
+                context.Context.Request.Path.StartsWithSegments("/assets")
+                    // The built script and style sheet: their names change whenever their contents do, so for good
+                    ? "public, max-age=31536000, immutable"
+                    : context.File.Name == "index.html"
+                        // The page that names those files: always checked, so that a new version of the app is picked up at once
+                        ? "no-cache"
+                        // Icons and logos
+                        : "public, max-age=86400";
+        },
+    };
     app.UseDefaultFiles();
-    app.UseStaticFiles();
-    app.MapFallbackToFile("/index.html");
+    app.UseStaticFiles(staticFileOptions);
+    app.MapFallbackToFile("/index.html", staticFileOptions);
 
     // Logging: one line per request to the API, with what was asked for and by whom, since the path alone
     // ("/api/movie") doesn't say. An unhandled exception is logged with that line too, which is why the endpoints

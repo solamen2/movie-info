@@ -142,7 +142,7 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
       data-testid="tv-series-panel"
     >
       <div className="detail-panel-top">
-        <DetailPoster src={tvSeries.image?.imageURL} alt={tvSeries.name} />
+        <DetailPoster image={tvSeries.image} alt={tvSeries.name} />
         <div className="detail-panel-heading">
           <div className="detail-title detail-title-row">
             <h2>{tvSeries.name}</h2>

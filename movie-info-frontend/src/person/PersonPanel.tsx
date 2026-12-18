@@ -179,7 +179,7 @@ function PersonPanel({ itemId }: PersonPanelProps) {
       data-testid="person-panel"
     >
       <div className="detail-panel-top">
-        <DetailPoster src={person.image?.imageURL} alt={person.name} />
+        <DetailPoster image={person.image} alt={person.name} />
         <div className="detail-panel-heading">
           <h2 className="detail-title">{person.name}</h2>
           <ImdbLinkRow
