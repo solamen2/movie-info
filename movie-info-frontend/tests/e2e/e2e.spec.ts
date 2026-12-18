@@ -681,8 +681,9 @@ const expectedTvSeries = useMockHttpCalls
       tagline: "",
       imdbRow: /IMDB: \d\.\d \([\d,]+\)Link\s*Copy\s*Rank: \d+/,
       imdbUrl: "https://www.imdb.com/title/tt0118276",
-      wikipediaUrl:
-        "https://en.wikipedia.org/wiki/Buffy_the_Vampire_Slayer_(TV_series)",
+      // The page Wikidata names for the TV series' IMDB ID ("…_(TV_series)" is
+      // only a redirect to it)
+      wikipediaUrl: "https://en.wikipedia.org/wiki/Buffy_the_Vampire_Slayer",
       facts: [
         "Original NameBuffy the Vampire Slayer",
         "Years1997-2003",
