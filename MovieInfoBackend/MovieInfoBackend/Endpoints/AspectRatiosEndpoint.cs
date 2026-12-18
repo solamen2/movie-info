@@ -17,6 +17,7 @@ public class AspectRatiosEndpoint
         .WithDescription("Lists every aspect ratio the app has a name or description for, narrowest first (see AspectRatiosHelper).")
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
-        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
+        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName)
+        .CachedByBrowser(ProgramConfig.BrowserCacheTimeForLists);
     }
 }

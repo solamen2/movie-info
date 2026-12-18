@@ -26,7 +26,8 @@ public class OscarsEndpoint
         .WithDescription("Lists the Academy Award winners and nominees of every ceremony, by year.")
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
-        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
+        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName)
+        .CachedByBrowser(ProgramConfig.BrowserCacheTimeForLists);
     }
 
     // Null when the dataset couldn't be downloaded or parsed (which is logged), which the callers treat as the Oscars

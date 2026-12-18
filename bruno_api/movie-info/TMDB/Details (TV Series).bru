@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: https://api.themoviedb.org/3/tv/:series_id
+  url: https://api.themoviedb.org/3/tv/:series_id?append_to_response=aggregate_credits,watch/providers
   body: none
   auth: inherit
+}
+
+params:query {
+  append_to_response: aggregate_credits,watch/providers
 }
 
 params:path {

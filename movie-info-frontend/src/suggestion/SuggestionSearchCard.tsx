@@ -6,6 +6,7 @@ import { type MediaResultType, type MediaType } from "../utilities/constants";
 import {
   canHaveTvSeriesPanel,
   displayText,
+  getImdbImageSources,
   getSearchTypeLabel,
   type PanelKind,
 } from "../utilities/utilities";
@@ -84,7 +85,8 @@ function SuggestionSearchCard({
         <>
           {item.image ? (
             <img
-              src={item.image.imageURL}
+              // 180 is the height it is shown at (see .card-image in App.css)
+              {...getImdbImageSources(item.image, "height", 180)}
               alt={item.name}
               width={item.image.width}
               height={item.image.height}

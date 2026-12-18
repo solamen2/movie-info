@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: https://api.themoviedb.org/3/tv/:series_id/season/:season
+  url: https://api.themoviedb.org/3/tv/:series_id/season/:season?append_to_response=watch/providers
   body: none
   auth: inherit
+}
+
+params:query {
+  append_to_response: watch/providers
 }
 
 params:path {

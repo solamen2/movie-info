@@ -151,6 +151,43 @@ export function getTmdbImageUrl(
   return path ? `${TMDB_IMAGE_BASE_URL}/${size}${path}` : null;
 }
 
+// IMDb's image URLs arrive naming the full-size original (often a megabyte
+// or more), but its image server makes any size on request: what stands
+// between "._V1_" and the extension says which ("UX480" is 480 pixels wide,
+// "UY360" 360 pixels high). Returns the `src` and `srcSet` of an <img> that
+// is shown `shownPixels` wide or high (whichever `side` says), so that the
+// browser downloads the image at that size, or at two or three times it on a
+// screen of that pixel density. The image is never asked for at more than
+// its own size (the server would scale it up), and a URL of another form is
+// used as it is.
+export function getImdbImageSources(
+  image: { imageURL: string; width: number; height: number },
+  side: "width" | "height",
+  shownPixels: number,
+): { src: string; srcSet?: string } {
+  const sizeMarker = /\._V1_[^/]*(\.\w+)$/;
+  if (!sizeMarker.test(image.imageURL)) return { src: image.imageURL };
+
+  const candidates: string[] = [];
+  for (const density of [1, 2, 3]) {
+    const pixels = shownPixels * density;
+    if (image[side] <= pixels) {
+      candidates.push(`${image.imageURL} ${String(density)}x`);
+      break;
+    }
+    const url = image.imageURL.replace(
+      sizeMarker,
+      `._V1_${side === "width" ? "UX" : "UY"}${String(pixels)}_$1`,
+    );
+    candidates.push(`${url} ${String(density)}x`);
+  }
+  return {
+    // For browsers without srcSet: the size for the commonest screens
+    src: (candidates[1] ?? candidates[0]).replace(/ \dx$/, ""),
+    srcSet: candidates.join(", "),
+  };
+}
+
 // Which detail panel (and therefore which URL path) a search result opens.
 // The segment doubles as the route path, e.g. "/movie/tt0111161".
 export type PanelKind = "movie" | "tvseries" | "person";

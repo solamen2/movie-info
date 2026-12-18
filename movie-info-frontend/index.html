@@ -2,7 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/movie-info.png" />
+    <!-- A small copy of the icon for the browser's tab, which every first
+         visit downloads; the full-size one below is for Home Screen icons -->
+    <link rel="icon" type="image/png" href="/movie-info-96.png" />
     <link rel="apple-touch-icon" href="/movie-info.png" />
     <!-- Makes every page part of the Home Screen app. Without it, iOS treats
          only the page the app was added from as the app and shows a bar with
@@ -39,6 +41,10 @@
         // No storage (e.g. blocked by the browser): follow the OS setting
       }
     </script>
+    <!-- Where the posters and photos come from: the connections are opened
+         while the app loads, so the first images don't wait for them -->
+    <link rel="preconnect" href="https://m.media-amazon.com" />
+    <link rel="preconnect" href="https://image.tmdb.org" />
     <title>Movie Search</title>
   </head>
   <body>

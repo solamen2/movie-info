@@ -5,7 +5,7 @@ namespace MovieInfoBackend.DataModels;
 public record TmdbTvEpisodeExternalIdsResponseDataModel
 {
     [JsonPropertyName("id")]
-    public required int TmdbId { get; init; }
+    public int? TmdbId { get; init; }  // Missing when the answer came as part of another (see the "append_to_response" calls in TmdbHttpClient)
     [JsonPropertyName("imdb_id")]
     public required string? ImdbId { get; init; }
     [JsonPropertyName("freebase_mid")]

@@ -30,6 +30,7 @@ public class InflationEndpoint
         .WithDescription("The Consumer Price Index series (from the Bureau of Labor Statistics) that movie budgets and revenues are adjusted for inflation with.")
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
-        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
+        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName)
+        .CachedByBrowser(ProgramConfig.BrowserCacheTimeForLists);
     }
 }

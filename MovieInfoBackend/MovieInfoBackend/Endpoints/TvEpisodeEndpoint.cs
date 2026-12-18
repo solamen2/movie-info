@@ -31,15 +31,12 @@ public class TvEpisodeEndpoint
                     return cachedTvEpisode;
                 }
 
-                Task<TmdbTvEpisodeResponseDataModel?> tmdbTvEpisodeTask = tmdbHttpClient.GetTvEpisode(tmdbTvSeriesId, seasonNumber, episodeNumber);
-                Task<TmdbTvEpisodeCreditsResponseDataModel?> tmdbCreditsTask = tmdbHttpClient.GetTvEpisodeCredits(tmdbTvSeriesId, seasonNumber, episodeNumber);
+                // One call: the credits and the external IDs come with the episode (see TmdbHttpClient.GetTvEpisode)
+                TmdbTvEpisodeResponseDataModel? tmdbTvEpisode = await tmdbHttpClient.GetTvEpisode(tmdbTvSeriesId, seasonNumber, episodeNumber);
+                TmdbTvEpisodeCreditsResponseDataModel? tmdbCredits = tmdbTvEpisode?.Credits;
                 // The OMDB knows an episode by its IMDB ID, which the TMDB has (for most episodes)
-                string? imdbId = (await tmdbHttpClient.GetTvEpisodeExternalIds(tmdbTvSeriesId, seasonNumber, episodeNumber))?.ImdbId;
-                Task<OmdbResponseDataModel?> omdbTask = string.IsNullOrEmpty(imdbId) ? Task.FromResult<OmdbResponseDataModel?>(null) : omdbHttpClient.GetMedia(imdbId);
-                await Task.WhenAll(tmdbTvEpisodeTask, tmdbCreditsTask, omdbTask);
-
-                TmdbTvEpisodeResponseDataModel? tmdbTvEpisode = await tmdbTvEpisodeTask;
-                TmdbTvEpisodeCreditsResponseDataModel? tmdbCredits = await tmdbCreditsTask;
+                string? imdbId = tmdbTvEpisode?.ExternalIds?.ImdbId;
+                OmdbResponseDataModel? omdb = string.IsNullOrEmpty(imdbId) ? null : await omdbHttpClient.GetMedia(imdbId);
                 if (tmdbTvEpisode == null)
                 {
                     return Results.NotFound($"TV episode for search with TV series ID '{tmdbTvSeriesId}', seasonNumber '{seasonNumber}', and episode number '{episodeNumber}' was not found in the TMDB.");
@@ -50,13 +47,14 @@ public class TvEpisodeEndpoint
                 }
 
                 // The OMDB's data is an extra (it lacks many episodes), which the page does without
-                return cache.CacheJson(tvEpisodeCacheKey, new TvEpisodeViewModel(await omdbTask ?? OmdbResponseDataModel.GetEmptyOmdbResponseDataModel(), tmdbTvEpisode, tmdbCredits));
+                return cache.CacheJson(tvEpisodeCacheKey, new TvEpisodeViewModel(omdb ?? OmdbResponseDataModel.GetEmptyOmdbResponseDataModel(), tmdbTvEpisode, tmdbCredits));
             }
         )
         .WithSummary("TV Episode")
         .WithDescription("Searches TMDB and OMDB for detailed information on TV episodes.")
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
-        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
+        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName)
+        .CachedByBrowser(ProgramConfig.BrowserCacheTimeForDetails);
     }
 }

@@ -69,14 +69,14 @@ public class TmdbHttpClient
         return Get<TmdbIdResponseDataModel>($"find/{Uri.EscapeDataString(imdbId)}?external_source=imdb_id");
     }
 
+    // The calls for an item's details below ask for everything else the app shows of that item in the same call
+    // ("append_to_response", see https://developer.themoviedb.org/docs/append-to-response), which the TMDB then adds
+    // to its answer under the names listed: one call per page instead of one for each part.
+
+    // With the movie's credits and watch providers (Credits and WatchProviders in the model)
     public Task<TmdbMovieResponseDataModel?> GetMovie(int movieTmdbId)
     {
-        return Get<TmdbMovieResponseDataModel>($"movie/{movieTmdbId}");
-    }
-
-    public Task<TmdbMovieCreditsResponseDataModel?> GetMovieCredits(int movieTmdbId)
-    {
-        return Get<TmdbMovieCreditsResponseDataModel>($"movie/{movieTmdbId}/credits");
+        return Get<TmdbMovieResponseDataModel>($"movie/{movieTmdbId}?append_to_response=credits,watch/providers");
     }
 
     public Task<TmdbMovieExternalIdsResponseDataModel?> GetMovieExternalIds(int movieTmdbId)
@@ -84,9 +84,10 @@ public class TmdbHttpClient
         return Get<TmdbMovieExternalIdsResponseDataModel>($"movie/{movieTmdbId}/external_ids");
     }
 
+    // With the person's movie credits, TV series credits and images (MovieCredits, TvSeriesCredits and Images in the model)
     public Task<TmdbPersonResponseDataModel?> GetPerson(int personTmdbId)
     {
-        return Get<TmdbPersonResponseDataModel>($"person/{personTmdbId}");
+        return Get<TmdbPersonResponseDataModel>($"person/{personTmdbId}?append_to_response=movie_credits,tv_credits,images");
     }
 
     public Task<TmdbPersonExternalIdsResponseDataModel?> GetPersonExternalIds(int personTmdbId)
@@ -94,69 +95,27 @@ public class TmdbHttpClient
         return Get<TmdbPersonExternalIdsResponseDataModel>($"person/{personTmdbId}/external_ids");
     }
 
-    public Task<TmdbPersonImagesResponseDataModel?> GetPersonImages(int personTmdbId)
-    {
-        return Get<TmdbPersonImagesResponseDataModel>($"person/{personTmdbId}/images");
-    }
-
-    public Task<TmdbPersonMovieCreditsResponseDataModel?> GetPersonMovieCredits(int personTmdbId)
-    {
-        return Get<TmdbPersonMovieCreditsResponseDataModel>($"person/{personTmdbId}/movie_credits");
-    }
-
-    public Task<TmdbPersonTvSeriesCreditsResponseDataModel?> GetPersonTvSeriesCredits(int personTmdbId)
-    {
-        return Get<TmdbPersonTvSeriesCreditsResponseDataModel>($"person/{personTmdbId}/tv_credits");
-    }
-
+    // With the episode's credits and external IDs (Credits and ExternalIds in the model)
     public Task<TmdbTvEpisodeResponseDataModel?> GetTvEpisode(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
     {
-        return Get<TmdbTvEpisodeResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}");
+        return Get<TmdbTvEpisodeResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}?append_to_response=credits,external_ids");
     }
 
-    public Task<TmdbTvEpisodeCreditsResponseDataModel?> GetTvEpisodeCredits(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
-    {
-        return Get<TmdbTvEpisodeCreditsResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}/credits");
-    }
-
-    public Task<TmdbTvEpisodeExternalIdsResponseDataModel?> GetTvEpisodeExternalIds(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
-    {
-        return Get<TmdbTvEpisodeExternalIdsResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}/external_ids");
-    }
-
+    // With the season's watch providers (WatchProviders in the model)
     public Task<TmdbTvSeasonResponseDataModel?> GetTvSeason(int tvSeriesTmdbId, int seasonNumber)
     {
-        return Get<TmdbTvSeasonResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}");
+        return Get<TmdbTvSeasonResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}?append_to_response=watch/providers");
     }
 
+    // With the series' aggregate credits and watch providers (AggregateCredits and WatchProviders in the model)
     public Task<TmdbTvSeriesResponseDataModel?> GetTvSeries(int tvSeriesTmdbId)
     {
-        return Get<TmdbTvSeriesResponseDataModel>($"tv/{tvSeriesTmdbId}");
-    }
-
-    public Task<TmdbTvSeriesAggregateCreditsResponseDataModel?> GetTvSeriesAggregateCredits(int tvSeriesTmdbId)
-    {
-        return Get<TmdbTvSeriesAggregateCreditsResponseDataModel>($"tv/{tvSeriesTmdbId}/aggregate_credits");
+        return Get<TmdbTvSeriesResponseDataModel>($"tv/{tvSeriesTmdbId}?append_to_response=aggregate_credits,watch/providers");
     }
 
     public Task<TmdbTvSeriesExternalIdsResponseDataModel?> GetTvSeriesExternalIds(int tvSeriesTmdbId)
     {
         return Get<TmdbTvSeriesExternalIdsResponseDataModel>($"tv/{tvSeriesTmdbId}/external_ids");
-    }
-
-    public Task<TmdbWatchProvidersResponseDataModel?> GetMovieWatchProviders(int movieTmdbId)
-    {
-        return Get<TmdbWatchProvidersResponseDataModel>($"movie/{movieTmdbId}/watch/providers");
-    }
-
-    public Task<TmdbWatchProvidersResponseDataModel?> GetTvSeasonWatchProviders(int tvSeriesTmdbId, int seasonNumber)
-    {
-        return Get<TmdbWatchProvidersResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/watch/providers");
-    }
-
-    public Task<TmdbWatchProvidersResponseDataModel?> GetTvSeriesWatchProviders(int tvSeriesTmdbId)
-    {
-        return Get<TmdbWatchProvidersResponseDataModel>($"tv/{tvSeriesTmdbId}/watch/providers");
     }
 
     // Null when the TMDB's answer is anything but a 200 (an unknown ID, say)
