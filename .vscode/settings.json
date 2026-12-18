@@ -1,0 +1,18 @@
+{
+  // The frontend is not at the root of the repository, and Oxlint only accepts "options.typeAware" in a root
+  // config. Naming the config files makes them the root ones (and turns off the search for nested ones).
+  "oxc.configPath": "${workspaceFolder}/movie-info-frontend/.oxlintrc.json",
+  "oxc.fmt.configPath": "${workspaceFolder}/movie-info-frontend/.oxfmtrc.json",
+  "oxc.tsConfigPath": "${workspaceFolder}/movie-info-frontend/tsconfig.json",
+  "oxc.path.tsgolint": "${workspaceFolder}/movie-info-frontend/node_modules/.bin/tsgolint",
+
+  // Oxfmt formats what "npm run format" formats in the frontend
+  "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[css]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+
+  // The YAML files follow yamllint (two spaces before a comment), which formatters undo on save
+  "[yaml]": { "editor.formatOnSave": false },
+  "[github-actions-workflow]": { "editor.formatOnSave": false }
+}
