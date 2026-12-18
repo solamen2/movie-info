@@ -42,14 +42,15 @@ public partial class WikidataHttpClient
         return responseJsonString == null ? null : GetModelFromResponse(responseJsonString);
     }
 
-    // The link to the English Wikipedia article about the movie with the given IMDB ID (property P345), e.g.
-    // "https://en.wikipedia.org/wiki/Heat_(1995_film)". Unlike a search by title, this cannot land on another film of a
-    // similar name, or on the book a film is based on.
+    // The link to the English Wikipedia article about the movie, TV series or person with the given IMDB ID (property
+    // P345, which Wikidata uses for titles and people alike), e.g. "https://en.wikipedia.org/wiki/Heat_(1995_film)".
+    // Unlike a search by title or name, this cannot land on another film of a similar name, on the book a film is
+    // based on, or on another person of the same name.
     // "" when Wikidata has no such item, or the item has no English Wikipedia article; null when the lookup failed.
     public async Task<string?> GetEnglishWikipediaLink(string imdbId)
     {
         // The ID goes into the query as a string literal, so only ever let a well-formed one in
-        if (!ImdbTitleIdRegex.IsMatch(imdbId))
+        if (!ImdbIdRegex.IsMatch(imdbId))
         {
             return null;
         }
@@ -104,4 +105,8 @@ public partial class WikidataHttpClient
 
     [GeneratedRegex(@"^tt\d+\z")]
     private static partial Regex ImdbTitleIdRegex { get; }
+
+    // A title's ID or a person's
+    [GeneratedRegex(@"^(tt|nm)\d+\z")]
+    private static partial Regex ImdbIdRegex { get; }
 }

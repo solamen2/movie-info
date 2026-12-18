@@ -29,12 +29,9 @@ public class TvSeasonEndpoint
                     return cachedTvSeason;
                 }
 
-                Task<TmdbTvSeasonResponseDataModel?> tmdbTvSeasonTask = tmdbHttpClient.GetTvSeason(tmdbTvSeriesId, seasonNumber);
-                Task<TmdbWatchProvidersResponseDataModel?> tmdbWatchProvidersTask = tmdbHttpClient.GetTvSeasonWatchProviders(tmdbTvSeriesId, seasonNumber);
-                await Task.WhenAll(tmdbTvSeasonTask, tmdbWatchProvidersTask);
-
-                TmdbTvSeasonResponseDataModel? tmdbTvSeason = await tmdbTvSeasonTask;
-                TmdbWatchProvidersResponseDataModel? tmdbWatchProviders = await tmdbWatchProvidersTask;
+                // One call: the watch providers come with the season (see TmdbHttpClient.GetTvSeason)
+                TmdbTvSeasonResponseDataModel? tmdbTvSeason = await tmdbHttpClient.GetTvSeason(tmdbTvSeriesId, seasonNumber);
+                TmdbWatchProvidersResponseDataModel? tmdbWatchProviders = tmdbTvSeason?.WatchProviders;
 
                 return tmdbTvSeason == null
                     ? Results.NotFound($"TV season for search with TV series ID '{tmdbTvSeriesId}' and seasonNumber '{seasonNumber}' was not found in the TMDB.")
@@ -47,6 +44,7 @@ public class TvSeasonEndpoint
         .WithDescription("Searches TMDB for detailed information on TV seasons.")
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
-        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
+        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName)
+        .CachedByBrowser(ProgramConfig.BrowserCacheTimeForDetails);
     }
 }

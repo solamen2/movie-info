@@ -71,6 +71,13 @@ public record TmdbTvSeriesResponseDataModel
     [JsonPropertyName("vote_count")]
     public required int VoteCount { get; init; }
 
+    // What the TMDB adds to the answer when asked to (see the "append_to_response" calls in TmdbHttpClient), each the
+    // answer to a call of its own otherwise. Not part of ToString(): they have their own.
+    [JsonPropertyName("aggregate_credits")]
+    public TmdbTvSeriesAggregateCreditsResponseDataModel? AggregateCredits { get; init; }
+    [JsonPropertyName("watch/providers")]
+    public TmdbWatchProvidersResponseDataModel? WatchProviders { get; init; }
+
     public override string ToString()
     {
         return $"Adult: {Adult}\nBackdropPath: {BackdropPath}\nCreatedBy:\n*****\n{string.Join("\n\n", CreatedBy)}\n*****\nEpisodeRunTime: {string.Join(", ", EpisodeRunTime)}\nFirstAirDate: {FirstAirDate}\nGenres:\n*****\n{string.Join("\n\n", Genres)}\n*****\nHomepage: {Homepage}\nId: {Id}\nInProduction: {InProduction}\nLanguages: {string.Join(", ", Languages)}\nLastAirDate: {LastAirDate}\nLastEpisodeToAir:\n*****\n{LastEpisodeToAir}\n*****\nName: {Name}\nNextEpisodeToAir:\n*****\n{NextEpisodeToAir}\n*****\nNetworks:\n*****\n{string.Join("\n\n", Networks)}\n*****\nNumberOfEpisodes: {NumberOfEpisodes}\nNumberOfSeasons: {NumberOfSeasons}\nOriginCountry: {string.Join(", ", OriginCountry)}\nOriginalLanguage: {OriginalLanguage}\nOriginalName: {OriginalName}\nOverview: {Overview}\nPopularity: {Popularity}\nPosterPath: {PosterPath}\nProductionCompanies:\n*****\n{string.Join("\n\n", ProductionCompanies)}\n*****\nProductionCountries:\n*****\n{string.Join("\n\n", ProductionCountries)}\n*****\nSeasons:\n*****\n{string.Join("\n\n", Seasons)}\n*****\nSoftcore: {Softcore}\nSpokenLanguages:\n*****\n{string.Join("\n\n", SpokenLanguages)}\n*****\nStatus: {Status}\nTagline: {Tagline}\nType: {Type}\nVoteAverage: {VoteAverage}\nVoteCount: {VoteCount}";

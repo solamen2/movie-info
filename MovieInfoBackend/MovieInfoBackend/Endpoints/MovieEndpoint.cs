@@ -56,20 +56,20 @@ public class MovieEndpoint
                 {
                     return Results.NotFound($"Movie for search '{imdbId}' was not found in the TMDB.");
                 }
+                // One call: the credits and the watch providers come with the movie (see TmdbHttpClient.GetMovie)
                 Task<TmdbMovieResponseDataModel?> tmdbMovieTask = tmdbHttpClient.GetMovie(tmdbMovieId);
-                Task<TmdbMovieCreditsResponseDataModel?> tmdbCreditsTask = tmdbHttpClient.GetMovieCredits(tmdbMovieId);
-                Task<TmdbWatchProvidersResponseDataModel?> tmdbWatchProvidersTask = tmdbHttpClient.GetMovieWatchProviders(tmdbMovieId);
                 // Without a page from Wikidata, Wikipedia is searched by the title and year from the suggestion (see WikipediaHttpClient.GetMovieLink), so that lookup can only start once the suggestion is in
                 SuggestionViewModel? suggestion = await suggestionTask;
-                Task<string?> wikipediaLinkTask = GetWikipediaLink(suggestion, wikidataWikipediaLinkTask, wikipediaHttpClient);
+                Task<string?> wikipediaLinkTask = GetWikipediaLink(wikidataWikipediaLinkTask,
+                    suggestion == null ? null : () => wikipediaHttpClient.GetMovieLink(suggestion.Name, suggestion.Year));
                 // The page's text (for its plot and Rotten Tomatoes critics consensus) is only read from the page Wikidata names: a page found by title is good enough to link to, but not certain enough to quote
                 Task<string?> wikipediaPageTextTask = GetWikipediaPageText(wikidataWikipediaLinkTask, wikipediaHttpClient);
 
-                await Task.WhenAll(omdbTask, countriesTask, languagesTask, oscarsTask, aspectRatiosTask, tmdbMovieTask, tmdbCreditsTask, tmdbWatchProvidersTask, wikipediaLinkTask, wikipediaPageTextTask);
+                await Task.WhenAll(omdbTask, countriesTask, languagesTask, oscarsTask, aspectRatiosTask, tmdbMovieTask, wikipediaLinkTask, wikipediaPageTextTask);
 
                 TmdbMovieResponseDataModel? tmdbMovie = await tmdbMovieTask;
-                TmdbMovieCreditsResponseDataModel? tmdbCredits = await tmdbCreditsTask;
-                TmdbWatchProvidersResponseDataModel? tmdbWatchProviders = await tmdbWatchProvidersTask;
+                TmdbMovieCreditsResponseDataModel? tmdbCredits = tmdbMovie?.Credits;
+                TmdbWatchProvidersResponseDataModel? tmdbWatchProviders = tmdbMovie?.WatchProviders;
                 ConfigurationCountriesLookup? countries = await countriesTask;
                 ConfigurationLanguagesLookup? languages = await languagesTask;
                 if (suggestion == null || tmdbMovie == null || tmdbCredits == null || tmdbWatchProviders == null || countries == null || languages == null)
@@ -102,7 +102,8 @@ public class MovieEndpoint
         .WithDescription("Searches IMDB, TMDB, OMDB, Wikipedia, Wikidata, and the Academy Awards for detailed information on movies, looked up by IMDB ID or by TMDB ID.")
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
-        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
+        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName)
+        .CachedByBrowser(ProgramConfig.BrowserCacheTimeForDetails);
     }
 
     // The title's aspect ratios from Wikidata: empty when it lists none, null when the lookup failed. They are an extra,
@@ -115,16 +116,17 @@ public class MovieEndpoint
         return wikidataResponseDataModel == null ? null : AspectRatiosHelper.FromWikidata(wikidataResponseDataModel);
     }
 
-    // The link to the movie's English Wikipedia page according to Wikidata: "" when Wikidata knows of none, null when the
-    // lookup failed. An extra, so a failed lookup is never an error for the page as a whole.
+    // The link to the English Wikipedia page of a movie, TV series or person according to Wikidata: "" when Wikidata knows
+    // of none, null when the lookup failed. An extra, so a failed lookup is never an error for the page as a whole.
     public static Task<string?> GetWikidataWikipediaLink(string imdbId, WikidataHttpClient wikidataHttpClient)
     {
         return EndpointHelper.OrNullOnFailure(
             () => wikidataHttpClient.GetEnglishWikipediaLink(imdbId), $"Looking up the Wikidata link to the Wikipedia page for '{imdbId}'");
     }
 
-    // Returns the movie's Wikipedia page link, "" when Wikipedia has no page for it, or null when the lookup failed (or had nothing to search for).
-    // The page Wikidata names for the movie when there is one; otherwise (Wikidata knows of none, or could not be asked) the page a search by title and year finds.
+    // Returns the Wikipedia page link of a movie, TV series or person, "" when Wikipedia has no page for it, or null when the lookup failed (or had nothing to search for).
+    // The page Wikidata names for it when there is one; otherwise (Wikidata knows of none, or could not be asked) the page that `search` finds: a search of Wikipedia by
+    // title or name, which is null when there is no title or name to search for.
     //
     // NOTE ON THE FALLBACK (the search by title, WikipediaHttpClient.GetMovieLink): it is only good enough to link to, which is why the plot and the Rotten Tomatoes
     // critics consensus are never read from the page it finds (see GetWikipediaPageText). It is rarely needed: Wikidata names no page when it is down, when the movie
@@ -151,15 +153,15 @@ public class MovieEndpoint
     //      null, never "".
     // Its remaining mistakes were films of the same title released within a year of each other, films whose year was not known, and film series pages. With a page
     // that well checked, the plot and the consensus could be read from it too.
-    public static async Task<string?> GetWikipediaLink(SuggestionViewModel? movieSuggestionViewModel, Task<string?> wikidataWikipediaLinkTask, WikipediaHttpClient wikipediaHttpClient)
+    public static async Task<string?> GetWikipediaLink(Task<string?> wikidataWikipediaLinkTask, Func<Task<string?>>? search)
     {
         string? wikidataWikipediaLink = await wikidataWikipediaLinkTask;
 
         return !string.IsNullOrEmpty(wikidataWikipediaLink)
             ? wikidataWikipediaLink
-            : movieSuggestionViewModel == null
+            : search == null
                 ? null
-                : await wikipediaHttpClient.GetMovieLink(movieSuggestionViewModel.Name, movieSuggestionViewModel.Year);
+                : await search();
     }
 
     // The plain text of the movie's English Wikipedia page (the one Wikidata names for it), which its plot and Rotten

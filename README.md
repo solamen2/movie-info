@@ -19,6 +19,7 @@ This account is heavily rate-limited, at roughly 30 requests per minute per user
 - After setting up the basic skeleton and fleshing out the backend by hand, I used Claude Code to help me code the frontend React pages quickly, since I have some experience with React already. After that, I added some extra features and lots of polish using AI for both the backend and frontend. I personally reviewed every change AI made, and sometimes re-prompted or made small changes myself. Commits and PRs that were totally (or even mostly) AI-created I have labeled with the prefix "AI-GENERATED:". I used Opus to start with, and later transitioned to Fable exclusively.
 - All Git commit messages and PR descriptions were written myself by hand, without AI.
 - As mentioned at the top, I did not use AI to write almost any of the text in this document. AI did generate the architecture diagrams (which I vetted myself afterwards and suggested many changes for), helped me format this document some, and suggested a few wordings, though.
+- Also, this app is unlike most vibe-coded projects in many ways. In particular, I used AI to polish this code pretty seriously over the course of this whole last year (2026). UI tweaks, performance tuning, accessibility, light mode / dark mode, lots of security checks and fixes, and many other things have been polished in this codebase. Take a look at this README, the pull requests, or the running app using the credentials above and see for yourself.
 
 ## Contributions And Bug Reports
 
@@ -201,7 +202,7 @@ This app displays info from the following sources:
 - [TMDB](https://www.themoviedb.org/): Movie, TV, and people info, and also watch provider information via [JustWatch](https://www.justwatch.com/)
 - [OMDB](https://www.omdbapi.com/): Movie and TV info
 - [Wikipedia](https://www.wikipedia.org/): Links to the Wikipedia pages for movies, people, and TV series; also used for the plot and the Rotten Tomatoes' critics consensus for movies
-- [Wikidata](https://www.wikidata.org/wiki/Wikidata:Main_Page): Aspect ratios for movies and TV, and for lookups to Wikipedia pages
+- [Wikidata](https://www.wikidata.org/wiki/Wikidata:Main_Page): Aspect ratios for movies and TV, and for Wikipedia links to movies, TV series, and people (done by IMDB ID)
 - [DLu/oscar_data](https://github.com/DLu/oscar_data): Every Academy Award nomination and win, for the Oscars sections of movies and people, and also for the Oscars By Year page (cached but refreshed weekly)
 - [U.S. Bureau of Labor Statistics](https://www.bls.gov/cpi/): The [seasonally-adjusted Consumer Price Index](https://data.bls.gov/timeseries/CUSR0000SA0?years_option=all_years) (for values from 1947 onward) and the [not-seasonally-adjusted Consumer Price Index](https://data.bls.gov/timeseries/CUUR0000SA0?years_option=all_years) (for values from Jan 1913 to Dec 1946, inclusive), which adjust movie budgets and revenues for inflation (cached but updated weekly)
 
