@@ -223,15 +223,33 @@ public class WikidataHttpClientTests
         Assert.Null(link);
     }
 
-    // The ID is put into the query text, so anything that isn't an IMDB title ID must never be sent
+    [Fact]
+    public async Task GetEnglishWikipediaLink_PersonId_QueriesByImdbId()
+    {
+        // Arrange
+        List<Uri?> requestUris = [];
+        WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(HttpStatusCode.OK, wikipediaLinkResponse, requestUris);
+
+        // Act
+        string? link = await wikidataHttpClient.GetEnglishWikipediaLink("nm0000001");
+
+        // Assert
+        Assert.False(string.IsNullOrEmpty(link));
+        Assert.Single(requestUris);
+        Assert.Contains("wdt:P345 \"nm0000001\"", Uri.UnescapeDataString(requestUris[0]?.Query ?? ""));
+    }
+
+    // The ID is put into the query text, so anything that isn't an IMDB ID (a title's or a person's) must never be sent
     [Theory]
     [InlineData("")]
-    [InlineData("nm0000001")]
+    [InlineData("nm")]
+    [InlineData("co0000001")]
+    [InlineData("nm0000001\" ; wdt:P31 ?x . #")]
     [InlineData("tt")]
     [InlineData("tt123\" ; wdt:P31 ?x . #")]
     [InlineData("tt123 ")]
     [InlineData("tt123\n")]
-    public async Task GetEnglishWikipediaLink_NotAnImdbTitleId_ReturnsNullWithoutARequest(string imdbId)
+    public async Task GetEnglishWikipediaLink_NotAnImdbId_ReturnsNullWithoutARequest(string imdbId)
     {
         // Arrange
         List<Uri?> requestUris = [];

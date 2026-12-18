@@ -25,6 +25,11 @@ public record TmdbTvSeasonResponseDataModel
     [JsonPropertyName("vote_average")]
     public required double VoteAverage { get; init; }
 
+    // What the TMDB adds to the answer when asked to (see the "append_to_response" calls in TmdbHttpClient), each the
+    // answer to a call of its own otherwise. Not part of ToString(): they have their own.
+    [JsonPropertyName("watch/providers")]
+    public TmdbWatchProvidersResponseDataModel? WatchProviders { get; init; }
+
     public override string ToString()
     {
         return $"Id1: {Id1}\nAirDate: {AirDate}\nEpisodes:\n*****\n{string.Join("\n\n", Episodes)}\n*****\nName: {Name}\nNetworks:\n*****\n{string.Join("\n\n", Networks)}\n*****\nOverview: {Overview}\nId2: {Id2}\nPosterPath: {PosterPath}\nSeasonNumber: {SeasonNumber}\nVoteAverage: {VoteAverage}";

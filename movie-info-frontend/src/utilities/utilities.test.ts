@@ -11,6 +11,7 @@ import {
   displayMoney,
   getAge,
   getErrorResponseMessage,
+  getImdbImageSources,
   isTmdbId,
 } from "./utilities";
 
@@ -292,5 +293,49 @@ describe("isWebUrl", () => {
     "",
   ])("is false for %j", (url) => {
     expect(isWebUrl(url)).toBe(false);
+  });
+});
+
+// An IMDb image URL that asks for the given size
+function sized(size: string) {
+  return `https://m.media-amazon.com/images/M/abc@._V1_${size}_.jpg`;
+}
+
+describe("getImdbImageSources", () => {
+  const original = {
+    imageURL: "https://m.media-amazon.com/images/M/abc@._V1_.jpg",
+    width: 1200,
+    height: 1800,
+  };
+
+  it("asks for the image at one, two and three times the size it is shown at", () => {
+    expect(getImdbImageSources(original, "width", 240)).toEqual({
+      src: sized("UX480"),
+      srcSet: `${sized("UX240")} 1x, ${sized("UX480")} 2x, ${sized("UX720")} 3x`,
+    });
+    expect(getImdbImageSources(original, "height", 180)).toEqual({
+      src: sized("UY360"),
+      srcSet: `${sized("UY180")} 1x, ${sized("UY360")} 2x, ${sized("UY540")} 3x`,
+    });
+  });
+
+  it("never asks for the image at more than its own size", () => {
+    const small = { ...original, width: 311, height: 400 };
+    expect(getImdbImageSources(small, "width", 240)).toEqual({
+      src: small.imageURL,
+      srcSet: `${sized("UX240")} 1x, ${small.imageURL} 2x`,
+    });
+    const tiny = { ...original, width: 100, height: 150 };
+    expect(getImdbImageSources(tiny, "height", 180)).toEqual({
+      src: tiny.imageURL,
+      srcSet: `${tiny.imageURL} 1x`,
+    });
+  });
+
+  it("uses a URL of another form as it is", () => {
+    const other = { ...original, imageURL: "https://example.com/poster.jpg" };
+    expect(getImdbImageSources(other, "width", 240)).toEqual({
+      src: other.imageURL,
+    });
   });
 });

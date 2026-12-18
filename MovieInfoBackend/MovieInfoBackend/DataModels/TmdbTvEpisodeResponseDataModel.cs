@@ -33,6 +33,13 @@ public record TmdbTvEpisodeResponseDataModel
     [JsonPropertyName("vote_count")]
     public required int VoteCount { get; init; }
 
+    // What the TMDB adds to the answer when asked to (see the "append_to_response" calls in TmdbHttpClient), each the
+    // answer to a call of its own otherwise. Not part of ToString(): they have their own.
+    [JsonPropertyName("credits")]
+    public TmdbTvEpisodeCreditsResponseDataModel? Credits { get; init; }
+    [JsonPropertyName("external_ids")]
+    public TmdbTvEpisodeExternalIdsResponseDataModel? ExternalIds { get; init; }
+
     public override string ToString()
     {
         return $"AirDate: {AirDate}\nCrew:\n*****\n{string.Join("\n\n", Crew)}\n*****\nEpisodeNumber: {EpisodeNumber}\nEpisodeType: {EpisodeType}\nGuestStars:\n*****\n{string.Join("\n\n", GuestStars)}\n*****\nName: {Name}\nOverview: {Overview}\nId: {Id}\nProductionCode: {ProductionCode}\nRuntime: {Runtime}\nSeasonNumber: {SeasonNumber}\nStillPath: {StillPath}\nVoteAverage: {VoteAverage}\nVoteCount: {VoteCount}";

@@ -33,6 +33,15 @@ public record TmdbPersonResponseDataModel
     [JsonPropertyName("profile_path")]
     public string? ProfilePath { get; init; }
 
+    // What the TMDB adds to the answer when asked to (see the "append_to_response" calls in TmdbHttpClient), each the
+    // answer to a call of its own otherwise. Not part of ToString(): they have their own.
+    [JsonPropertyName("movie_credits")]
+    public TmdbPersonMovieCreditsResponseDataModel? MovieCredits { get; init; }
+    [JsonPropertyName("tv_credits")]
+    public TmdbPersonTvSeriesCreditsResponseDataModel? TvSeriesCredits { get; init; }
+    [JsonPropertyName("images")]
+    public TmdbPersonImagesResponseDataModel? Images { get; init; }
+
     public override string ToString()
     {
         return $"Adult: {Adult}\nAlsoKnownAs: {string.Join(", ", AlsoKnownAs)}\nBiography: {Biography}\nBirthday: {Birthday}\nDeathday: {Deathday}\nGender: {Gender}\nHomepage: {Homepage}\nTmdbId: {TmdbId}\nImdbId: {ImdbId}\nKnownForDepartment: {KnownForDepartment}\nName: {Name}\nPlaceOfBirth: {PlaceOfBirth}\nPopularity: {Popularity}\nProfilePath: {ProfilePath}";

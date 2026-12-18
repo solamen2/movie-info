@@ -27,6 +27,25 @@ public static class EndpointHelper
         return cache.SetForADay(key, Results.Json(viewModel));
     }
 
+    // Lets the browser keep an endpoint's answers for the given time, so that reloading a page (or reopening the Home
+    // Screen app) doesn't download them again: "private" because they are only for the logged-in user's own browser,
+    // not for anything in between that caches. Only answers with data: an error is asked for again the next time. Not
+    // in local development, where an answer that changes with the code would be confusing to still see the old one of.
+    public static RouteHandlerBuilder CachedByBrowser(this RouteHandlerBuilder builder, TimeSpan time)
+    {
+        return builder.AddEndpointFilter(async (context, next) =>
+        {
+            object? result = await next(context);
+            if (result is IStatusCodeHttpResult { StatusCode: null or StatusCodes.Status200OK }
+                && !context.HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment())
+            {
+                context.HttpContext.Response.Headers.CacheControl = $"private, max-age={(int)time.TotalSeconds}";
+            }
+
+            return result;
+        });
+    }
+
     // The IMDB ID of the item with the given TMDB ID, which `lookUp` gets from the TMDB. Null when no TMDB ID was
     // given, or the TMDB doesn't know it or has no IMDB ID for it: NoImdbId() is the answer for both.
     public static async Task<string?> GetImdbId(int? tmdbId, string cachePrefix, IMemoryCache cache, Func<int, Task<string?>> lookUp)

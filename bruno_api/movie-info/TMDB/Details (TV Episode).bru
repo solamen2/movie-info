@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: https://api.themoviedb.org/3/tv/:series_id/season/:season_number/episode/:episode_number
+  url: https://api.themoviedb.org/3/tv/:series_id/season/:season_number/episode/:episode_number?append_to_response=credits,external_ids
   body: none
   auth: inherit
+}
+
+params:query {
+  append_to_response: credits,external_ids
 }
 
 params:path {

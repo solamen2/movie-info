@@ -48,23 +48,25 @@ public class TvSeriesEndpoint
                 Task<ConfigurationCountriesLookup?> countriesTask = tmdbHttpClient.GetCountries();
                 Task<ConfigurationLanguagesLookup?> languagesTask = tmdbHttpClient.GetLanguages();
                 Task<List<AspectRatioViewModel>?> aspectRatiosTask = MovieEndpoint.GetAspectRatios(imdbId, wikidataHttpClient);
+                // Wikidata knows the series' Wikipedia page by its IMDB ID, which is exact (a search by name can land on another series, or on what a series is named after)
+                Task<string?> wikidataWikipediaLinkTask = MovieEndpoint.GetWikidataWikipediaLink(imdbId, wikidataHttpClient);
                 if ((tmdbId ?? (await tmdbHttpClient.GetFindByImdbIdResults(imdbId))?.TvResults?.FirstOrDefault()?.TmdbId) is not int tmdbTvSeriesId)
                 {
                     return Results.NotFound($"TV series for search '{imdbId}' was not found in the TMDB.");
                 }
+                // One call: the credits and the watch providers come with the series (see TmdbHttpClient.GetTvSeries)
                 Task<TmdbTvSeriesResponseDataModel?> tmdbTvSeriesTask = tmdbHttpClient.GetTvSeries(tmdbTvSeriesId);
-                Task<TmdbTvSeriesAggregateCreditsResponseDataModel?> tmdbCreditsTask = tmdbHttpClient.GetTvSeriesAggregateCredits(tmdbTvSeriesId);
-                Task<TmdbWatchProvidersResponseDataModel?> tmdbWatchProvidersTask = tmdbHttpClient.GetTvSeriesWatchProviders(tmdbTvSeriesId);
-                // Wikipedia is searched by the name from the suggestion, so that lookup can only start once the suggestion is in
+                // Without a page from Wikidata, Wikipedia is searched by the name from the suggestion, so that lookup can only start once the suggestion is in
                 SuggestionViewModel? suggestion = await suggestionTask;
                 // The link is "" when Wikipedia has no page for the series, null when the lookup failed (or had no name to search for)
-                Task<string?> wikipediaLinkTask = suggestion == null ? Task.FromResult<string?>(null) : wikipediaHttpClient.GetTvSeriesLink(suggestion.Name);
+                Task<string?> wikipediaLinkTask = MovieEndpoint.GetWikipediaLink(wikidataWikipediaLinkTask,
+                    suggestion == null ? null : () => wikipediaHttpClient.GetTvSeriesLink(suggestion.Name));
 
-                await Task.WhenAll(omdbTask, countriesTask, languagesTask, aspectRatiosTask, tmdbTvSeriesTask, tmdbCreditsTask, tmdbWatchProvidersTask, wikipediaLinkTask);
+                await Task.WhenAll(omdbTask, countriesTask, languagesTask, aspectRatiosTask, tmdbTvSeriesTask, wikipediaLinkTask);
 
                 TmdbTvSeriesResponseDataModel? tmdbTvSeries = await tmdbTvSeriesTask;
-                TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbCredits = await tmdbCreditsTask;
-                TmdbWatchProvidersResponseDataModel? tmdbWatchProviders = await tmdbWatchProvidersTask;
+                TmdbTvSeriesAggregateCreditsResponseDataModel? tmdbCredits = tmdbTvSeries?.AggregateCredits;
+                TmdbWatchProvidersResponseDataModel? tmdbWatchProviders = tmdbTvSeries?.WatchProviders;
                 ConfigurationCountriesLookup? countries = await countriesTask;
                 ConfigurationLanguagesLookup? languages = await languagesTask;
                 if (suggestion == null || tmdbTvSeries == null || tmdbCredits == null || tmdbWatchProviders == null || countries == null || languages == null)
@@ -90,6 +92,7 @@ public class TvSeriesEndpoint
         .WithDescription("Searches IMDB, TMDB, OMDB, Wikipedia, and Wikidata for detailed information on TV series, looked up by IMDB ID or by TMDB ID.")
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
-        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName);
+        .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName)
+        .CachedByBrowser(ProgramConfig.BrowserCacheTimeForDetails);
     }
 }

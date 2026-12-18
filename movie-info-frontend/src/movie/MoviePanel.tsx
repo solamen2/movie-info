@@ -121,7 +121,7 @@ function MoviePanel({ itemId }: MoviePanelProps) {
       data-testid="movie-panel"
     >
       <div className="detail-panel-top">
-        <DetailPoster src={movie.image?.imageURL} alt={movie.title} />
+        <DetailPoster image={movie.image} alt={movie.title} />
         <div className="detail-panel-heading">
           <div className="detail-title detail-title-row">
             <h2>{movie.title}</h2>

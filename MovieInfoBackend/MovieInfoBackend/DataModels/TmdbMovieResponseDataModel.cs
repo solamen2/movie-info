@@ -59,6 +59,13 @@ public record TmdbMovieResponseDataModel
     [JsonPropertyName("vote_count")]
     public required int VoteCount { get; init; }
 
+    // What the TMDB adds to the answer when asked to (see the "append_to_response" calls in TmdbHttpClient), each the
+    // answer to a call of its own otherwise. Not part of ToString(): they have their own.
+    [JsonPropertyName("credits")]
+    public TmdbMovieCreditsResponseDataModel? Credits { get; init; }
+    [JsonPropertyName("watch/providers")]
+    public TmdbWatchProvidersResponseDataModel? WatchProviders { get; init; }
+
     public override string ToString()
     {
         return $"Adult: {Adult}\nBackdropPath: {BackdropPath}\nBelongsToCollection: {BelongsToCollection}\nBudget: {Budget}\nGenres:\n*****\n{string.Join("\n\n", Genres)}\n*****\nHomepage: {Homepage}\nTmdbId: {TmdbId}\nImdbId: {ImdbId}\nOriginCountry: {string.Join(", ", OriginCountry)}\nOriginalLanguage: {OriginalLanguage}\nOriginalTitle: {OriginalTitle}\nOverview: {Overview}\nPopularity: {Popularity}\nPosterPath: {PosterPath}\nProductionCompanies:\n*****\n{string.Join("\n\n", ProductionCompanies)}\n*****\nProductionCountries:\n*****\n{string.Join("\n\n", ProductionCountries)}\n*****\nReleaseDate: {ReleaseDate}\nRevenue: {Revenue}\nRuntime: {Runtime}\nSoftcore: {Softcore}\nSpokenLanguages:\n*****\n{string.Join("\n\n", SpokenLanguages)}\n*****\nStatus: {Status}\nTagline: {Tagline}\nTitle: {Title}\nVideo: {Video}\nVoteAverage: {VoteAverage}\nVoteCount: {VoteCount}";

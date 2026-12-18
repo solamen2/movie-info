@@ -1,5 +1,6 @@
 using MovieInfoBackend.DataModels;
 using System.Net;
+using System.Text.Json.Nodes;
 
 namespace TestMovieInfoBackend.HttpClients;
 
@@ -14,23 +15,13 @@ public class TmdbHttpClientTests
         [nameof(TmdbHttpClient.GetLanguages)] = async client => await client.GetLanguages(),
         [nameof(TmdbHttpClient.GetFindByImdbIdResults)] = async client => await client.GetFindByImdbIdResults("test"),
         [nameof(TmdbHttpClient.GetMovie)] = async client => await client.GetMovie(1),
-        [nameof(TmdbHttpClient.GetMovieCredits)] = async client => await client.GetMovieCredits(1),
         [nameof(TmdbHttpClient.GetMovieExternalIds)] = async client => await client.GetMovieExternalIds(1),
-        [nameof(TmdbHttpClient.GetMovieWatchProviders)] = async client => await client.GetMovieWatchProviders(1),
         [nameof(TmdbHttpClient.GetPerson)] = async client => await client.GetPerson(1),
         [nameof(TmdbHttpClient.GetPersonExternalIds)] = async client => await client.GetPersonExternalIds(1),
-        [nameof(TmdbHttpClient.GetPersonImages)] = async client => await client.GetPersonImages(1),
-        [nameof(TmdbHttpClient.GetPersonMovieCredits)] = async client => await client.GetPersonMovieCredits(1),
-        [nameof(TmdbHttpClient.GetPersonTvSeriesCredits)] = async client => await client.GetPersonTvSeriesCredits(1),
         [nameof(TmdbHttpClient.GetTvEpisode)] = async client => await client.GetTvEpisode(1, 1, 1),
-        [nameof(TmdbHttpClient.GetTvEpisodeCredits)] = async client => await client.GetTvEpisodeCredits(1, 1, 1),
-        [nameof(TmdbHttpClient.GetTvEpisodeExternalIds)] = async client => await client.GetTvEpisodeExternalIds(1, 1, 1),
         [nameof(TmdbHttpClient.GetTvSeason)] = async client => await client.GetTvSeason(1, 1),
-        [nameof(TmdbHttpClient.GetTvSeasonWatchProviders)] = async client => await client.GetTvSeasonWatchProviders(1, 1),
         [nameof(TmdbHttpClient.GetTvSeries)] = async client => await client.GetTvSeries(1),
-        [nameof(TmdbHttpClient.GetTvSeriesAggregateCredits)] = async client => await client.GetTvSeriesAggregateCredits(1),
         [nameof(TmdbHttpClient.GetTvSeriesExternalIds)] = async client => await client.GetTvSeriesExternalIds(1),
-        [nameof(TmdbHttpClient.GetTvSeriesWatchProviders)] = async client => await client.GetTvSeriesWatchProviders(1),
     };
 
     public static TheoryData<string> CallNames => [.. Calls.Keys];
@@ -106,5 +97,131 @@ public class TmdbHttpClientTests
         Assert.Empty(result.TvResults);
         Assert.Empty(result.TvEpisodeResults);
         Assert.Empty(result.TvSeasonResults);
+    }
+
+    // A details response as the TMDB sends it when asked to append others to it: each of those under its name, without
+    // the "id" it has as a response of its own
+    private static string WithAppended(string detailsFile, params (string Name, string File)[] parts)
+    {
+        JsonObject details = JsonNode.Parse(TestFiles.Read(detailsFile))?.AsObject() ?? throw new ArgumentException($"{detailsFile} is not a JSON object.");
+        foreach ((string name, string file) in parts)
+        {
+            JsonObject part = JsonNode.Parse(TestFiles.Read(file))?.AsObject() ?? throw new ArgumentException($"{file} is not a JSON object.");
+            part.Remove("id");
+            details[name] = part;
+        }
+
+        return details.ToJsonString();
+    }
+
+    [Fact]
+    public async Task GetMovie_AnswerWithAppendedParts_ReturnsThemWithTheMovie()
+    {
+        // Arrange
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientMovieResponse.json",
+            ("credits", "TmdbHttpClientMovieCreditsResponse.json"), ("watch/providers", "TmdbHttpClientMovieWatchProvidersResponse.json"))), MockHttp.Cache());
+
+        // Act
+        TmdbMovieResponseDataModel? movie = await tmdbHttpClient.GetMovie(1);
+
+        // Assert
+        Assert.NotNull(movie);
+        Assert.NotEmpty(movie.Title);
+        Assert.NotNull(movie.Credits);
+        Assert.NotEmpty(movie.Credits.Cast);
+        Assert.NotNull(movie.WatchProviders);
+        Assert.NotNull(movie.WatchProviders.Results);
+    }
+
+    [Fact]
+    public async Task GetPerson_AnswerWithAppendedParts_ReturnsThemWithThePerson()
+    {
+        // Arrange
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientPersonResponse.json",
+            ("movie_credits", "TmdbHttpClientPersonMovieCreditsResponse.json"), ("tv_credits", "TmdbHttpClientPersonTvSeriesCreditsResponse.json"),
+            ("images", "TmdbHttpClientPersonImagesResponse.json"))), MockHttp.Cache());
+
+        // Act
+        TmdbPersonResponseDataModel? person = await tmdbHttpClient.GetPerson(1);
+
+        // Assert
+        Assert.NotNull(person);
+        Assert.NotEmpty(person.Name);
+        Assert.NotNull(person.MovieCredits);
+        Assert.NotEmpty(person.MovieCredits.Cast);
+        Assert.NotNull(person.TvSeriesCredits);
+        Assert.NotEmpty(person.TvSeriesCredits.Cast);
+        Assert.NotNull(person.Images);
+        Assert.NotEmpty(person.Images.Profiles);
+    }
+
+    [Fact]
+    public async Task GetTvSeries_AnswerWithAppendedParts_ReturnsThemWithTheSeries()
+    {
+        // Arrange
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientTvSeriesResponse.json",
+            ("aggregate_credits", "TmdbHttpClientTvSeriesAggregateCreditsResponse.json"), ("watch/providers", "TmdbHttpClientTvSeriesWatchProvidersResponse.json"))), MockHttp.Cache());
+
+        // Act
+        TmdbTvSeriesResponseDataModel? tvSeries = await tmdbHttpClient.GetTvSeries(1);
+
+        // Assert
+        Assert.NotNull(tvSeries);
+        Assert.NotEmpty(tvSeries.Name);
+        Assert.NotNull(tvSeries.AggregateCredits);
+        Assert.NotEmpty(tvSeries.AggregateCredits.Cast);
+        Assert.NotNull(tvSeries.WatchProviders);
+        Assert.NotNull(tvSeries.WatchProviders.Results);
+    }
+
+    [Fact]
+    public async Task GetTvSeason_AnswerWithAppendedParts_ReturnsThemWithTheSeason()
+    {
+        // Arrange
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientTvSeasonResponse.json",
+            ("watch/providers", "TmdbHttpClientTvSeasonWatchProvidersResponse.json"))), MockHttp.Cache());
+
+        // Act
+        TmdbTvSeasonResponseDataModel? tvSeason = await tmdbHttpClient.GetTvSeason(1, 1);
+
+        // Assert
+        Assert.NotNull(tvSeason);
+        Assert.NotEmpty(tvSeason.Episodes);
+        Assert.NotNull(tvSeason.WatchProviders);
+        Assert.NotNull(tvSeason.WatchProviders.Results);
+    }
+
+    [Fact]
+    public async Task GetTvEpisode_AnswerWithAppendedParts_ReturnsThemWithTheEpisode()
+    {
+        // Arrange
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientTvEpisodeResponse.json",
+            ("credits", "TmdbHttpClientTvEpisodeCreditsResponse.json"), ("external_ids", "TmdbHttpClientTvEpisodeExternalIdsResponse.json"))), MockHttp.Cache());
+
+        // Act
+        TmdbTvEpisodeResponseDataModel? tvEpisode = await tmdbHttpClient.GetTvEpisode(1, 1, 1);
+
+        // Assert
+        Assert.NotNull(tvEpisode);
+        Assert.NotEmpty(tvEpisode.Name);
+        Assert.NotNull(tvEpisode.Credits);
+        Assert.NotEmpty(tvEpisode.Credits.Cast);
+        Assert.NotNull(tvEpisode.ExternalIds);
+        Assert.False(string.IsNullOrWhiteSpace(tvEpisode.ExternalIds.ImdbId));
+    }
+
+    [Fact]
+    public async Task GetMovie_AnswerWithoutAppendedParts_ReturnsTheMovieWithoutThem()
+    {
+        // Arrange
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, TestFiles.Read("TmdbHttpClientMovieResponse.json")), MockHttp.Cache());
+
+        // Act
+        TmdbMovieResponseDataModel? movie = await tmdbHttpClient.GetMovie(1);
+
+        // Assert
+        Assert.NotNull(movie);
+        Assert.Null(movie.Credits);
+        Assert.Null(movie.WatchProviders);
     }
 }
