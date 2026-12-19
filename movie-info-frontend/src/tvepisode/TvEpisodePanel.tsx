@@ -87,10 +87,9 @@ function TvEpisodePanel({
         displayRuntime(tvEpisode.runtime),
       ]),
     ],
-    ["Rated", displayText(tvEpisode.rated)],
-    ["Type", displayEpisodeType(tvEpisode.episodeType)],
     peopleFact("Director", tvEpisode.directors),
     peopleFact("Writer", tvEpisode.writers),
+    ["Type", displayEpisodeType(tvEpisode.episodeType)],
     knownForActorsFact(
       tvEpisode.knownForActors,
       [
@@ -100,6 +99,7 @@ function TvEpisodePanel({
       cards,
     ),
     ["Genres", displayGenres("", tvEpisode.omdbGenres)],
+    ["Rated", displayText(tvEpisode.rated)],
   ];
 
   return (

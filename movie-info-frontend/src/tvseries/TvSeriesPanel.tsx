@@ -98,11 +98,20 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
   const seasonSelected = seasonSelection.selectedId !== null;
 
   const facts: DetailFact[] = [
-    ["Original Name", displayText(tvSeries.originalName)],
     ["Years", displayText(tvSeries.years)],
     ["First Air Date", displayDate(tvSeries.firstAirDate)],
     ["Last Air Date", displayDate(tvSeries.lastAirDate)],
     ["Next Air Date", displayDate(tvSeries.nextAirDate)],
+    ["Number of Seasons", displayText(tvSeries.numberOfSeasons)],
+    ["Number of Episodes", displayText(tvSeries.numberOfEpisodes)],
+    peopleFact("Creator", tvSeries.creators),
+    knownForActorsFact(
+      tvSeries.knownForActors,
+      [{ cardType: TV_SERIES_CAST_CARD_TYPE, people: tvSeries.cast }],
+      cards,
+    ),
+    ["Type", displayText(tvSeries.tvSeriesType)],
+    ["Genres", displayGenres(tvSeries.tmdbGenres, tvSeries.omdbGenres)],
     [
       "Average Runtime",
       separatedValues([
@@ -119,21 +128,18 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
         searchUrl={aspectRatioGoogleSearchUrl(tvSeries.name, "TV series")}
       />,
     ],
-    ["Type", displayText(tvSeries.tvSeriesType)],
-    ["Number of Seasons", displayText(tvSeries.numberOfSeasons)],
-    ["Number of Episodes", displayText(tvSeries.numberOfEpisodes)],
-    peopleFact("Creator", tvSeries.creators),
-    knownForActorsFact(
-      tvSeries.knownForActors,
-      [{ cardType: TV_SERIES_CAST_CARD_TYPE, people: tvSeries.cast }],
-      cards,
-    ),
-    ["Genres", displayGenres(tvSeries.tmdbGenres, tvSeries.omdbGenres)],
-    ["Homepage", homepageFact(tvSeries.homepage)],
+    // Only when it differs from the name, which is the heading
+    [
+      "Original Name",
+      tvSeries.originalName === tvSeries.name
+        ? "—"
+        : displayText(tvSeries.originalName),
+    ],
     ["Origin Countries", displayText(tvSeries.originCountries)],
     ["Production Countries", displayText(tvSeries.productionCountries)],
     ["Origin Language", displayText(tvSeries.originLanguage)],
     ["Spoken Languages", displayText(tvSeries.spokenLanguages)],
+    ["Homepage", homepageFact(tvSeries.homepage)],
   ];
 
   return (

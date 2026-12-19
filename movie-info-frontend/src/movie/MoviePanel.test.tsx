@@ -279,6 +279,27 @@ describe("MoviePanel", () => {
       expect(facts).not.toContain("Writer");
     });
 
+    it("Should leave out the original title when it is the same as the title", async () => {
+      server.use(
+        http.get("/api/movie", () =>
+          HttpResponse.json({
+            ...movieDataJson1,
+            originalTitle: movieDataJson1.title,
+          }),
+        ),
+      );
+      render(
+        <MemoryRouter>
+          <MoviePanel itemId={movieDataJson1.imdbId} />
+        </MemoryRouter>,
+      );
+      const panel = await screen.findByTestId("movie-panel");
+
+      const facts = panel.querySelector(".detail-facts")?.textContent;
+      expect(facts).toContain("Spoken LanguagesEnglish, SpanishHomepage");
+      expect(facts).not.toContain("Original Title");
+    });
+
     it("Should link each Known For actor to their panel by way of their cast card, and search for a name that isn't in the cast", async () => {
       server.use(
         http.get("/api/movie", () =>
@@ -763,7 +784,7 @@ describe("MoviePanel", () => {
         const panel = await screen.findByTestId("movie-panel");
 
         expect(panel.textContent).toContain(
-          "RatedPG-13Aspect RatioSearch GoogleDirector",
+          "RatedPG-13Aspect RatioSearch GoogleOrigin Countries",
         );
         expect(
           within(panel).getByRole("link", { name: "Search Google" }),
@@ -794,7 +815,7 @@ describe("MoviePanel", () => {
         const panel = await screen.findByTestId("movie-panel");
 
         expect(panel.textContent).toContain(
-          "IMDB: 7.9 (123,456)LinkCopyRank: 4444Original Title",
+          "IMDB: 7.9 (123,456)LinkCopyRank: 4444Release Date",
         );
         // (The Plot section has a "Wikipedia" button of its own)
         expect(panel.textContent).not.toContain("Wikipedia:");

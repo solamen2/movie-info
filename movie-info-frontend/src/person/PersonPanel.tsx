@@ -150,7 +150,6 @@ function PersonPanel({ itemId }: PersonPanelProps) {
       cards,
     ),
     ["Known For Department", displayText(person.knownForDepartment)],
-    ["Also Known As", displayText(person.alsoKnownAs.join(", "))],
     [
       "Birthday",
       displayDate(person.birthday) === "—" ? (
@@ -170,6 +169,7 @@ function PersonPanel({ itemId }: PersonPanelProps) {
     ["Deathday", displayDate(person.deathday)],
     ["Place of Birth", displayText(person.placeOfBirth)],
     ["Gender", GENDER_LABELS[person.gender]],
+    ["Also Known As", displayText(person.alsoKnownAs.join(", "))],
     ["Homepage", homepageFact(person.homepage)],
   ];
 
