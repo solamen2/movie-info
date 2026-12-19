@@ -115,6 +115,57 @@ function filterGroup(sectionTitle: string) {
   return within(group);
 }
 
+async function renderPersonWithRepeatedCredits() {
+  const [movieCast] = personDataJson1.movieCastCredits;
+  const [movieCrew] = personDataJson1.movieCrewCredits;
+  const [tvSeriesCast] = personDataJson1.tvSeriesCastCredits;
+  const crewOf = (id: string, department: string, job: string) => ({
+    ...movieCrew,
+    id,
+    department,
+    job,
+  });
+  const otherFilm = {
+    tmdbId: 82009,
+    title: "Other Film",
+    originalTitle: "Other Film",
+  };
+  server.use(
+    http.get("/api/person", () =>
+      HttpResponse.json({
+        ...personDataJson1,
+        movieCastCredits: [
+          movieCast,
+          { ...movieCast, id: "mc9", character: "Example Twin" },
+          { ...movieCast, id: "mc10", character: "Example Sidekick" },
+        ],
+        movieCrewCredits: [
+          crewOf("mw1", "Writing", "Screenplay"),
+          crewOf("mw2", "Production", "Producer"),
+          { ...crewOf("mw3", "Production", "Producer"), ...otherFilm },
+          crewOf("mw4", "Directing", "Director"),
+          crewOf("mw5", "Writing", "Story"),
+        ],
+        tvSeriesCastCredits: [
+          tvSeriesCast,
+          {
+            ...tvSeriesCast,
+            id: "tc9",
+            character: "Example Vampire",
+            episodeCount: 2,
+          },
+        ],
+      }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <PersonPanel itemId="nm9000000" />
+    </MemoryRouter>,
+  );
+  return await screen.findByTestId("person-panel");
+}
+
 describe("PersonPanel", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -274,7 +325,8 @@ describe("PersonPanel", () => {
 
       const movieCrewCards = screen.getAllByTestId("movie-crew-card");
       expect(movieCrewCards.map((c) => c.textContent)).toEqual([
-        "Example Produced FilmExecutive ProducerAug 27, 2004",
+        // One card for both of the person's jobs on the film
+        "Example Produced FilmCo-Producer, Executive ProducerAug 27, 2004",
       ]);
 
       for (const card of [...movieCastCards, ...movieCrewCards]) {
@@ -871,6 +923,54 @@ describe("PersonPanel", () => {
           .getAllByRole("button")
           .map((b) => b.textContent),
       ).toEqual(["No filter", "Director (0)", "Writer (0)"]);
+    });
+  });
+
+  describe("When the person has several credits in the same title", () => {
+    it("Should show one card per title in each section, naming every job or character once, and count titles", async () => {
+      const panel = await renderPersonWithRepeatedCredits();
+
+      expect(
+        screen.getAllByTestId("movie-crew-card").map((c) => c.textContent),
+      ).toEqual([
+        "Example Produced FilmDirector, Producer, Screenplay, StoryAug 27, 2004",
+        "Other FilmProducerAug 27, 2004",
+      ]);
+      expect(
+        screen.getAllByTestId("movie-cast-card").map((c) => c.textContent),
+      ).toEqual(["Example Old FilmExample Sidekick, Example TwinMar 5, 1999"]);
+      expect(
+        screen.getAllByTestId("tv-series-cast-card").map((c) => c.textContent),
+      ).toEqual([
+        "Example ShowExample Slayer, Example Vampire144 episodesFirst appearance:Mar 10, 1997",
+      ]);
+      expect(
+        [...panel.querySelectorAll(".detail-sections > details > summary")]
+          .map((s) => s.textContent)
+          .filter((text) => text.includes("Credits")),
+      ).toEqual([
+        "Movie Cast Credits(1)",
+        "Movie Crew Credits(2)",
+        "TV Series Cast Credits(1)",
+      ]);
+    });
+
+    it("Should count a title under every role the person had in it, and show it under each of those filters", async () => {
+      await renderPersonWithRepeatedCredits();
+      const group = filterGroup("Movie Crew Credits");
+
+      expect(group.getAllByRole("button").map((b) => b.textContent)).toEqual([
+        "No filter",
+        "Director (1)",
+        "Writer (1)",
+      ]);
+
+      for (const filter of ["Director (1)", "Writer (1)"]) {
+        fireEvent.click(group.getByRole("button", { name: filter }));
+        expect(cardTitles("movie-crew-card")).toEqual([
+          "Example Produced Film",
+        ]);
+      }
     });
   });
 });

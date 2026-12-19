@@ -1,11 +1,11 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
+using MovieInfoBackend.Helpers;
 
 namespace MovieInfoBackend.HttpClients;
 
-public partial class WikidataHttpClient
+public class WikidataHttpClient
 {
     private const string EnglishWikipediaUrl = "https://en.wikipedia.org/";
 
@@ -27,17 +27,17 @@ public partial class WikidataHttpClient
 
     // The aspect ratios (Wikidata property P2061) of the movie or TV series with the given IMDB ID (property P345).
     // No rows when Wikidata has no such item, or the item has no aspect ratio; null when the lookup failed.
-    public async Task<WikidataSparqlResponseDataModel?> GetAspectRatios(string imdbId)
+    public async Task<WikidataSparqlResponseDataModel?> GetAspectRatios(string imdbId, CancellationToken cancellationToken = default)
     {
         // The ID goes into the query as a string literal, so only ever let a well-formed one in
-        if (!ImdbTitleIdRegex.IsMatch(imdbId))
+        if (!ImdbIdHelper.IsTitleId(imdbId))
         {
             return null;
         }
 
         string query = $"SELECT DISTINCT ?aspectRatio ?aspectRatioLabel WHERE {{ ?item wdt:P345 \"{imdbId}\" ; wdt:P2061 ?aspectRatio . SERVICE wikibase:label {{ bd:serviceParam wikibase:language \"en\" . }} }}";
 
-        string? responseJsonString = await _httpClient.GetStringOrNull($"sparql?format=json&query={Uri.EscapeDataString(query)}");
+        string? responseJsonString = await _httpClient.GetStringOrNull($"sparql?format=json&query={Uri.EscapeDataString(query)}", cancellationToken);
 
         return responseJsonString == null ? null : GetModelFromResponse(responseJsonString);
     }
@@ -47,17 +47,17 @@ public partial class WikidataHttpClient
     // Unlike a search by title or name, this cannot land on another film of a similar name, on the book a film is
     // based on, or on another person of the same name.
     // "" when Wikidata has no such item, or the item has no English Wikipedia article; null when the lookup failed.
-    public async Task<string?> GetEnglishWikipediaLink(string imdbId)
+    public async Task<string?> GetEnglishWikipediaLink(string imdbId, CancellationToken cancellationToken = default)
     {
         // The ID goes into the query as a string literal, so only ever let a well-formed one in
-        if (!ImdbIdRegex.IsMatch(imdbId))
+        if (!ImdbIdHelper.IsTitleId(imdbId) && !ImdbIdHelper.IsPersonId(imdbId))
         {
             return null;
         }
 
         string query = $"SELECT ?article WHERE {{ ?item wdt:P345 \"{imdbId}\" . ?article schema:about ?item ; schema:isPartOf <{EnglishWikipediaUrl}> . }}";
 
-        string? responseJsonString = await _httpClient.GetStringOrNull($"sparql?format=json&query={Uri.EscapeDataString(query)}");
+        string? responseJsonString = await _httpClient.GetStringOrNull($"sparql?format=json&query={Uri.EscapeDataString(query)}", cancellationToken);
 
         return responseJsonString == null ? null : GetEnglishWikipediaLinkFromResponse(responseJsonString);
     }
@@ -102,11 +102,4 @@ public partial class WikidataHttpClient
     {
         return JsonSerializer.Deserialize<WikidataSparqlResponseDataModel>(responseJsonString);
     }
-
-    [GeneratedRegex(@"^tt\d+\z")]
-    private static partial Regex ImdbTitleIdRegex { get; }
-
-    // A title's ID or a person's
-    [GeneratedRegex(@"^(tt|nm)\d+\z")]
-    private static partial Regex ImdbIdRegex { get; }
 }

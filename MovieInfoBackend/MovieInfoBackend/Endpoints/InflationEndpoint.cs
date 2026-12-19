@@ -1,29 +1,32 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using MovieInfoBackend.DataModels;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
-using System.Diagnostics.CodeAnalysis;
+using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;  // not the one of the same name in Microsoft.AspNetCore.Mvc
 
 namespace MovieInfoBackend.Endpoints;
 
-[ExcludeFromCodeCoverage]
 public class InflationEndpoint
 {
     public static void Map(WebApplication app)
     {
         app.MapGet($"{ApiRoutePrefix}/inflation", [Authorize]
-        async ([FromServices] InflationHttpClient inflationHttpClient) =>
+        async (
+                [FromServices] InflationHttpClient inflationHttpClient,
+                [FromServices] IOptions<JsonOptions> jsonOptions,
+                CancellationToken cancellationToken) =>  // cancelled when the caller goes away
             {
-                // Null when either series couldn't be downloaded or parsed, which is the inflation data being unavailable rather than an error
-                InflationDataModel? inflationDataModel = await EndpointHelper.OrNullOnFailure(inflationHttpClient.GetInflation, "Downloading the inflation data");
+                // Null when there are no series because either couldn't be downloaded or parsed, which is the inflation data being unavailable rather than an error
+                InflationDataModel? inflationDataModel = await inflationHttpClient.GetInflation(cancellationToken);
                 if (inflationDataModel == null)
                 {
                     AppLog.Here().Warning("Inflation data unavailable: the BLS Consumer Price Index series could not be downloaded or parsed.");
                     return Results.Problem(detail: "The inflation data could not be loaded.", statusCode: StatusCodes.Status503ServiceUnavailable);
                 }
 
-                return Results.Json(inflationDataModel);
+                return EndpointHelper.JsonSerializedOnce(inflationDataModel, inflationDataModel, jsonOptions.Value.SerializerOptions);
             }
         )
         .WithSummary("Inflation")

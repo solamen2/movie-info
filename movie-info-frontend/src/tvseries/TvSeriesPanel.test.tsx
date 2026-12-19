@@ -84,6 +84,31 @@ function castNames() {
     .map((c) => c.querySelector(".person-card-name")?.textContent);
 }
 
+async function seasonsSummary(seasonNumbers: number[]) {
+  const [season] = tvSeriesDataJson1.seasons;
+  server.use(
+    http.get("/api/tvseries", () =>
+      HttpResponse.json({
+        ...tvSeriesDataJson1,
+        seasons: seasonNumbers.map((seasonNumber) => ({
+          ...season,
+          id: `s${String(seasonNumber)}`,
+          seasonNumber,
+          name: seasonNumber === 0 ? "Specials" : "Season",
+        })),
+      }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <TvSeriesPanel itemId={tvSeriesDataJson1.imdbId} />
+    </MemoryRouter>,
+  );
+  const panel = await screen.findByTestId("tv-series-panel");
+  return panel.querySelector(".detail-sections > details > summary")
+    ?.textContent;
+}
+
 describe("TvSeriesPanel", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -176,7 +201,8 @@ describe("TvSeriesPanel", () => {
         .filter((s) => !s.closest("[data-testid='season-card']"))
         .map((s) => s.textContent.replace(/\(\d+\)$/, ""));
       expect(summaries).toEqual([
-        "Seasons",
+        // The count leaves out the specials, as "Number of Seasons" does
+        "Seasons(2 + specials)",
         "Cast",
         "Overview",
         "Networks",
@@ -268,8 +294,17 @@ describe("TvSeriesPanel", () => {
       await screen.findByTestId("tv-series-panel");
 
       const seasonCards = screen.getAllByTestId("season-card");
-      const expandButtons = screen.getAllByRole("button", { name: "Expand" });
+      const expandButtons = screen.getAllByRole("button", { name: /^Expand / });
       expect(expandButtons).toHaveLength(seasonCards.length);
+      // Each says "Expand", and is named after its season for a screen
+      // reader, which would otherwise hear a row of identical buttons
+      expect(
+        expandButtons.map((b) => [b.textContent, b.getAttribute("aria-label")]),
+      ).toEqual([
+        ["Expand", "Expand Season 1"],
+        ["Expand", "Expand Season 2"],
+        ["Expand", "Expand Specials"],
+      ]);
       for (const [index, card] of seasonCards.entries()) {
         expect(card).toContainElement(expandButtons[index]);
       }
@@ -793,6 +828,24 @@ describe("TvSeriesPanel", () => {
 
       fireEvent.change(filter, { target: { value: "gree" } });
       expect(castNames()).toEqual(["Example Green"]);
+    });
+  });
+
+  describe("When counting the seasons", () => {
+    it.each([
+      ["just the number without specials", [1, 2, 3], "Seasons(3)"],
+      [
+        "the numbered seasons, and that there are specials too",
+        [0, 1, 2, 3],
+        "Seasons(3 + specials)",
+      ],
+      [
+        "only that there are specials when there is nothing else",
+        [0],
+        "Seasons(specials)",
+      ],
+    ])("Should say %s", async (_, seasonNumbers, expected) => {
+      expect(await seasonsSummary(seasonNumbers)).toBe(expected);
     });
   });
 });

@@ -162,6 +162,16 @@
       "releaseDate": "2004-08-27",
       "department": "Production",
       "job": "Executive Producer"
+    },
+    {
+      "id": "mw2",
+      "tmdbId": 82001,
+      "title": "Example Produced Film",
+      "originalTitle": "Example Produced Film",
+      "posterPath": "/exampleProducedFilm.jpg",
+      "releaseDate": "2004-08-27",
+      "department": "Production",
+      "job": "Co-Producer"
     }
   ],
   "tvSeriesCastCredits": [

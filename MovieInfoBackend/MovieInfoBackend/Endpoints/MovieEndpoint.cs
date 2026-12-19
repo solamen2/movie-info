@@ -5,13 +5,11 @@ using MovieInfoBackend.DataModels;
 using MovieInfoBackend.Helpers;
 using static MovieInfoBackend.Helpers.ProgramConstants;  // for ApiRoutePrefix
 using MovieInfoBackend.ViewModels;
-using System.Diagnostics.CodeAnalysis;
 using static MovieInfoBackend.DataModels.TmdbConfigurationCountriesResponseDataModel;
 using static MovieInfoBackend.DataModels.TmdbConfigurationLanguagesResponseDataModel;
 
 namespace MovieInfoBackend.Endpoints;
 
-[ExcludeFromCodeCoverage]
 public class MovieEndpoint
 {
     public const string CachePrefix = "movie-";
@@ -28,13 +26,26 @@ public class MovieEndpoint
                 [FromServices] WikipediaHttpClient wikipediaHttpClient,
                 [FromServices] WikidataHttpClient wikidataHttpClient,
                 [FromServices] OscarsHttpClient oscarsHttpClient,
-                [FromServices] IMemoryCache cache) =>
+                [FromServices] IMemoryCache cache,
+                CancellationToken cancellationToken) =>  // cancelled when the caller goes away, which ends the lookups
             {
-                imdbId = RequestTextHelper.WithoutLineBreaks(imdbId)
-                    ?? await EndpointHelper.GetImdbId(tmdbId, CachePrefix, cache, async id => (await tmdbHttpClient.GetMovieExternalIds(id))?.ImdbId);
                 if (imdbId == null)
                 {
-                    return EndpointHelper.NoImdbId("Movie", tmdbId);
+                    imdbId = await EndpointHelper.GetImdbId(tmdbId, CachePrefix, cache, async id => (await tmdbHttpClient.GetMovieExternalIds(id, cancellationToken))?.ImdbId);
+                    if (imdbId == null)
+                    {
+                        return EndpointHelper.NoImdbId("Movie", tmdbId);
+                    }
+                }
+                else if (!ImdbIdHelper.IsTitleId(imdbId))
+                {
+                    return EndpointHelper.InvalidImdbId("tt");
+                }
+                else
+                {
+                    // The IMDB ID says which movie it is. A TMDB ID sent along with it is not used: it could be
+                    // another movie's, whose TMDB details would then be cached, for everyone, as this movie's.
+                    tmdbId = null;
                 }
 
                 string movieCacheKey = CachePrefix + imdbId;
@@ -44,26 +55,26 @@ public class MovieEndpoint
                 }
 
                 // Everything is asked for at once, as far as that goes: some lookups need the answer to another first
-                Task<SuggestionViewModel?> suggestionTask = SuggestionEndpoint.GetSuggestionViewModel(imdbId, suggestionHttpClient, cache);
-                Task<OmdbResponseDataModel?> omdbTask = omdbHttpClient.GetMedia(imdbId);
-                Task<ConfigurationCountriesLookup?> countriesTask = tmdbHttpClient.GetCountries();
-                Task<ConfigurationLanguagesLookup?> languagesTask = tmdbHttpClient.GetLanguages();
-                Task<OscarsViewModel?> oscarsTask = OscarsEndpoint.GetOscarsViewModel(oscarsHttpClient);
-                Task<List<AspectRatioViewModel>?> aspectRatiosTask = GetAspectRatios(imdbId, wikidataHttpClient);
+                Task<SuggestionViewModel?> suggestionTask = SuggestionEndpoint.GetSuggestionViewModel(imdbId, suggestionHttpClient, cache, cancellationToken);
+                Task<OmdbResponseDataModel?> omdbTask = GetOmdbData(imdbId, omdbHttpClient, cancellationToken);
+                Task<ConfigurationCountriesLookup?> countriesTask = tmdbHttpClient.GetCountries(cancellationToken);
+                Task<ConfigurationLanguagesLookup?> languagesTask = tmdbHttpClient.GetLanguages(cancellationToken);
+                Task<OscarsViewModel?> oscarsTask = OscarsEndpoint.GetOscarsViewModel(oscarsHttpClient, cancellationToken);
+                Task<List<AspectRatioViewModel>?> aspectRatiosTask = GetAspectRatios(imdbId, wikidataHttpClient, cancellationToken);
                 // Wikidata knows the movie's Wikipedia page by its IMDB ID, which is exact (a search by title can land on another film, or on the book)
-                Task<string?> wikidataWikipediaLinkTask = GetWikidataWikipediaLink(imdbId, wikidataHttpClient);
-                if ((tmdbId ?? (await tmdbHttpClient.GetFindByImdbIdResults(imdbId))?.MovieResults?.FirstOrDefault()?.TmdbId) is not int tmdbMovieId)
+                Task<string?> wikidataWikipediaLinkTask = GetWikidataWikipediaLink(imdbId, wikidataHttpClient, cancellationToken);
+                if ((tmdbId ?? (await tmdbHttpClient.GetFindByImdbIdResults(imdbId, cancellationToken))?.MovieResults?.FirstOrDefault()?.TmdbId) is not int tmdbMovieId)
                 {
                     return Results.NotFound($"Movie for search '{imdbId}' was not found in the TMDB.");
                 }
                 // One call: the credits and the watch providers come with the movie (see TmdbHttpClient.GetMovie)
-                Task<TmdbMovieResponseDataModel?> tmdbMovieTask = tmdbHttpClient.GetMovie(tmdbMovieId);
+                Task<TmdbMovieResponseDataModel?> tmdbMovieTask = tmdbHttpClient.GetMovie(tmdbMovieId, cancellationToken);
                 // Without a page from Wikidata, Wikipedia is searched by the title and year from the suggestion (see WikipediaHttpClient.GetMovieLink), so that lookup can only start once the suggestion is in
                 SuggestionViewModel? suggestion = await suggestionTask;
                 Task<string?> wikipediaLinkTask = GetWikipediaLink(wikidataWikipediaLinkTask,
-                    suggestion == null ? null : () => wikipediaHttpClient.GetMovieLink(suggestion.Name, suggestion.Year));
+                    suggestion == null ? null : () => wikipediaHttpClient.GetMovieLink(suggestion.Name, suggestion.Year, cancellationToken), cancellationToken);
                 // The page's text (for its plot and Rotten Tomatoes critics consensus) is only read from the page Wikidata names: a page found by title is good enough to link to, but not certain enough to quote
-                Task<string?> wikipediaPageTextTask = GetWikipediaPageText(wikidataWikipediaLinkTask, wikipediaHttpClient);
+                Task<string?> wikipediaPageTextTask = GetWikipediaPageText(wikidataWikipediaLinkTask, wikipediaHttpClient, cancellationToken);
 
                 await Task.WhenAll(omdbTask, countriesTask, languagesTask, oscarsTask, aspectRatiosTask, tmdbMovieTask, wikipediaLinkTask, wikipediaPageTextTask);
 
@@ -79,23 +90,27 @@ public class MovieEndpoint
                         (tmdbWatchProviders, "TMDB watch providers"), (countries, "TMDB countries"), (languages, "TMDB languages"));
                 }
 
-                // The rest are extras, which the page does without when they are null
+                // The rest are extras, which the page does without when they are null: that is how each of them says that its lookup failed
+                OmdbResponseDataModel? omdb = await omdbTask;
                 OscarsViewModel? oscars = await oscarsTask;
+                string? wikipediaLink = await wikipediaLinkTask;
                 string? wikipediaPageText = await wikipediaPageTextTask;
+                List<AspectRatioViewModel>? aspectRatios = await aspectRatiosTask;
 
                 return cache.CacheJson(movieCacheKey, new MovieViewModel(suggestion,
-                                                                         await omdbTask ?? OmdbResponseDataModel.GetEmptyOmdbResponseDataModel(),
+                                                                         omdb ?? OmdbResponseDataModel.GetEmptyOmdbResponseDataModel(),
                                                                          tmdbMovie,
                                                                          tmdbCredits,
                                                                          tmdbWatchProviders,
                                                                          countries,
                                                                          languages,
-                                                                         await wikipediaLinkTask,
+                                                                         wikipediaLink,
                                                                          WikipediaMovieHelper.GetPlot(wikipediaPageText),
                                                                          WikipediaMovieHelper.GetRtCriticsConsensus(wikipediaPageText),
                                                                          // Null only when the Oscars data is unavailable; a movie without awards gets an empty list
                                                                          oscars == null ? null : OscarAwardsHelper.ForMovie(oscars, suggestion.ItemID, suggestion.Name),
-                                                                         await aspectRatiosTask));
+                                                                         aspectRatios),
+                                       isComplete: omdb != null && oscars != null && wikipediaLink != null && wikipediaPageText != null && aspectRatios != null);
             }
         )
         .WithSummary("Movie")
@@ -103,25 +118,36 @@ public class MovieEndpoint
         .RequireAuthorization(ProgramConstants.LoggedInUsersOnlyPolicyName)
         .RequireAuthorization(ProgramConstants.SearchUsersOnlyPolicyName)
         .RequireRateLimiting(ProgramConstants.TokenRateLimiterPolicyName)
+        .SourceFailuresAsBadGateway("movie")
         .CachedByBrowser(ProgramConfig.BrowserCacheTimeForDetails);
+    }
+
+    // The OMDB's data for the title with the given IMDB ID (a movie, TV series or episode): empty when the OMDB has
+    // none, null when the lookup failed. It is an extra (the OMDB lacks many titles as it is), so a failed lookup is
+    // never an error for the page as a whole. (Also used for TV series and episodes.)
+    public static Task<OmdbResponseDataModel?> GetOmdbData(string imdbId, OmdbHttpClient omdbHttpClient, CancellationToken cancellationToken)
+    {
+        return EndpointHelper.OrNullOnFailure(
+            async () => await omdbHttpClient.GetMedia(imdbId, cancellationToken) ?? OmdbResponseDataModel.GetEmptyOmdbResponseDataModel(),
+            $"Looking up the OMDB data for '{imdbId}'", cancellationToken);
     }
 
     // The title's aspect ratios from Wikidata: empty when it lists none, null when the lookup failed. They are an extra,
     // so a failed lookup is never an error for the page as a whole. (Also used for TV series.)
-    public static async Task<List<AspectRatioViewModel>?> GetAspectRatios(string imdbId, WikidataHttpClient wikidataHttpClient)
+    public static async Task<List<AspectRatioViewModel>?> GetAspectRatios(string imdbId, WikidataHttpClient wikidataHttpClient, CancellationToken cancellationToken)
     {
         WikidataSparqlResponseDataModel? wikidataResponseDataModel = await EndpointHelper.OrNullOnFailure(
-            () => wikidataHttpClient.GetAspectRatios(imdbId), $"Looking up the Wikidata aspect ratios for '{imdbId}'");
+            () => wikidataHttpClient.GetAspectRatios(imdbId, cancellationToken), $"Looking up the Wikidata aspect ratios for '{imdbId}'", cancellationToken);
 
         return wikidataResponseDataModel == null ? null : AspectRatiosHelper.FromWikidata(wikidataResponseDataModel);
     }
 
     // The link to the English Wikipedia page of a movie, TV series or person according to Wikidata: "" when Wikidata knows
     // of none, null when the lookup failed. An extra, so a failed lookup is never an error for the page as a whole.
-    public static Task<string?> GetWikidataWikipediaLink(string imdbId, WikidataHttpClient wikidataHttpClient)
+    public static Task<string?> GetWikidataWikipediaLink(string imdbId, WikidataHttpClient wikidataHttpClient, CancellationToken cancellationToken)
     {
         return EndpointHelper.OrNullOnFailure(
-            () => wikidataHttpClient.GetEnglishWikipediaLink(imdbId), $"Looking up the Wikidata link to the Wikipedia page for '{imdbId}'");
+            () => wikidataHttpClient.GetEnglishWikipediaLink(imdbId, cancellationToken), $"Looking up the Wikidata link to the Wikipedia page for '{imdbId}'", cancellationToken);
     }
 
     // Returns the Wikipedia page link of a movie, TV series or person, "" when Wikipedia has no page for it, or null when the lookup failed (or had nothing to search for).
@@ -153,7 +179,7 @@ public class MovieEndpoint
     //      null, never "".
     // Its remaining mistakes were films of the same title released within a year of each other, films whose year was not known, and film series pages. With a page
     // that well checked, the plot and the consensus could be read from it too.
-    public static async Task<string?> GetWikipediaLink(Task<string?> wikidataWikipediaLinkTask, Func<Task<string?>>? search)
+    public static async Task<string?> GetWikipediaLink(Task<string?> wikidataWikipediaLinkTask, Func<Task<string?>>? search, CancellationToken cancellationToken)
     {
         string? wikidataWikipediaLink = await wikidataWikipediaLinkTask;
 
@@ -161,13 +187,14 @@ public class MovieEndpoint
             ? wikidataWikipediaLink
             : search == null
                 ? null
-                : await search();
+                // An extra like the others, so a failed search is never an error for the page as a whole
+                : await EndpointHelper.OrNullOnFailure(search, "Searching Wikipedia for the page to link to", cancellationToken);
     }
 
     // The plain text of the movie's English Wikipedia page (the one Wikidata names for it), which its plot and Rotten
     // Tomatoes critics consensus are read from (see WikipediaMovieHelper): "" when there is no such page, null when a
     // lookup failed. Both are extras, so a failed lookup is never an error for the page as a whole.
-    public static async Task<string?> GetWikipediaPageText(Task<string?> wikidataWikipediaLinkTask, WikipediaHttpClient wikipediaHttpClient)
+    public static async Task<string?> GetWikipediaPageText(Task<string?> wikidataWikipediaLinkTask, WikipediaHttpClient wikipediaHttpClient, CancellationToken cancellationToken)
     {
         string? wikipediaLink = await wikidataWikipediaLinkTask;
         if (string.IsNullOrEmpty(wikipediaLink))
@@ -183,6 +210,6 @@ public class MovieEndpoint
         }
 
         return await EndpointHelper.OrNullOnFailure(
-            () => wikipediaHttpClient.GetPageText(pageTitle), $"Getting the text of the Wikipedia page '{pageTitle}'");
+            () => wikipediaHttpClient.GetPageText(pageTitle, cancellationToken), $"Getting the text of the Wikipedia page '{pageTitle}'", cancellationToken);
     }
 }

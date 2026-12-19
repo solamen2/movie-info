@@ -127,20 +127,30 @@ public class WikidataHttpClientTests
         Assert.Empty(model.Results.Bindings);
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.InternalServerError)]
-    [InlineData(HttpStatusCode.TooManyRequests)]
-    [InlineData(HttpStatusCode.NotFound)]
-    public async Task GetAspectRatios_HttpError_ReturnsNull(HttpStatusCode statusCode)
+    [Fact]
+    public async Task GetAspectRatios_NotFound_ReturnsNull()
     {
         // Arrange
-        WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(statusCode, "error");
+        WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(HttpStatusCode.NotFound, "error");
 
         // Act
         WikidataSparqlResponseDataModel? model = await wikidataHttpClient.GetAspectRatios("tt15398776");
 
         // Assert
         Assert.Null(model);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task GetAspectRatios_HttpError_ThrowsHttpRequestException(HttpStatusCode statusCode)
+    {
+        // Arrange
+        WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(statusCode, "error");
+
+        // Act & Assert
+        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(() => wikidataHttpClient.GetAspectRatios("tt15398776"));
+        Assert.Equal(statusCode, exception.StatusCode);
     }
 
     // The ID is put into the query text, so anything that isn't an IMDB title ID must never be sent
@@ -207,20 +217,30 @@ public class WikidataHttpClientTests
         Assert.Equal("", link);
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.InternalServerError)]
-    [InlineData(HttpStatusCode.TooManyRequests)]
-    [InlineData(HttpStatusCode.NotFound)]
-    public async Task GetEnglishWikipediaLink_HttpError_ReturnsNull(HttpStatusCode statusCode)
+    [Fact]
+    public async Task GetEnglishWikipediaLink_NotFound_ReturnsNull()
     {
         // Arrange
-        WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(statusCode, "error");
+        WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(HttpStatusCode.NotFound, "error");
 
         // Act
         string? link = await wikidataHttpClient.GetEnglishWikipediaLink("tt0211915");
 
         // Assert
         Assert.Null(link);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task GetEnglishWikipediaLink_HttpError_ThrowsHttpRequestException(HttpStatusCode statusCode)
+    {
+        // Arrange
+        WikidataHttpClient wikidataHttpClient = GetWikidataHttpClient(statusCode, "error");
+
+        // Act & Assert
+        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(() => wikidataHttpClient.GetEnglishWikipediaLink("tt0211915"));
+        Assert.Equal(statusCode, exception.StatusCode);
     }
 
     [Fact]

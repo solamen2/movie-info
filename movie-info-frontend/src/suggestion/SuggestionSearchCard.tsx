@@ -1,5 +1,6 @@
 import MoviePanel from "../movie/MoviePanel";
 import PersonPanel from "../person/PersonPanel";
+import { PanelErrorBoundary } from "../shared/ErrorBoundary";
 import ExpandableCard from "../shared/ExpandableCard";
 import TvSeriesPanel from "../tvseries/TvSeriesPanel";
 import { type MediaResultType, type MediaType } from "../utilities/constants";
@@ -77,9 +78,21 @@ function SuggestionSearchCard({
     >
       {expanded ? (
         <>
-          {panelKind === "movie" && <MoviePanel itemId={item.itemID} />}
-          {panelKind === "tvseries" && <TvSeriesPanel itemId={item.itemID} />}
-          {panelKind === "person" && <PersonPanel itemId={item.itemID} />}
+          {panelKind === "movie" && (
+            <PanelErrorBoundary what="movie" resetKey={item.itemID}>
+              <MoviePanel itemId={item.itemID} />
+            </PanelErrorBoundary>
+          )}
+          {panelKind === "tvseries" && (
+            <PanelErrorBoundary what="TV series" resetKey={item.itemID}>
+              <TvSeriesPanel itemId={item.itemID} />
+            </PanelErrorBoundary>
+          )}
+          {panelKind === "person" && (
+            <PanelErrorBoundary what="person" resetKey={item.itemID}>
+              <PersonPanel itemId={item.itemID} />
+            </PanelErrorBoundary>
+          )}
         </>
       ) : standIn ? null : (
         <>

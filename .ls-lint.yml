@@ -16,7 +16,6 @@ ls:
     .csproj: PascalCase
     # appsettings.json, appsettings.Development.json, launchSettings.json
     .json: camelCase | regex:appsettings(\.[A-Z][a-z]+)?
-    .txt: PascalCase
 
   # Saved responses, named for the client and call they answer
   MovieInfoBackend/TestMovieInfoBackend/TestData:

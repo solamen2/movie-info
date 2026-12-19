@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { fetchApi } from "../user/session";
 import {
   describeFailedRequest,
   describeFailedResponse,
@@ -37,7 +38,7 @@ async function fetchInflation(): Promise<Inflation> {
   let response: Response;
   let data: Inflation | null = null;
   try {
-    response = await fetch(INFLATION_URL);
+    response = await fetchApi(INFLATION_URL);
     if (response.ok) {
       const answer: unknown = await response.json();
       if (isInflation(answer)) {

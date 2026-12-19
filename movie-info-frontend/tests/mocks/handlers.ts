@@ -20,6 +20,11 @@ interface LoginRequestBody {
 
 type LoginResponseBody = object;
 
+// The mock backend's stand-in for the login cookie: set by a login, taken
+// away by a logout, and what /api/session goes by. Being a cookie, it lasts
+// across a reload of the page, as the real one does.
+const SESSION_COOKIE = "mock-session";
+
 type RegisterPathParams = object;
 
 interface RegisterRequestBody {
@@ -104,7 +109,15 @@ export const handlers = [
           );
         }
 
-        return HttpResponse.json({}, { status: 200 });
+        return HttpResponse.json(
+          {},
+          {
+            status: 200,
+            headers: {
+              "Set-Cookie": `${SESSION_COOKIE}=${encodeURIComponent(email)}; Path=/`,
+            },
+          },
+        );
       }
 
       return new HttpResponse(null, { status: 404 });
@@ -131,7 +144,18 @@ export const handlers = [
   ),
 
   http.post("/api/logout", () => {
-    return new HttpResponse(null, { status: 200 });
+    return new HttpResponse(null, {
+      status: 200,
+      headers: { "Set-Cookie": `${SESSION_COOKIE}=; Path=/; Max-Age=0` },
+    });
+  }),
+
+  // Who is logged in, or 401 when nobody is
+  http.get("/api/session", ({ cookies }) => {
+    const email = cookies[SESSION_COOKIE] as string | undefined;
+    return email
+      ? HttpResponse.json({ email: decodeURIComponent(email) }, { status: 200 })
+      : new HttpResponse(null, { status: 401 });
   }),
 
   http.get("/api/search", ({ request }) => {

@@ -3,9 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <!-- A small copy of the icon for the browser's tab, which every first
-         visit downloads; the full-size one below is for Home Screen icons -->
+         visit downloads (and /favicon.ico for whatever asks for that without
+         reading this); the one below, at the size iOS asks for, is for its
+         Home Screen icon, and the manifest has the full-size one -->
     <link rel="icon" type="image/png" href="/movie-info-96.png" />
-    <link rel="apple-touch-icon" href="/movie-info.png" />
+    <link rel="apple-touch-icon" href="/movie-info-180.png" />
     <!-- Makes every page part of the Home Screen app. Without it, iOS treats
          only the page the app was added from as the app and shows a bar with
          the site's domain on all the others. -->
@@ -45,12 +47,40 @@
          while the app loads, so the first images don't wait for them -->
     <link rel="preconnect" href="https://m.media-amazon.com" />
     <link rel="preconnect" href="https://image.tmdb.org" />
-    <title>Movie Search</title>
+    <title>Movie Info</title>
+    <meta
+      name="description"
+      content="Movie Info: search movies, TV shows and people, with ratings, cast, Oscars, inflation-adjusted box office and where to watch."
+    />
+    <!-- How a link to the app is shown where it is shared (chat apps, social
+         networks): they read these without running the app -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Movie Info" />
+    <meta property="og:title" content="Movie Info" />
+    <meta
+      property="og:description"
+      content="Movie Info: search movies, TV shows and people, with ratings, cast, Oscars, inflation-adjusted box office and where to watch."
+    />
+    <meta property="og:url" content="https://movieinfo.dev/" />
+    <meta property="og:image" content="https://movieinfo.dev/movie-info.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Movie Info" />
+    <meta
+      name="twitter:description"
+      content="Movie Info: search movies, TV shows and people, with ratings, cast, Oscars, inflation-adjusted box office and where to watch."
+    />
+    <meta name="twitter:image" content="https://movieinfo.dev/movie-info.png" />
   </head>
   <body>
     <!-- Styled in index.css -->
     <div class="status-bar-strip"></div>
     <div id="root"></div>
+    <noscript>
+      <p style="margin: 2rem; font-family: system-ui, sans-serif">
+        Movie Info needs JavaScript to run. Please turn it on in your browser's
+        settings and reload the page.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

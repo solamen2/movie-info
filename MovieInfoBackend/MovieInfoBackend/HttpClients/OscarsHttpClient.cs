@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
+using MovieInfoBackend.Helpers;
 using MovieInfoBackend.ViewModels;
 
 namespace MovieInfoBackend.HttpClients;
@@ -9,11 +9,8 @@ namespace MovieInfoBackend.HttpClients;
 public class OscarsHttpClient
 {
     private readonly HttpClient _httpClient;
-    private readonly IMemoryCache _cache;
-    public const string CacheKey = "oscars";
-    public TimeSpan AbsoluteExpirationTime { get; } = TimeSpan.FromDays(7);  // The dataset is updated after each ceremony, so weekly is plenty
-    // So that concurrent requests while the dataset isn't cached download and parse it only once
-    private static readonly SemaphoreSlim LoadLock = new(1, 1);
+    private readonly SharedDataset<OscarsViewModel> _dataset;
+    public TimeSpan ReloadTime { get; } = TimeSpan.FromDays(7);  // The dataset is updated after each ceremony, so weekly is plenty
 
     public const string FileName = "oscars.csv";
 
@@ -21,10 +18,10 @@ public class OscarsHttpClient
     private static readonly string[] RequiredColumns =
         ["Ceremony", "Year", "Class", "CanonicalCategory", "Category", "Film", "FilmId", "Name", "Nominees", "NomineeIds", "Winner", "Detail", "Note", "Citation"];
 
-    public OscarsHttpClient(HttpClient httpClient, IMemoryCache cache)
+    public OscarsHttpClient(HttpClient httpClient, SharedDataset<OscarsViewModel> dataset)
     {
         _httpClient = httpClient;
-        _cache = cache;
+        _dataset = dataset;
 
         _httpClient.BaseAddress = new Uri("https://raw.githubusercontent.com/DLu/oscar_data/refs/heads/main/");
         _httpClient.DefaultRequestHeaders.Add(HeaderNames.Accept, "text/plain");
@@ -32,45 +29,21 @@ public class OscarsHttpClient
         _httpClient.DefaultRequestHeaders.Add(HeaderNames.UserAgent, "movie-info/1.0 (https://movieinfo.dev/)");
     }
 
-    // The whole dataset, indexed for the by-year listing and for lookups by film or person. Downloaded and parsed only when
-    // it isn't cached (or the cache has expired, after a week). Null when the download or parse failed, which isn't cached.
-    public async Task<OscarsViewModel?> GetOscars()
+    // The whole dataset, indexed for the by-year listing and for lookups by film or person. Downloaded and parsed only
+    // when the app doesn't have it yet, and again after a week (see SharedDataset for how requests share the download,
+    // and for what they get when it fails). Null when there is no dataset because the download or parse failed.
+    public Task<OscarsViewModel?> GetOscars(CancellationToken cancellationToken = default)
     {
-
-        if (!_cache.TryGetValue(CacheKey, out OscarsViewModel? oscarsViewModel))
-        {
-            await LoadLock.WaitAsync();
-            try
-            {
-                if (!_cache.TryGetValue(CacheKey, out oscarsViewModel))  // Not loaded by the request that held the lock
-                {
-                    OscarsResponseDataModel? oscarsResponseDataModel = await DownloadOscars();
-                    if (oscarsResponseDataModel == null)
-                    {
-                        return null;
-                    }
-                    oscarsViewModel = new OscarsViewModel(oscarsResponseDataModel.Rows);
-
-                    MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
-                        .SetSize(1)
-                        .SetAbsoluteExpiration(AbsoluteExpirationTime);
-                    _cache.Set(CacheKey, oscarsViewModel, cacheEntryOptions);
-                }
-            }
-            finally
-            {
-                LoadLock.Release();
-            }
-        }
-
-        return oscarsViewModel;
+        return _dataset.Get(DownloadOscars, ReloadTime, "Downloading the Academy Awards data", cancellationToken);
     }
 
-    private async Task<OscarsResponseDataModel?> DownloadOscars()
+    private async Task<OscarsViewModel?> DownloadOscars()
     {
-        string? responseTsvString = await _httpClient.GetStringOrNull(FileName, logBody: false);
+        // Not cancelled with any one request: the download is for all of them (see SharedDataset)
+        string? responseTsvString = await _httpClient.GetStringOrNull(FileName, CancellationToken.None, logBody: false);
+        OscarsResponseDataModel? oscarsResponseDataModel = responseTsvString == null ? null : GetModelFromResponse(responseTsvString);
 
-        return responseTsvString == null ? null : GetModelFromResponse(responseTsvString);
+        return oscarsResponseDataModel == null ? null : new OscarsViewModel(oscarsResponseDataModel.Rows);
     }
 
     // Parses the tab separated file. Returns null when the header row doesn't have the expected columns.

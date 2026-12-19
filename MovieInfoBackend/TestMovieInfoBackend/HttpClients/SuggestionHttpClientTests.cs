@@ -22,10 +22,10 @@ public class SuggestionHttpClientTests
     }
 
     [Fact]
-    public async Task GetSuggestions_InvalidSearchQuery_ReturnsNullSuggestionsResponse()
+    public async Task GetSuggestions_NotFound_ReturnsNullSuggestionsResponse()
     {
         // Arrange
-        HttpClient httpClient = MockHttp.Client(HttpStatusCode.BadRequest, "Invalid response");
+        HttpClient httpClient = MockHttp.Client(HttpStatusCode.NotFound, "Not Found");
         SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
         // Act
@@ -35,18 +35,19 @@ public class SuggestionHttpClientTests
         Assert.Null(suggestionsResponse);
     }
 
-    [Fact]
-    public async Task GetSuggestions_HttpClientInternalServerError_ReturnsNull()
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task GetSuggestions_HttpError_ThrowsHttpRequestException(HttpStatusCode statusCode)
     {
         // Arrange
-        HttpClient httpClient = MockHttp.Client(HttpStatusCode.InternalServerError, "Internal Server Error");
+        HttpClient httpClient = MockHttp.Client(statusCode, "Not a usable response");
         SuggestionHttpClient suggestionHttpClient = new(httpClient);
 
-        // Act
-        SuggestionsResponseDataModel? result = await suggestionHttpClient.GetSuggestions("test query");
-
-        // Assert
-        Assert.Null(result);
+        // Act & Assert
+        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(() => suggestionHttpClient.GetSuggestions("test query"));
+        Assert.Equal(statusCode, exception.StatusCode);
     }
 
     [Fact]

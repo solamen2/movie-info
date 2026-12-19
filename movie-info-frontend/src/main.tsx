@@ -32,7 +32,12 @@ onThemeChangedElsewhere(applyTheme);
 
 await enableMocking();
 
-createRoot(document.getElementById("root") ?? new HTMLElement()).render(
+const root = document.getElementById("root");
+if (!root) {
+  throw new Error('index.html has no element with the id "root".');
+}
+
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,

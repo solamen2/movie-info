@@ -12,7 +12,9 @@ import {
   getAge,
   getErrorResponseMessage,
   getImdbImageSources,
+  getReturnPath,
   isTmdbId,
+  loginPath,
 } from "./utilities";
 
 function response(body: string | null, status = 404) {
@@ -123,6 +125,68 @@ describe("describeFailedResponse", () => {
       );
     },
   );
+});
+
+describe("describeFailedLoad", () => {
+  it.each([502, 503])(
+    "Should say that a data source is unavailable and to try again for a %i, whatever the answer carries",
+    async (status) => {
+      expect(
+        await describeFailedLoad(
+          "Loading movie",
+          response(
+            '{"title":"Bad Gateway","detail":"TMDB did not answer."}',
+            status,
+          ),
+        ),
+      ).toBe(
+        "Loading movie failed because a data source it needs is unavailable. Please try again in a moment.",
+      );
+    },
+  );
+
+  it("Should suggest another search when the item was not found, and trying again otherwise", async () => {
+    expect(
+      await describeFailedLoad("Loading movie", response('"Not found."')),
+    ).toBe(
+      "Loading movie failed with status 404: Not found. Please try another search.",
+    );
+    expect(await describeFailedLoad("Loading movie", response(null, 500))).toBe(
+      "Loading movie failed with status 500. Please try again.",
+    );
+  });
+});
+
+describe("loginPath", () => {
+  it("Should carry the page asked for, encoded, except for the app's start page", () => {
+    expect(loginPath("/movie/tt0111161?q=the green mile&x=1")).toBe(
+      "/login?returnTo=%2Fmovie%2Ftt0111161%3Fq%3Dthe+green+mile%26x%3D1",
+    );
+    expect(loginPath("/")).toBe("/login");
+  });
+});
+
+describe("getReturnPath", () => {
+  it("Should accept a path within the app", () => {
+    expect(getReturnPath("/search?q=alien")).toBe("/search?q=alien");
+    expect(getReturnPath("/")).toBe("/");
+    expect(getReturnPath("/loginx")).toBe("/loginx");
+  });
+
+  it.each([
+    [null],
+    [""],
+    ["search"],
+    ["https://example.com/"],
+    ["//example.com"],
+    ["/\\example.com"],
+    ["javascript:alert(1)"],
+    ["/login"],
+    ["/login?returnTo=%2Fsearch"],
+    ["/login/"],
+  ])("Should refuse %j", (returnTo) => {
+    expect(getReturnPath(returnTo)).toBeNull();
+  });
 });
 
 describe("describeFailedRequest", () => {

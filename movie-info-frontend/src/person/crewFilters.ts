@@ -25,14 +25,25 @@ export const TV_SERIES_CREW_FILTERS = [
   "Creator",
 ];
 
-export function matchesCrewFilter(filter: string, credit: CrewCredit): boolean {
-  return CREW_FILTERS[filter]?.(credit) ?? true;
+// Whether a title is left by the filter: one of the person's jobs on it (its
+// crew credits, see groupByTitle) has to be in the role.
+export function matchesCrewFilter(
+  filter: string,
+  credits: CrewCredit[],
+): boolean {
+  const isInRole = CREW_FILTERS[filter];
+  return isInRole === undefined || credits.some(isInRole);
 }
 
-// What a filter's button says: the role and how many of the credits it
+// What a filter's button says: the role and how many of the titles it
 // leaves, e.g. "Director (5)"; "No filter" stands alone.
-export function crewFilterLabel(filter: string, credits: CrewCredit[]): string {
+export function crewFilterLabel(
+  filter: string,
+  titles: CrewCredit[][],
+): string {
   if (filter === NO_CREW_FILTER) return filter;
-  const count = credits.filter((c) => matchesCrewFilter(filter, c)).length;
+  const count = titles.filter((credits) =>
+    matchesCrewFilter(filter, credits),
+  ).length;
   return `${filter} (${String(count)})`;
 }

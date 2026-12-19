@@ -71,6 +71,13 @@
   border-left: 1px solid var(--border);
 }
 
+/* The credits the data's sources ask for: small print below everything else */
+.app-footer-credits {
+  margin: 1rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted-text);
+}
+
 @media (max-width: 640px) {
   .app-footer {
     margin: 1rem auto;

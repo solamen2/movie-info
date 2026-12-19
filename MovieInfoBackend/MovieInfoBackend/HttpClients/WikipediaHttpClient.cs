@@ -19,32 +19,32 @@ public class WikipediaHttpClient
         _httpClient.DefaultRequestHeaders.Add(HeaderNames.UserAgent, "movie-info/1.0 (https://movieinfo.dev/)");
     }
 
-    public async Task<string?> GetMovieLink(string title, int? year)
+    public async Task<string?> GetMovieLink(string title, int? year, CancellationToken cancellationToken = default)
     {
         if (year != null)
         {
-            string? link = await GetLink($"{title} ({year} film)");
+            string? link = await GetLink($"{title} ({year} film)", cancellationToken);
             if (link != "")  // Found, or the call failed (null)
             {
                 return link;
             }
         }
-        return await GetLink(title);
+        return await GetLink(title, cancellationToken);
     }
 
-    public async Task<string?> GetPersonLink(string name)
+    public async Task<string?> GetPersonLink(string name, CancellationToken cancellationToken = default)
     {
-        return await GetLink(name);
+        return await GetLink(name, cancellationToken);
     }
 
-    public async Task<string?> GetTvSeriesLink(string name)
+    public async Task<string?> GetTvSeriesLink(string name, CancellationToken cancellationToken = default)
     {
-        return await GetLink($"{name} (TV series)");
+        return await GetLink($"{name} (TV series)", cancellationToken);
     }
 
-    private async Task<string?> GetLink(string searchQuery)
+    private async Task<string?> GetLink(string searchQuery, CancellationToken cancellationToken)
     {
-        string? responseJsonString = await _httpClient.GetStringOrNull($"api.php?action=opensearch&search={Uri.EscapeDataString(searchQuery)}&limit=1&namespace=0&format=json");
+        string? responseJsonString = await _httpClient.GetStringOrNull($"api.php?action=opensearch&search={Uri.EscapeDataString(searchQuery)}&limit=1&namespace=0&format=json", cancellationToken);
         if (responseJsonString == null)
         {
             return null;
@@ -62,9 +62,9 @@ public class WikipediaHttpClient
     // The whole text of the English Wikipedia page with the given title, as plain text: no markup, references or tables,
     // and its section headings written as in wikitext ("== Plot =="). Redirects are followed.
     // "" when there is no such page, null when the call failed.
-    public async Task<string?> GetPageText(string title)
+    public async Task<string?> GetPageText(string title, CancellationToken cancellationToken = default)
     {
-        string? responseJsonString = await _httpClient.GetStringOrNull($"api.php?action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&titles={Uri.EscapeDataString(title)}&format=json&formatversion=2");
+        string? responseJsonString = await _httpClient.GetStringOrNull($"api.php?action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&titles={Uri.EscapeDataString(title)}&format=json&formatversion=2", cancellationToken);
         if (responseJsonString == null)
         {
             return null;

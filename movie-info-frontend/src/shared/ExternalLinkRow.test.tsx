@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { mockClipboard } from "../../tests/mockClipboard";
@@ -13,8 +13,17 @@ describe("ExternalLinkRow", () => {
     const clipboard = mockClipboard();
     render(<ExternalLinkRow url={URL} copyAriaLabel="Copy IMDB link" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy IMDB link" }));
-    expect(await screen.findByText("Copied!")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Copy IMDB link" });
+    // Nothing to announce yet
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+    fireEvent.click(button);
+    // The button shows it, and the status says it to a screen reader, which
+    // only ever hears the button's name
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("Copied!");
+    });
+    expect(button).toHaveTextContent("Copied!");
     expect(await clipboard.copiedHtml()).toBe(
       '<a href="https://example.com/page?a=1&amp;b=2">Link</a>',
     );
@@ -25,7 +34,23 @@ describe("ExternalLinkRow", () => {
     mockClipboard({ reject: true });
     render(<ExternalLinkRow url={URL} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
-    expect(await screen.findByText("Failed")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Copy link" });
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent("Failed");
+    });
+    expect(button).toHaveTextContent("Failed");
+  });
+
+  it("Should not make a link, or offer to copy one, of a URL that is not a web address", () => {
+    render(
+      <ExternalLinkRow url="javascript:alert(1)" label="Wikipedia:">
+        Some data
+      </ExternalLinkRow>,
+    );
+
+    expect(screen.getByText("Some data")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

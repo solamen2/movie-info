@@ -46,6 +46,12 @@ function WatchProviderSection({
           <WatchProviderCard key={p.id} provider={p} />
         ))}
       </HorizontalList>
+      <p className="watch-provider-credit">
+        Watch provider data by{" "}
+        <a href="https://www.justwatch.com/" target="_blank" rel="noopener">
+          JustWatch
+        </a>
+      </p>
     </Collapsible>
   );
 }

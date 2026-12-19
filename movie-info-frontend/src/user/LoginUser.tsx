@@ -1,20 +1,26 @@
 import { useActionState, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { usePageTitle } from "../utilities/pageTitle";
 import {
   describeFailedRequest,
   describeFailedResponse,
   getErrorResponseMessage,
+  getReturnPath,
 } from "../utilities/utilities";
+import { setSession, useSession } from "./session";
 
 function LoginUser() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const session = useSession();
   // The form's action: logs in, and answers with what went wrong ("" when
-  // nothing did), which is shown until the next attempt has its own answer
-  const [error, login] = useActionState(handleLogin, "");
+  // nothing did), which is shown until the next attempt has its own answer.
+  // The backend can take several seconds to answer when it has to start up
+  // first, hence `loggingIn`.
+  const [error, login, loggingIn] = useActionState(handleLogin, "");
 
   usePageTitle("Login");
 
@@ -27,7 +33,8 @@ function LoginUser() {
       });
 
       if (response.ok) {
-        await navigate("/search");
+        // Leads on to the app (see below)
+        setSession("loggedIn");
         return "";
       }
       if (response.status === 400 || response.status === 401) {
@@ -46,9 +53,40 @@ function LoginUser() {
     }
   }
 
+  // Nothing until the backend has said whether there is a login already, so
+  // that the form doesn't flash by for someone who has one
+  if (session === "unknown") return null;
+  // With a login (just made, or still there from an earlier visit), the login
+  // page gives way to the page that was asked for (see RequireLogin in
+  // AppRoutes), or to the search. It leaves no history entry behind, so that
+  // going back does not land on the login form again.
+  if (session === "loggedIn") {
+    return (
+      <Navigate
+        to={getReturnPath(searchParams.get("returnTo")) ?? "/search"}
+        replace
+      />
+    );
+  }
+
   return (
     <div className="auth-page">
       <h1>Login</h1>
+      <p className="auth-intro">
+        Movie Info: search movies, TV shows and people, with ratings, cast,
+        Oscars and where to watch.
+      </p>
+      <p className="auth-intro">
+        Demo credentials are in the project's{" "}
+        <a
+          href="https://github.com/solamen2/movie-info#using-the-app"
+          target="_blank"
+          rel="noopener"
+        >
+          README on GitHub
+        </a>
+        .
+      </p>
       <form action={login}>
         <div className="form-field">
           <label htmlFor="email">Email</label>
@@ -85,8 +123,8 @@ function LoginUser() {
           </p>
         )}
         <div className="form-actions">
-          <button id="login" type="submit">
-            Login
+          <button id="login" type="submit" disabled={loggingIn}>
+            {loggingIn ? "Logging in…" : "Login"}
           </button>
           {import.meta.env.DEV && (
             <button type="button" onClick={() => navigate("/register")}>

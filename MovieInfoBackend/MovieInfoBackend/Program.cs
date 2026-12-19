@@ -5,6 +5,8 @@ using MovieInfoBackend.Endpoints;
 using Scalar.AspNetCore;
 using MovieInfoBackend.Auth;
 using MovieInfoBackend.Areas.Identity.Data;
+using MovieInfoBackend.DataModels;
+using MovieInfoBackend.ViewModels;
 using System.Security.Claims;
 using Serilog;
 using Polly;
@@ -20,6 +22,7 @@ using System.Net;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 WebApplication app;
+string? missingDatabaseSetting = null;  // The name of the connection string setting, when it has no value (see ConfigDatabase)
 
 ConfigLogging();
 try
@@ -30,6 +33,13 @@ try
 
     // Nothing is logged before this: the logger only exists once the app is built
     app = builder.Build();
+
+    if (missingDatabaseSetting != null)
+    {
+        // Not fatal: the pages, the health check and whatever else needs no database still work, which is all that
+        // the check of a newly built image asks of the app (see .github/workflows/build-docker-image.yml)
+        AppLog.Here().Error($"No database connection string is configured ({missingDatabaseSetting} is not set): logging in and registering will fail, and the database is not migrated.");
+    }
 
     AppLog.Here().Information("Setting up app...");
     SetUpApp();
@@ -45,10 +55,6 @@ try
     TvEpisodeEndpoint.Map(app);
     TvSeasonEndpoint.Map(app);
     TvSeriesEndpoint.Map(app);
-
-    // Migrates once the app is listening, not before: connecting to the database takes a few seconds, which
-    // every cold start would otherwise spend unable to serve even the static pages.
-    app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(MigrateDatabase));
 
     AppLog.Here().Information("Starting app...");
     app.Run();
@@ -183,6 +189,10 @@ void AddServices()
         builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
     }
 
+    // The datasets that are downloaded whole and shared by every request (see SharedDataset)
+    builder.Services.AddSingleton<SharedDataset<OscarsViewModel>>();
+    builder.Services.AddSingleton<SharedDataset<InflationDataModel>>();
+
     AddApiHttpClient<SuggestionHttpClient>();
     AddApiHttpClient<OmdbHttpClient>();
     AddApiHttpClient<TmdbHttpClient>();
@@ -201,6 +211,9 @@ void AddServices()
 void AddApiHttpClient<TClient>(int retries = 3) where TClient : class
 {
     builder.Services.AddHttpClient<TClient>()
+                        // The default is 100 seconds, which no request should wait for a site that doesn't answer. The time
+                        // is for a call as a whole, retries included. (A client that sets its own in its constructor keeps that.)
+                        .ConfigureHttpClient(httpClient => httpClient.Timeout = ProgramConfig.SourceTimeout)
                         // Asks the site to compress its answers (and unpacks them), which they aren't otherwise: a TV series'
                         // credits or a Wikipedia page's text is then a quarter to a third of the size to download
                         .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All })
@@ -214,36 +227,53 @@ void AddApiHttpClient<TClient>(int retries = 3) where TClient : class
 void ConfigDatabase()
 {
     // Add DB
-    string? connectionString;
+    string connectionStringName;
 
     if (builder.Environment.IsProduction())
     {
-        connectionString = builder.Configuration.GetConnectionString("MOVIE_INFO_AZURE_PROD_DB");  // from environment variable
+        connectionStringName = "MOVIE_INFO_AZURE_PROD_DB";  // from environment variable
     }
     else if (builder.Environment.IsStaging())
     {
-        connectionString = builder.Configuration.GetConnectionString("MOVIE_INFO_AZURE_STAGE_DB");  // from environment variable
+        connectionStringName = "MOVIE_INFO_AZURE_STAGE_DB";  // from environment variable
     }
     else if (builder.Environment.IsEnvironment(ProgramConstants.DevSiteEnvironmentName))
     {
-        connectionString = builder.Configuration.GetConnectionString("MOVIE_INFO_AZURE_DEV_DB");  // from environment variable
+        connectionStringName = "MOVIE_INFO_AZURE_DEV_DB";  // from environment variable
     }
     else  // should be builder.Environment.IsDevelopment()
     {
-        connectionString = ProgramConfig.DbConnType switch
+        connectionStringName = ProgramConfig.DbConnType switch
         {
             // from launch.json environment variable
-            LocalDbConnType.Local => builder.Configuration.GetConnectionString("MOVIE_INFO_LOCAL_DB"),
+            LocalDbConnType.Local => "MOVIE_INFO_LOCAL_DB",
             // from .env file (but same as previous with host as "host.docker.internal" instead of "localhost")
-            LocalDbConnType.LocalDocker => builder.Configuration.GetConnectionString("MOVIE_INFO_LOCAL_DOCKER_DB"),
+            LocalDbConnType.LocalDocker => "MOVIE_INFO_LOCAL_DOCKER_DB",
             // from .env file using --env-file in Docker, or from launch.json envFile outside of Docker
-            LocalDbConnType.AzureDev => builder.Configuration.GetConnectionString("MOVIE_INFO_AZURE_DEV_DB"),
+            LocalDbConnType.AzureDev => "MOVIE_INFO_AZURE_DEV_DB",
             // should never happen currently
             _ => throw new ArgumentException("LocalDbConnType must be one of the expected values."),
         };
     }
 
-    builder.Services.AddDbContext<MovieInfoDbContext>(options => options.UseSqlServer(connectionString));
+    string? connectionString = builder.Configuration.GetConnectionString(connectionStringName);
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        // The app starts all the same (see where this is logged, once there is a logger), and says what is missing
+        // whenever something does need the database
+        missingDatabaseSetting = $"ConnectionStrings__{connectionStringName}";
+        builder.Services.AddDbContext<MovieInfoDbContext>(_ =>
+            throw new InvalidOperationException($"No database connection string is configured: {missingDatabaseSetting} is not set."));
+    }
+    else
+    {
+        builder.Services.AddDbContext<MovieInfoDbContext>(options => options.UseSqlServer(connectionString,
+            // The databases are Azure SQL, where a connection can fail for a moment (above all while a serverless
+            // database wakes up): such failures are tried again a few times before they count
+            sqlServerOptions => sqlServerOptions.EnableRetryOnFailure()));
+        // Migrates the database, in the background (see the class for why, and for what happens when it fails)
+        builder.Services.AddHostedService<DatabaseMigrator>();
+    }
     // Closes database connections that are no longer in use (see the class for why)
     builder.Services.AddHostedService<IdleDatabaseConnectionCloser>();
 }
@@ -326,22 +356,6 @@ void ConfigLogging()
     );
 }
 
-void MigrateDatabase()
-{
-    // Runs in the background (see the call), so a failure is logged here: nothing else would report it
-    try
-    {
-        AppLog.Here().Information("Migrating database...");
-        using IServiceScope scope = app.Services.CreateScope();
-        MovieInfoDbContext db = scope.ServiceProvider.GetRequiredService<MovieInfoDbContext>();
-        db.Database.Migrate();
-    }
-    catch (Exception ex)
-    {
-        AppLog.Here().Error(ex, "Database migration failed");
-    }
-}
-
 void SetUpApp()
 {
     if (!app.Environment.IsDevelopment())
@@ -354,11 +368,10 @@ void SetUpApp()
     if (app.Environment.IsDevelopment())
     {
         app.UseDeveloperExceptionPage();
-        if (ProgramConfig.DbConnType != LocalDbConnType.AzureDev)
-        {
-            app.MapOpenApi();
-            app.MapScalarApiReference();
-        }
+        // The API reference pages. On a developer's own machine only: the sites (including the dev site, whose
+        // environment is "Dev") have none.
+        app.MapOpenApi();
+        app.MapScalarApiReference();
     }
     else
     {
@@ -401,7 +414,22 @@ void SetUpApp()
         .AddEndpointFilter(async (context, next) =>
             ProgramConstants.IdentityRoutesInUse.Contains(context.HttpContext.Request.Path.Value ?? "", StringComparer.OrdinalIgnoreCase)
                 ? await next(context)
-                : Results.NotFound());
+                : Results.NotFound())
+        // The identity API can also log in with a token that it returns, instead of with a cookie: that is what it
+        // does unless asked for a cookie. Tokens are not set up here (the frontend only uses the cookie), so a login
+        // without that was a 500. It is told what to ask for instead.
+        .AddEndpointFilter(async (context, next) =>
+            context.HttpContext.Request.Path.Equals(ProgramConstants.LoginRoute, StringComparison.OrdinalIgnoreCase)
+            && !IsTrue(context.HttpContext.Request.Query["useCookies"]) && !IsTrue(context.HttpContext.Request.Query["useSessionCookies"])
+                ? Results.Problem(detail: $"This app logs in with a cookie only: call {ProgramConstants.LoginRoute}?useCookies=true.", statusCode: StatusCodes.Status400BadRequest)
+                : await next(context));
+
+    // Anything else under /api is not there, whatever the method: a 404. Without this, an address that no API has
+    // would get the frontend's page, as every address without a route of its own does (see MapFallbackToFile below):
+    // a 200 with HTML, to a caller that expects JSON. (This also answers a call to an API that is there, but by another
+    // method or with another kind of body than it takes.)
+    app.Map($"{ProgramConstants.ApiRoutePrefix}/{{**path}}", () => Results.NotFound())
+        .ExcludeFromDescription();
 
     // Tells the host (the health check in fly.toml) that the app is listening, without touching the database
     app.MapGet(ProgramConstants.HealthCheckRoute, () => Results.Ok());
@@ -446,6 +474,11 @@ void SetUpApp()
 
     // Rate limiting (one policy for the identity API, another for the APIs that get their data from other sites)
     app.UseRateLimiter();
+}
+
+static bool IsTrue(Microsoft.Extensions.Primitives.StringValues queryValue)
+{
+    return bool.TryParse(queryValue, out bool value) && value;
 }
 
 void UseSecurityHeaders()

@@ -23,10 +23,11 @@ public class OmdbHttpClient
         _httpClient.DefaultRequestHeaders.Add(HeaderNames.Referer, "https://movieinfo.dev/");
     }
 
-    public async Task<OmdbResponseDataModel?> GetMedia(string imdbId)
+    // Null when the OMDB has nothing for the ID
+    public async Task<OmdbResponseDataModel?> GetMedia(string imdbId, CancellationToken cancellationToken = default)
     {
         // NOTE: The OMDB seems to sometimes return truncated plot summaries for TV episodes, regardless of the value of the "plot" parameter
-        string? responseJsonString = await _httpClient.GetStringOrNull($"?i={Uri.EscapeDataString(imdbId)}&apikey={_apiKey}&plot=full");
+        string? responseJsonString = await _httpClient.GetStringOrNull($"?i={Uri.EscapeDataString(imdbId)}&apikey={_apiKey}&plot=full", cancellationToken);
 
         return responseJsonString == null ? null : GetModelFromResponse(responseJsonString);
     }

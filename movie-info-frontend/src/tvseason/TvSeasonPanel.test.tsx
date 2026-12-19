@@ -44,7 +44,7 @@ async function searchAndSelectExampleSeason() {
   await screen.findByTestId("tv-series-panel");
 
   const seasonCard = findSeasonCard("Season 1");
-  fireEvent.click(within(seasonCard).getByRole("button", { name: "Expand" }));
+  fireEvent.click(within(seasonCard).getByRole("button", { name: /^Expand / }));
   return { ...utils, tvSeriesCard, seasonCard };
 }
 
@@ -189,10 +189,19 @@ describe("TvSeasonPanel", () => {
       );
       for (const card of episodeCards) {
         expect(card.querySelector("details")?.open ?? false).toBe(false);
-        expect(
-          within(card).getByRole("button", { name: "Expand" }),
-        ).toBeInTheDocument();
       }
+      // Each card's button says "Expand", and is named after its episode for
+      // a screen reader
+      expect(
+        episodeCards.map((card) => {
+          const button = within(card).getByRole("button", { name: /^Expand / });
+          return [button.textContent, button.getAttribute("aria-label")];
+        }),
+      ).toEqual([
+        ["Expand", "Expand 1. Example Pilot"],
+        ["Expand", "Expand 2. Example Second Episode"],
+        ["Expand", "Expand 3. Example Finale"],
+      ]);
     });
 
     it("Should render networks and watch providers as cards", async () => {

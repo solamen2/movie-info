@@ -155,6 +155,24 @@
   min-width: 4.5rem;
 }
 
+/* Small controls within the text (the copy buttons, the marks that open a
+   popup, the inflation reset button) take a click or tap a little beyond
+   their edges too: an unseen area around each, which leaves the text's
+   layout as it is. */
+.copy-button,
+.info-popup-trigger,
+.inflation-reset-button {
+  position: relative;
+}
+
+.copy-button::after,
+.info-popup-trigger::after,
+.inflation-reset-button::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem -0.15rem;
+}
+
 .detail-facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -565,6 +583,13 @@
   transition: none;
 }
 
+/* The credit JustWatch asks for, below the providers it lists */
+.watch-provider-credit {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted-text);
+}
+
 /* Person (cast / crew / creator) and watch provider cards shown in the
    horizontally scrolling rows */
 .person-card,
@@ -643,6 +668,17 @@
 }
 
 @media (max-width: 640px) {
+  /* Sized for a finger on a phone */
+  .copy-button {
+    min-height: 2rem;
+  }
+
+  .copy-button::after,
+  .info-popup-trigger::after,
+  .inflation-reset-button::after {
+    inset: -0.6rem -0.3rem;
+  }
+
   .detail-panel-top {
     flex-direction: column;
     align-items: stretch;
@@ -693,7 +729,15 @@
 
 .reference-page h1 {
   font-size: 2.5rem;
+  line-height: 1.1;
   margin: 0 0 1rem;
+}
+
+/* The ways out of a page that could not be shown (see PageErrorBoundary) */
+.error-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .reference-list {

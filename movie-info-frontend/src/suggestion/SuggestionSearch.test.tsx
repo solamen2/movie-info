@@ -13,7 +13,7 @@ import { SEARCH_AUTO_SUBMIT_MS } from "../utilities/constants";
 
 function typeQuery(value: string) {
   fireEvent.change(
-    screen.getByRole("textbox", {
+    screen.getByRole("searchbox", {
       name: "Search movies, people, and TV shows",
     }),
     { target: { value } },
@@ -43,7 +43,7 @@ describe("SuggestionSearch", () => {
   describe("When the search box has text in it", () => {
     it("Should offer a clear button that empties the box, focuses it, and keeps the results", async () => {
       const { currentUrl } = renderApp();
-      const searchQueryInput = screen.getByRole("textbox", {
+      const searchQueryInput = screen.getByRole("searchbox", {
         name: "Search movies, people, and TV shows",
       });
       expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
@@ -163,6 +163,132 @@ describe("SuggestionSearch", () => {
       const locationKey = router.state.location.key;
       wait(SEARCH_AUTO_SUBMIT_MS * 2);
       expect(router.state.location.key).toBe(locationKey);
+    });
+  });
+  describe("When a query is refined by typing, with pauses", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("Should give the first query a history entry, and replace it with each refinement, so that going back takes one step", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const { currentUrl, goBack, router } = renderApp();
+
+      typeQuery("ex");
+      wait(SEARCH_AUTO_SUBMIT_MS);
+      expect(currentUrl()).toBe("/search?q=ex");
+      expect(router.state.historyAction).toBe("PUSH");
+
+      typeQuery("exam");
+      wait(SEARCH_AUTO_SUBMIT_MS);
+      expect(currentUrl()).toBe("/search?q=exam");
+      expect(router.state.historyAction).toBe("REPLACE");
+
+      typeQuery("1");
+      wait(SEARCH_AUTO_SUBMIT_MS);
+      expect(currentUrl()).toBe("/search?q=1");
+      expect(router.state.historyAction).toBe("REPLACE");
+
+      vi.useRealTimers();
+      await findResultCards(8);
+      await goBack();
+      expect(currentUrl()).toBe("/search");
+    });
+
+    it("Should add a history entry for a query typed while a panel is open, and for one submitted with the Search button", async () => {
+      const { currentUrl, router } = renderApp("/movie/tt0000001?q=1");
+      await screen.findByTestId("movie-panel");
+
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      typeQuery("2");
+      wait(SEARCH_AUTO_SUBMIT_MS);
+      expect(currentUrl()).toBe("/search?q=2");
+      expect(router.state.historyAction).toBe("PUSH");
+
+      submitSearch("1");
+      expect(currentUrl()).toBe("/search?q=1");
+      expect(router.state.historyAction).toBe("PUSH");
+    });
+  });
+  describe("When a query has spaces around it", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("Should search for it without them when submitted, and show it so", async () => {
+      const { currentUrl } = renderApp();
+      const searchQueryInput = submitSearch("  1 ");
+
+      expect(currentUrl()).toBe("/search?q=1");
+      expect(searchQueryInput).toHaveValue("1");
+      await findResultCards(8);
+    });
+
+    it("Should leave a space typed after the query alone, without searching again", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const { router } = renderApp();
+      typeQuery("ex ");
+      wait(SEARCH_AUTO_SUBMIT_MS);
+      expect(router.state.location.search).toBe("?q=ex");
+      expect(screen.getByRole("searchbox")).toHaveValue("ex ");
+
+      const locationKey = router.state.location.key;
+      typeQuery("ex  ");
+      wait(SEARCH_AUTO_SUBMIT_MS * 2);
+      expect(router.state.location.key).toBe(locationKey);
+    });
+  });
+  describe("When a search fails after a newer one has been started", () => {
+    it("Should show the newer search's results, without the older one's error", async () => {
+      server.use(
+        http.get("/api/search", async ({ request }) => {
+          if (new URL(request.url).searchParams.get("searchQuery") === "1") {
+            return HttpResponse.json(searchDataJson1);
+          }
+          // Answered only after the next search has been started
+          await delay(50);
+          return new HttpResponse(null, { status: 500 });
+        }),
+      );
+      renderApp("/search?q=slow");
+      await act(() => delay(10));
+      submitSearch("1");
+
+      await findResultCards(8);
+      await act(() => delay(100));
+      expect(screen.queryByRole("alert")).toBeNull();
+      await findResultCards(8);
+    });
+
+    it("Should clear an error once a repeated search succeeds", async () => {
+      server.use(
+        http.get("/api/search", () => new HttpResponse(null, { status: 500 }), {
+          once: true,
+        }),
+      );
+      renderApp("/search?q=1");
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Search" }));
+      await findResultCards(8);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+  });
+  describe("When the data source behind the search is down", () => {
+    it("Should say so, and to try again", async () => {
+      server.use(
+        http.get("/api/search", () =>
+          HttpResponse.json(
+            { title: "Bad Gateway", status: 502 },
+            { status: 502 },
+          ),
+        ),
+      );
+      renderApp("/search?q=1");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Search failed because a data source it needs is unavailable. Please try again in a moment.",
+      );
     });
   });
 });

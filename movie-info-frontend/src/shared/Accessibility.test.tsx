@@ -6,10 +6,11 @@ import {
   renderApp,
   findSearchCard,
 } from "../../tests/renderApp";
+import { setSession } from "../user/session";
 
 function search(text: string) {
   fireEvent.change(
-    screen.getByRole("textbox", {
+    screen.getByRole("searchbox", {
       name: "Search movies, people, and TV shows",
     }),
     { target: { value: text } },
@@ -91,7 +92,7 @@ describe("Accessibility", () => {
       renderApp();
       search("1");
       const card = await findSearchCard("Example Movie");
-      const searchBox = screen.getByRole("textbox", {
+      const searchBox = screen.getByRole("searchbox", {
         name: "Search movies, people, and TV shows",
       });
 
@@ -114,7 +115,7 @@ describe("Accessibility", () => {
       expect(main).toHaveFocus();
 
       await act(() => router.navigate("/search"));
-      const searchBox = screen.getByRole("textbox", {
+      const searchBox = screen.getByRole("searchbox", {
         name: "Search movies, people, and TV shows",
       });
       searchBox.focus();
@@ -124,23 +125,26 @@ describe("Accessibility", () => {
     });
 
     it("Should name each page in the browser tab's title", async () => {
-      const { router } = renderApp("/login");
-      expect(document.title).toBe("Login – Movie Search");
+      const { router } = renderApp("/login", "notLoggedIn");
+      expect(document.title).toBe("Login – Movie Info");
 
-      await act(() => router.navigate("/search"));
-      expect(document.title).toBe("Movie Search");
+      // Logged in, the login page gives way to the search
+      act(() => {
+        setSession("loggedIn");
+      });
+      expect(document.title).toBe("Movie Info");
 
       await act(() => router.navigate("/search?q=1"));
-      expect(document.title).toBe("1 – Movie Search");
+      expect(document.title).toBe("1 – Movie Info");
 
       await act(() => router.navigate("/oscars"));
-      expect(document.title).toBe("Oscars By Year – Movie Search");
+      expect(document.title).toBe("Oscars By Year – Movie Info");
 
       await act(() => router.navigate("/imdb-lists"));
-      expect(document.title).toBe("IMDB Lists – Movie Search");
+      expect(document.title).toBe("IMDB Lists – Movie Info");
 
       await act(() => router.navigate("/aspect-ratios"));
-      expect(document.title).toBe("Aspect Ratio Reference – Movie Search");
+      expect(document.title).toBe("Aspect Ratio Reference – Movie Info");
     });
 
     it("Should name an open panel in the title, and go back to the search's as it closes", async () => {
@@ -149,12 +153,12 @@ describe("Accessibility", () => {
       fireEvent.click(await findSearchCard("Example Movie"));
 
       await waitFor(() => {
-        expect(document.title).toBe("Example Movie – Movie Search");
+        expect(document.title).toBe("Example Movie – Movie Info");
       });
 
       await goBack();
       await waitFor(() => {
-        expect(document.title).toBe("1 – Movie Search");
+        expect(document.title).toBe("1 – Movie Info");
       });
     });
   });
@@ -163,7 +167,7 @@ describe("Accessibility", () => {
     it("Should keep the search box's name the same on a phone, where its hint is a shorter one", () => {
       const { unmount } = renderApp();
       const name = "Search movies, people, and TV shows";
-      expect(screen.getByRole("textbox", { name })).toHaveAttribute(
+      expect(screen.getByRole("searchbox", { name })).toHaveAttribute(
         "placeholder",
         name,
       );
@@ -180,7 +184,7 @@ describe("Accessibility", () => {
           }) as unknown as MediaQueryList,
       );
       renderApp();
-      expect(screen.getByRole("textbox", { name })).toHaveAttribute(
+      expect(screen.getByRole("searchbox", { name })).toHaveAttribute(
         "placeholder",
         "Movies, people, TV",
       );
@@ -193,7 +197,7 @@ describe("Accessibility", () => {
       expect(screen.getByRole("main")).toBeInTheDocument();
       expect(screen.getByRole("search")).toBeInTheDocument();
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-        "Movie Search",
+        "Movie Info",
       );
     });
 

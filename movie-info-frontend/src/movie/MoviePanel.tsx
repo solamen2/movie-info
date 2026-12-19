@@ -174,7 +174,7 @@ function MoviePanel({ itemId }: MoviePanelProps) {
               text: movie.wikipediaPlot,
               error:
                 movie.wikipediaPlot === null
-                  ? "Wikipedia plot data from Wikipedia not available"
+                  ? "Plot data from Wikipedia not available"
                   : undefined,
             },
           ]}

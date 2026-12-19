@@ -5,9 +5,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./e2ebase.ts";
 
-test.beforeEach(async ({ page }) => {
-  await page.goto("");
-  await expect(page).toHaveTitle("Login – Movie Search");
+// Fills in the login form on show and submits it.
+async function logIn(page: Page) {
   const email = page.getByLabel("Email");
   const emailText = process.env.CI
     ? process.env.E2E_TEST_USERNAME
@@ -30,6 +29,12 @@ test.beforeEach(async ({ page }) => {
   }, passwordText ?? "");
   const loginButton = page.getByRole("button", { name: "Login" });
   await loginButton.click();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("");
+  await expect(page).toHaveTitle("Login – Movie Info");
+  await logIn(page);
 });
 
 test.afterEach(async ({ page }, testInfo) => {
@@ -244,7 +249,7 @@ const expectedMovie = useMockHttpCalls
 test("Basic happy path: search, check results are valid, select a movie search card, check the movie panel is valid, and unselect the card", async ({
   page,
 }) => {
-  const searchQueryInput = page.getByRole("textbox", {
+  const searchQueryInput = page.getByRole("searchbox", {
     name: "Search movies, people, and TV shows",
   });
   await searchQueryInput.fill(expectedMovie.searchText);
@@ -417,7 +422,7 @@ test("Basic happy path: search, check results are valid, select a movie search c
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole("textbox", {
+      page.getByRole("searchbox", {
         name: "Search movies, people, and TV shows",
       }),
     ).toHaveValue(expectedMovie.searchText);
@@ -499,7 +504,7 @@ const expectedPerson = useMockHttpCalls
 test("Person happy path: search, check results are valid, select a person search card, check the person panel is valid, and unselect the card", async ({
   page,
 }) => {
-  const searchQueryInput = page.getByRole("textbox", {
+  const searchQueryInput = page.getByRole("searchbox", {
     name: "Search movies, people, and TV shows",
   });
   await searchQueryInput.fill(expectedPerson.searchText);
@@ -714,7 +719,7 @@ const expectedTvSeries = useMockHttpCalls
 test("TV series happy path: search, check results are valid, select a TV series search card, check the TV series panel is valid, open a season overview, and unselect the card", async ({
   page,
 }) => {
-  const searchQueryInput = page.getByRole("textbox", {
+  const searchQueryInput = page.getByRole("searchbox", {
     name: "Search movies, people, and TV shows",
   });
   await searchQueryInput.fill(expectedTvSeries.searchText);
@@ -964,7 +969,7 @@ const expectedTvSeason: ExpectedTvSeason = useMockHttpCalls
 
 // Search for the TV series, open its panel, and expand the expected season.
 async function openSeason(page: Page) {
-  const searchQueryInput = page.getByRole("textbox", {
+  const searchQueryInput = page.getByRole("searchbox", {
     name: "Search movies, people, and TV shows",
   });
   await searchQueryInput.fill(expectedTvSeries.searchText);
@@ -1325,7 +1330,7 @@ async function openSectionCard(
 test("Panel to panel: open a movie, open a cast member's person panel from it, open one of their movie credits from that, and go back with the browser", async ({
   page,
 }) => {
-  const searchQueryInput = page.getByRole("textbox", {
+  const searchQueryInput = page.getByRole("searchbox", {
     name: "Search movies, people, and TV shows",
   });
   await searchQueryInput.fill(expectedMovie.searchText);
@@ -2437,7 +2442,7 @@ test("Theme: follow the OS setting until a theme is picked in the footer, and ke
 test("Keyboard: tab to a result card, open its panel with Enter, and close it with Escape, with the focus following along", async ({
   page,
 }) => {
-  const searchQueryInput = page.getByRole("textbox", {
+  const searchQueryInput = page.getByRole("searchbox", {
     name: "Search movies, people, and TV shows",
   });
   await searchQueryInput.fill(expectedMovie.searchText);
@@ -2446,7 +2451,7 @@ test("Keyboard: tab to a result card, open its panel with Enter, and close it wi
     .getByText(expectedMovie.title, { exact: true })
     .locator('ancestor=[data-testid="search-card"]');
   await expect(movieCard).toHaveRole("button");
-  await expect(page).toHaveTitle(`${expectedMovie.searchText} – Movie Search`);
+  await expect(page).toHaveTitle(`${expectedMovie.searchText} – Movie Info`);
 
   await test.step("Tabbing to the card", async () => {
     // From the search box, the cards follow the clear and search buttons
@@ -2464,7 +2469,7 @@ test("Keyboard: tab to a result card, open its panel with Enter, and close it wi
       await page.keyboard.press("Enter");
       const moviePanel = page.getByTestId("movie-panel");
       await expect(moviePanel).toBeVisible(DETAIL_LOAD);
-      await expect(page).toHaveTitle(`${expectedMovie.title} – Movie Search`);
+      await expect(page).toHaveTitle(`${expectedMovie.title} – Movie Info`);
       const panelCard = page.locator('[data-testid="search-card"].expanded');
       await expect(panelCard).toBeFocused();
       await expect(panelCard).not.toHaveRole("button");
@@ -2477,4 +2482,91 @@ test("Keyboard: tab to a result card, open its panel with Enter, and close it wi
     await expect(movieCard).toHaveRole("button");
     await expect(movieCard).toBeFocused();
   });
+});
+
+test("Login: get sent to the login page by a page that needs one, return to that page after logging in, and skip the login page while logged in", async ({
+  page,
+}) => {
+  await test.step("Logging out", async () => {
+    // (The search page is where the login before each test leads)
+    await expect(page).toHaveURL(/\/search$/);
+    await page.getByRole("button", { name: "Logout" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator("footer")).toHaveCount(0);
+  });
+
+  await test.step("Opening a page of the app while logged out", async () => {
+    await page.goto("/aspect-ratios");
+    await expect(page).toHaveURL(/\/login\?returnTo=%2Faspect-ratios$/);
+    await expect(page.getByRole("button", { name: "Login" })).toBeVisible();
+    // Neither the page nor anything that needs a login is shown
+    await expect(page.getByTestId("aspect-ratio-reference-page")).toHaveCount(
+      0,
+    );
+    await expect(page.locator("footer")).toHaveCount(0);
+  });
+
+  await test.step("Logging in, which returns to that page", async () => {
+    await logIn(page);
+    await expect(page).toHaveURL(/\/aspect-ratios$/);
+    await expect(
+      page.getByRole("heading", { name: "Aspect Ratio Reference" }),
+    ).toBeVisible();
+  });
+
+  await test.step("Opening the login page, or the app's bare address, while logged in", async () => {
+    await page.goto("/login");
+    await expect(page).toHaveURL(/\/search$/);
+    await page.goto("");
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
+  });
+
+  await test.step("Opening an address that is no page of the app", async () => {
+    await page.goto("/no-such-page");
+    await expect(
+      page.getByRole("heading", { name: "Page not found" }),
+    ).toBeVisible();
+    await page
+      .getByTestId("not-found-page")
+      .getByRole("link", { name: "Search" })
+      .click();
+    await expect(page).toHaveURL(/\/search$/);
+  });
+});
+
+test("Escape: leave a panel open when pressed in the search box, and close a panel opened in a new tab without leaving the app", async ({
+  context,
+}) => {
+  const movieUrl = `/movie/${expectedMovie.imdbId}`;
+
+  // A new tab has nothing to go back to, unlike this one
+  const newTab = await context.newPage();
+  await newTab.goto(movieUrl);
+  const moviePanel = newTab.getByTestId("movie-panel");
+  await expect(moviePanel).toBeVisible(DETAIL_LOAD);
+
+  await test.step("Pressing Escape in the search box", async () => {
+    const searchQueryInput = newTab.getByRole("searchbox", {
+      name: "Search movies, people, and TV shows",
+    });
+    await searchQueryInput.click();
+    await searchQueryInput.press("Escape");
+    await expect(moviePanel).toBeVisible();
+    await expect(newTab).toHaveURL(new RegExp(`${movieUrl}$`));
+  });
+
+  await test.step("Pressing Escape in the panel", async () => {
+    await moviePanel.getByRole("heading", { level: 2 }).first().click();
+    await newTab.keyboard.press("Escape");
+    await expect(moviePanel).toBeHidden();
+    await expect(newTab).toHaveURL(/\/search$/);
+    await expect(
+      newTab.getByRole("searchbox", {
+        name: "Search movies, people, and TV shows",
+      }),
+    ).toBeVisible();
+  });
+
+  await newTab.close();
 });

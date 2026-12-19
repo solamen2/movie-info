@@ -51,11 +51,13 @@ async function searchAndSelectExampleEpisode() {
   await screen.findByTestId("tv-series-panel");
 
   const seasonCard = findCardByText("season-card", "Season 1");
-  fireEvent.click(within(seasonCard).getByRole("button", { name: "Expand" }));
+  fireEvent.click(within(seasonCard).getByRole("button", { name: /^Expand / }));
   await screen.findByTestId("tv-season-panel");
 
   const episodeCard = findCardByText("episode-card", "Example Pilot");
-  fireEvent.click(within(episodeCard).getByRole("button", { name: "Expand" }));
+  fireEvent.click(
+    within(episodeCard).getByRole("button", { name: /^Expand / }),
+  );
   return { ...utils, tvSeriesCard, seasonCard, episodeCard };
 }
 

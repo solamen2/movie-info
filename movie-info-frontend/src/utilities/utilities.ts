@@ -277,6 +277,28 @@ export function detailPath(
   return `/${panelKind}/${encodeURIComponent(itemId)}${querySuffix(query)}`;
 }
 
+// The login page's URL for someone who asked for a page that needs a login:
+// the page asked for (its path, query and all) travels along as `returnTo`,
+// which is where a successful login then goes. The app's start page is not
+// worth naming, since that is where a login goes anyway.
+export function loginPath(returnTo: string): string {
+  return returnTo === "/"
+    ? "/login"
+    : `/login?${new URLSearchParams({ returnTo }).toString()}`;
+}
+
+// The page to go to after a login, from the login page's `returnTo`
+// parameter, or null when it names none. Anyone can write a link to the login
+// page, so only a path within the app counts: one slash and then anything but
+// a second slash or a backslash, which browsers read as the start of another
+// site's address ("//example.com"). A full address ("https://…") does not
+// start with a slash at all. The login page itself is nowhere to return to
+// either.
+export function getReturnPath(returnTo: string | null): string | null {
+  if (returnTo === null || !/^\/(?![/\\])/.test(returnTo)) return null;
+  return /^\/login(?:[/?#]|$)/.test(returnTo) ? null : returnTo;
+}
+
 // If the plain text error body is longer than this, it's not a message meant for the
 // user (a proxy's error page, a stack trace), so it is not shown.
 const MAX_PLAIN_TEXT_ERROR_LENGTH = 200;
@@ -343,13 +365,18 @@ export async function describeFailedResponse(
 
 // describeFailedResponse followed by advice on what to do next, unless it
 // already says what to do next. Retrying can't help when the item doesn't exist (404), so
-// that case suggests searching for something else instead.
+// that case suggests searching for something else instead. The backend
+// answers 502 or 503 when one of the sites it gets its data from (IMDB, TMDB,
+// ...) is down or failing, which a later try may well find working again.
 export async function describeFailedLoad(
   action: string,
   response: Response,
 ): Promise<string> {
   const known = describeFailedStatus(action, response.status);
   if (known !== null) return known;
+  if (response.status === 502 || response.status === 503) {
+    return `${action} failed because a data source it needs is unavailable. Please try again in a moment.`;
+  }
   const advice =
     response.status === 404
       ? "Please try another search."

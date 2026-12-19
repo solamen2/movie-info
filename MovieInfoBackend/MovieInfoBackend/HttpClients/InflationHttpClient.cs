@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Net.Http.Headers;
 using MovieInfoBackend.DataModels;
+using MovieInfoBackend.Helpers;
 
 namespace MovieInfoBackend.HttpClients;
 
@@ -12,21 +12,18 @@ namespace MovieInfoBackend.HttpClients;
 public partial class InflationHttpClient
 {
     private readonly HttpClient _httpClient;
-    private readonly IMemoryCache _cache;
-    public const string CacheKey = "inflation";
-    public TimeSpan AbsoluteExpirationTime { get; } = TimeSpan.FromDays(7);  // The index is published monthly, so weekly is plenty
-    // So that concurrent requests while the series aren't cached download and parse them only once
-    private static readonly SemaphoreSlim LoadLock = new(1, 1);
+    private readonly SharedDataset<InflationDataModel> _dataset;
+    public TimeSpan ReloadTime { get; } = TimeSpan.FromDays(7);  // The index is published monthly, so weekly is plenty
 
     public const string SeasonallyAdjustedSeriesId = "CUSR0000SA0";
     public const string NotSeasonallyAdjustedSeriesId = "CUUR0000SA0";
 
     private static readonly string[] MonthColumns = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    public InflationHttpClient(HttpClient httpClient, IMemoryCache cache)
+    public InflationHttpClient(HttpClient httpClient, SharedDataset<InflationDataModel> dataset)
     {
         _httpClient = httpClient;
-        _cache = cache;
+        _dataset = dataset;
 
         _httpClient.BaseAddress = new Uri("https://data.bls.gov/timeseries/");
         _httpClient.DefaultRequestHeaders.Add(HeaderNames.Accept, "text/html");
@@ -34,37 +31,12 @@ public partial class InflationHttpClient
         _httpClient.DefaultRequestHeaders.Add(HeaderNames.UserAgent, "movie-info/1.0 (https://movieinfo.dev/)");
     }
 
-    // Both series, downloaded and parsed only when they aren't cached (or the cache has expired, after a week).
-    // Null when either download or parse failed, which isn't cached.
-    public async Task<InflationDataModel?> GetInflation()
+    // Both series, downloaded and parsed only when the app doesn't have them yet, and again after a week (see
+    // SharedDataset for how requests share the download, and for what they get when it fails). Null when there are
+    // none because either download or parse failed.
+    public Task<InflationDataModel?> GetInflation(CancellationToken cancellationToken = default)
     {
-
-        if (!_cache.TryGetValue(CacheKey, out InflationDataModel? inflationDataModel))
-        {
-            await LoadLock.WaitAsync();
-            try
-            {
-                if (!_cache.TryGetValue(CacheKey, out inflationDataModel))  // Not loaded by the request that held the lock
-                {
-                    inflationDataModel = await DownloadInflation();
-                    if (inflationDataModel == null)
-                    {
-                        return null;
-                    }
-
-                    MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
-                        .SetSize(1)
-                        .SetAbsoluteExpiration(AbsoluteExpirationTime);
-                    _cache.Set(CacheKey, inflationDataModel, cacheEntryOptions);
-                }
-            }
-            finally
-            {
-                LoadLock.Release();
-            }
-        }
-
-        return inflationDataModel;
+        return _dataset.Get(DownloadInflation, ReloadTime, "Downloading the inflation data", cancellationToken);
     }
 
     private async Task<InflationDataModel?> DownloadInflation()
@@ -87,7 +59,8 @@ public partial class InflationHttpClient
     // Null when the download failed, the page couldn't be parsed, or it describes some other series than the one asked for
     private async Task<BlsTimeSeriesResponseDataModel?> DownloadSeries(string seriesId)
     {
-        string? responseHtmlString = await _httpClient.GetStringOrNull($"{seriesId}?years_option=all_years", logBody: false);
+        // Not cancelled with any one request: the download is for all of them (see SharedDataset)
+        string? responseHtmlString = await _httpClient.GetStringOrNull($"{seriesId}?years_option=all_years", CancellationToken.None, logBody: false);
         if (responseHtmlString == null)
         {
             return null;

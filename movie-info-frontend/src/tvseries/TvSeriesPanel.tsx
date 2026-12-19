@@ -95,6 +95,13 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
   const imdbUrl = imdbTitleUrl(tvSeries.imdbId);
   const tmdbTvSeriesId = tmdbTvSeriesIdParam ?? tvSeries.tmdbId;
   const sortedSeasons = sortSeasons(tvSeries.seasons);
+  // TMDB lists a series' specials as a season of their own, numbered 0, which
+  // "Number of Seasons" above does not count; the section's count says the
+  // same number, and that there are specials besides.
+  const numberedSeasonCount = tvSeries.seasons.filter(
+    (s) => s.seasonNumber > 0,
+  ).length;
+  const hasSpecials = numberedSeasonCount < tvSeries.seasons.length;
   const seasonSelected = seasonSelection.selectedId !== null;
 
   const facts: DetailFact[] = [
@@ -172,6 +179,13 @@ function TvSeriesPanel({ itemId }: TvSeriesPanelProps) {
         <Collapsible
           title="Seasons"
           count={tvSeries.seasons.length}
+          countLabel={
+            hasSpecials
+              ? numberedSeasonCount > 0
+                ? `${String(numberedSeasonCount)} + specials`
+                : "specials"
+              : undefined
+          }
           forceOpen={seasonSelected}
           childSelected={seasonSelected}
         >

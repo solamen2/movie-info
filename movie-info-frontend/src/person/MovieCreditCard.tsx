@@ -1,25 +1,32 @@
 import { type PanelCardProps } from "../shared/usePanelCards";
 import CreditCard from "./CreditCard";
-import { type PersonMovieCast, type PersonMovieCrew } from "./personTypes";
+import {
+  displayRoles,
+  type PersonMovieCast,
+  type PersonMovieCrew,
+} from "./personTypes";
 
 interface MovieCreditCardProps extends PanelCardProps {
   testId: string;
-  credit: PersonMovieCast | PersonMovieCrew;
+  // The person's credits in the movie (see groupByTitle), at least one
+  credits: (PersonMovieCast | PersonMovieCrew)[];
 }
 
-// A person's cast or crew credit in a movie.
+// A person's cast or crew credits in a movie.
 function MovieCreditCard({
   testId,
-  credit,
+  credits,
   ...cardProps
 }: MovieCreditCardProps) {
+  const [credit] = credits;
+
   return (
     <CreditCard
       testId={testId}
       posterPath={credit.posterPath}
       title={credit.title}
       originalTitle={credit.originalTitle}
-      role={"character" in credit ? credit.character : credit.job}
+      role={displayRoles(credits)}
       date={credit.releaseDate}
       {...cardProps}
     />

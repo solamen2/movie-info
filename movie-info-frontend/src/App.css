@@ -30,6 +30,18 @@
   color: inherit;
 }
 
+/* The login and register pages' headings */
+.auth-page h1 {
+  font-size: 3.2em;
+  line-height: 1.1;
+}
+
+/* What the app is and how to get in, above the login form */
+.auth-intro {
+  margin: 0 0 1rem;
+  color: var(--muted-text);
+}
+
 /* The note on the register page */
 .auth-note {
   font-size: 1.5em;
@@ -113,6 +125,20 @@
   border: 1px solid var(--input-border);
   background: inherit;
   color: inherit;
+}
+
+/* A search box as the browser draws it comes with a clear button of its own
+   (and, in Safari, with a magnifying glass and rounded ends); the app has
+   its own clear button, and the box looks like the app's other inputs. */
+.search-bar input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-bar input[type="search"]::-webkit-search-cancel-button,
+.search-bar input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .search-bar button {
@@ -238,11 +264,6 @@
   font-size: 0.8rem;
   line-height: 1.4;
   word-break: break-word;
-}
-
-.no-results {
-  margin: 1rem 0;
-  font-size: 1rem;
 }
 
 /* For CSS transitions when added back to display, so allow-discrete can work */

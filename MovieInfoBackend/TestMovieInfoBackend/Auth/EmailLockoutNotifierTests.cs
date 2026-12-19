@@ -7,17 +7,6 @@ namespace TestMovieInfoBackend.Auth;
 
 public class EmailLockoutNotifierTests
 {
-    // A clock that the test moves along
-    private sealed class TestTimeProvider : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow()
-        {
-            return Now;
-        }
-    }
-
     private static readonly LockoutEmailOptions ConfiguredOptions = new()
     {
         SmtpHost = "smtp.example.com",
