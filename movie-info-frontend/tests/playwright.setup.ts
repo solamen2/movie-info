@@ -1,12 +1,31 @@
 import { defineNetworkFixture, type NetworkFixture } from "@msw/playwright";
-import { test as testBase } from "@playwright/test";
-import { type AnyHandler } from "msw";
+import { type BrowserContext, test as testBase } from "@playwright/test";
+import { type AnyHandler, http, HttpResponse } from "msw";
 
-import { handlers } from "./mocks/handlers.ts";
+import { handlers, SESSION_COOKIE } from "./mocks/handlers.ts";
 
 interface Fixtures {
   handlers: AnyHandler[];
   network: NetworkFixture;
+}
+
+// The mock backend's "who is logged in", answered from the browser's own
+// cookies instead of the request's Cookie header, which is what the handler
+// in handlers.ts goes by. Here the requests are caught by Playwright, and
+// WebKit ("Mobile Safari") hands those over without their cookies, so that
+// handler would find nobody logged in after a reload of the page. (It is not
+// needed when the app does its own mocking, as under the dev server, but
+// does no harm there: the cookie is the same one.)
+function sessionFromBrowserCookies(context: BrowserContext): AnyHandler {
+  return http.get("/api/session", async ({ request }) => {
+    const cookies = await context.cookies(request.url);
+    const email = cookies.find(
+      (cookie) => cookie.name === SESSION_COOKIE,
+    )?.value;
+    return email
+      ? HttpResponse.json({ email: decodeURIComponent(email) }, { status: 200 })
+      : new HttpResponse(null, { status: 401 });
+  });
 }
 
 export const test =
@@ -23,7 +42,11 @@ export const test =
           async ({ context, handlers: initialHandlers }, use) => {
             const network = defineNetworkFixture({
               context,
-              handlers: initialHandlers,
+              // The first handler that matches a request answers it
+              handlers: [
+                sessionFromBrowserCookies(context),
+                ...initialHandlers,
+              ],
               // Also route image requests through the handlers, so mock image
               // URLs are served (see the placeholder image in handlers.ts)
               // instead of 404ing on the real image CDNs.

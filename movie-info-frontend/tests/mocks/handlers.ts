@@ -23,7 +23,7 @@ type LoginResponseBody = object;
 // The mock backend's stand-in for the login cookie: set by a login, taken
 // away by a logout, and what /api/session goes by. Being a cookie, it lasts
 // across a reload of the page, as the real one does.
-const SESSION_COOKIE = "mock-session";
+export const SESSION_COOKIE = "mock-session";
 
 type RegisterPathParams = object;
 
