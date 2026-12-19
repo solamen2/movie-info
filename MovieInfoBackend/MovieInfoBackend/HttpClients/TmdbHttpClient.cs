@@ -30,13 +30,13 @@ public class TmdbHttpClient
     }
 
     // The countries and languages change about never and are needed for every movie and TV series, so they are cached
-    public async Task<ConfigurationCountriesLookup?> GetCountries()
+    public async Task<ConfigurationCountriesLookup?> GetCountries(CancellationToken cancellationToken = default)
     {
         string countriesCacheKey = CachePrefix + "countries";
 
         if (!_cache.TryGetValue(countriesCacheKey, out ConfigurationCountriesLookup? countriesLookup))
         {
-            string? responseJsonString = await _httpClient.GetStringOrNull("configuration/countries");
+            string? responseJsonString = await _httpClient.GetStringOrNull("configuration/countries", cancellationToken);
             countriesLookup = responseJsonString == null ? null : GetConfigurationCountriesModelFromResponse(responseJsonString)?.GetConfigurationCountriesLookup();
             if (countriesLookup != null)
             {
@@ -47,13 +47,13 @@ public class TmdbHttpClient
         return countriesLookup;
     }
 
-    public async Task<ConfigurationLanguagesLookup?> GetLanguages()
+    public async Task<ConfigurationLanguagesLookup?> GetLanguages(CancellationToken cancellationToken = default)
     {
         string languagesCacheKey = CachePrefix + "languages";
 
         if (!_cache.TryGetValue(languagesCacheKey, out ConfigurationLanguagesLookup? languagesLookup))
         {
-            string? responseJsonString = await _httpClient.GetStringOrNull("configuration/languages");
+            string? responseJsonString = await _httpClient.GetStringOrNull("configuration/languages", cancellationToken);
             languagesLookup = responseJsonString == null ? null : GetConfigurationLanguagesModelFromResponse(responseJsonString)?.GetConfigurationLanguagesLookup();
             if (languagesLookup != null)
             {
@@ -64,9 +64,9 @@ public class TmdbHttpClient
         return languagesLookup;
     }
 
-    public Task<TmdbIdResponseDataModel?> GetFindByImdbIdResults(string imdbId)
+    public Task<TmdbIdResponseDataModel?> GetFindByImdbIdResults(string imdbId, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbIdResponseDataModel>($"find/{Uri.EscapeDataString(imdbId)}?external_source=imdb_id");
+        return Get<TmdbIdResponseDataModel>($"find/{Uri.EscapeDataString(imdbId)}?external_source=imdb_id", cancellationToken);
     }
 
     // The calls for an item's details below ask for everything else the app shows of that item in the same call
@@ -74,54 +74,54 @@ public class TmdbHttpClient
     // to its answer under the names listed: one call per page instead of one for each part.
 
     // With the movie's credits and watch providers (Credits and WatchProviders in the model)
-    public Task<TmdbMovieResponseDataModel?> GetMovie(int movieTmdbId)
+    public Task<TmdbMovieResponseDataModel?> GetMovie(int movieTmdbId, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbMovieResponseDataModel>($"movie/{movieTmdbId}?append_to_response=credits,watch/providers");
+        return Get<TmdbMovieResponseDataModel>($"movie/{movieTmdbId}?append_to_response=credits,watch/providers", cancellationToken);
     }
 
-    public Task<TmdbMovieExternalIdsResponseDataModel?> GetMovieExternalIds(int movieTmdbId)
+    public Task<TmdbMovieExternalIdsResponseDataModel?> GetMovieExternalIds(int movieTmdbId, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbMovieExternalIdsResponseDataModel>($"movie/{movieTmdbId}/external_ids");
+        return Get<TmdbMovieExternalIdsResponseDataModel>($"movie/{movieTmdbId}/external_ids", cancellationToken);
     }
 
     // With the person's movie credits, TV series credits and images (MovieCredits, TvSeriesCredits and Images in the model)
-    public Task<TmdbPersonResponseDataModel?> GetPerson(int personTmdbId)
+    public Task<TmdbPersonResponseDataModel?> GetPerson(int personTmdbId, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbPersonResponseDataModel>($"person/{personTmdbId}?append_to_response=movie_credits,tv_credits,images");
+        return Get<TmdbPersonResponseDataModel>($"person/{personTmdbId}?append_to_response=movie_credits,tv_credits,images", cancellationToken);
     }
 
-    public Task<TmdbPersonExternalIdsResponseDataModel?> GetPersonExternalIds(int personTmdbId)
+    public Task<TmdbPersonExternalIdsResponseDataModel?> GetPersonExternalIds(int personTmdbId, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbPersonExternalIdsResponseDataModel>($"person/{personTmdbId}/external_ids");
+        return Get<TmdbPersonExternalIdsResponseDataModel>($"person/{personTmdbId}/external_ids", cancellationToken);
     }
 
     // With the episode's credits and external IDs (Credits and ExternalIds in the model)
-    public Task<TmdbTvEpisodeResponseDataModel?> GetTvEpisode(int tvSeriesTmdbId, int seasonNumber, int episodeNumber)
+    public Task<TmdbTvEpisodeResponseDataModel?> GetTvEpisode(int tvSeriesTmdbId, int seasonNumber, int episodeNumber, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbTvEpisodeResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}?append_to_response=credits,external_ids");
+        return Get<TmdbTvEpisodeResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}/episode/{episodeNumber}?append_to_response=credits,external_ids", cancellationToken);
     }
 
     // With the season's watch providers (WatchProviders in the model)
-    public Task<TmdbTvSeasonResponseDataModel?> GetTvSeason(int tvSeriesTmdbId, int seasonNumber)
+    public Task<TmdbTvSeasonResponseDataModel?> GetTvSeason(int tvSeriesTmdbId, int seasonNumber, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbTvSeasonResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}?append_to_response=watch/providers");
+        return Get<TmdbTvSeasonResponseDataModel>($"tv/{tvSeriesTmdbId}/season/{seasonNumber}?append_to_response=watch/providers", cancellationToken);
     }
 
     // With the series' aggregate credits and watch providers (AggregateCredits and WatchProviders in the model)
-    public Task<TmdbTvSeriesResponseDataModel?> GetTvSeries(int tvSeriesTmdbId)
+    public Task<TmdbTvSeriesResponseDataModel?> GetTvSeries(int tvSeriesTmdbId, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbTvSeriesResponseDataModel>($"tv/{tvSeriesTmdbId}?append_to_response=aggregate_credits,watch/providers");
+        return Get<TmdbTvSeriesResponseDataModel>($"tv/{tvSeriesTmdbId}?append_to_response=aggregate_credits,watch/providers", cancellationToken);
     }
 
-    public Task<TmdbTvSeriesExternalIdsResponseDataModel?> GetTvSeriesExternalIds(int tvSeriesTmdbId)
+    public Task<TmdbTvSeriesExternalIdsResponseDataModel?> GetTvSeriesExternalIds(int tvSeriesTmdbId, CancellationToken cancellationToken = default)
     {
-        return Get<TmdbTvSeriesExternalIdsResponseDataModel>($"tv/{tvSeriesTmdbId}/external_ids");
+        return Get<TmdbTvSeriesExternalIdsResponseDataModel>($"tv/{tvSeriesTmdbId}/external_ids", cancellationToken);
     }
 
-    // Null when the TMDB's answer is anything but a 200 (an unknown ID, say)
-    private async Task<T?> Get<T>(string path) where T : class
+    // Null when the TMDB doesn't know the ID (its answer is a 404)
+    private async Task<T?> Get<T>(string path, CancellationToken cancellationToken) where T : class
     {
-        string? responseJsonString = await _httpClient.GetStringOrNull(path);
+        string? responseJsonString = await _httpClient.GetStringOrNull(path, cancellationToken);
 
         return responseJsonString == null ? null : GetModelFromResponse<T>(responseJsonString);
     }

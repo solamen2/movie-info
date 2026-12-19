@@ -147,11 +147,6 @@ main:focus {
   border: 0;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
 button {
   border-radius: 8px;
   border: 1px solid var(--button-border);
@@ -166,9 +161,9 @@ button {
 button:hover {
   border-color: var(--link);
 }
-button:focus,
 button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* For those who have asked their OS for less motion: everything that would

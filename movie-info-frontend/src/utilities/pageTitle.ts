@@ -1,7 +1,7 @@
 import { useEffect, useId } from "react";
 
 // The browser tab's title while nothing more specific is known
-export const APP_TITLE = "Movie Search";
+export const APP_TITLE = "Movie Info";
 
 // What the components on the page each want in the title. The deepest one
 // wins (an episode's panel over its season's, a panel over the search behind
@@ -27,7 +27,7 @@ function updateTitle() {
 }
 
 // Names the page in the browser tab's title for as long as the component is
-// shown, e.g. "Oscars By Year – Movie Search", so that tabs, history entries
+// shown, e.g. "Oscars By Year – Movie Info", so that tabs, history entries
 // and screen readers can tell the app's pages apart. Nothing is added while
 // the title is still unknown (data still loading). `level` is how deep the
 // component is nested among others that set a title.

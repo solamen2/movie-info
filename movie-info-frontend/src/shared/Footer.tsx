@@ -1,22 +1,24 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
-import { describeFailedRequest } from "../utilities/utilities";
+import { setSession, useSession } from "../user/session";
+import {
+  describeFailedRequest,
+  describeFailedResponse,
+} from "../utilities/utilities";
 import ThemeToggle from "./ThemeToggle";
 
 import "./footer.css";
 
 // Shown at the bottom of every page once logged in: links to the app's
-// pages, the theme toggle, and the logout button. The login and register pages are the only
-// pages seen while logged out, and those have no footer, since everything in
-// it needs a logged in user.
+// pages, the theme toggle, the logout button, and the credits the data's
+// sources ask for. The login and register pages are the only pages seen
+// while logged out (see RequireLogin in AppRoutes), and those have no footer,
+// since everything in it needs a logged in user.
 function Footer() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const session = useSession();
   const [error, setError] = useState("");
-  const onAuthPage =
-    location.pathname === "/login" || location.pathname === "/register";
-  if (onAuthPage) {
+  if (session !== "loggedIn") {
     return null;
   }
 
@@ -28,11 +30,15 @@ function Footer() {
         body: JSON.stringify({}),
       });
 
-      if (!response.ok) {
-        setError("Logout failed. Redirecting to login page...");
-        await new Promise((f) => setTimeout(f, 5000));
+      // A login that had already expired (401) is as good as logged out
+      if (response.ok || response.status === 401) {
+        // Leads to the login page (see RequireLogin in AppRoutes)
+        setSession("loggedOut");
+      } else {
+        setError(
+          `${await describeFailedResponse("Logout", response)} You are still logged in. Please try again.`,
+        );
       }
-      await navigate("/login");
     } catch (logoutError) {
       setError(describeFailedRequest("Logout", logoutError));
     }
@@ -56,6 +62,13 @@ function Footer() {
           {error}
         </p>
       )}
+      <p className="app-footer-credits">
+        This product uses the TMDB API but is not endorsed or certified by TMDB.
+        Watch provider data by{" "}
+        <a href="https://www.justwatch.com/" target="_blank" rel="noopener">
+          JustWatch
+        </a>
+      </p>
     </footer>
   );
 }

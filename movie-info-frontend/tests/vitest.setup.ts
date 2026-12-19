@@ -2,6 +2,7 @@ import { beforeAll, afterEach, afterAll } from "vitest";
 
 import { clearInflationDataCache } from "../src/movie/useInflationData.ts";
 import { clearDetailDataCache } from "../src/shared/useDetailData.ts";
+import { setSession } from "../src/user/session.ts";
 import { server } from "./mocks/node.ts";
 import "@testing-library/jest-dom/vitest";
 
@@ -13,6 +14,8 @@ afterEach(() => {
   // Tests mock different responses for the same URL
   clearDetailDataCache();
   clearInflationDataCache();
+  // Tests log in and out, and each starts without the app knowing which
+  setSession("unknown");
 });
 afterAll(() => {
   server.close();

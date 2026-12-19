@@ -1,4 +1,5 @@
 import Collapsible from "../shared/Collapsible";
+import { PanelErrorBoundary } from "../shared/ErrorBoundary";
 import ExpandableCard from "../shared/ExpandableCard";
 import TvSeasonPanel from "../tvseason/TvSeasonPanel";
 import {
@@ -44,12 +45,17 @@ function SeasonCard({
       expanded={expanded}
     >
       {expanded ? (
-        <TvSeasonPanel
-          tmdbTvSeriesId={tmdbTvSeriesId}
-          seasonNumber={season.seasonNumber}
-          tvSeriesImdbId={tvSeriesImdbId}
-          tvSeriesName={tvSeriesName}
-        />
+        <PanelErrorBoundary
+          what="TV season"
+          resetKey={`${String(tmdbTvSeriesId)}:${String(season.seasonNumber)}`}
+        >
+          <TvSeasonPanel
+            tmdbTvSeriesId={tmdbTvSeriesId}
+            seasonNumber={season.seasonNumber}
+            tvSeriesImdbId={tvSeriesImdbId}
+            tvSeriesName={tvSeriesName}
+          />
+        </PanelErrorBoundary>
       ) : (
         <>
           <div className="season-card-top">
@@ -85,6 +91,8 @@ function SeasonCard({
           <button
             type="button"
             className="season-card-expand"
+            // Says which of the row's many "Expand" buttons this is
+            aria-label={`Expand ${season.name}`}
             onClick={onExpand}
           >
             Expand

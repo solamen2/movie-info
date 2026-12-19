@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { isWebUrl } from "../utilities/utilities";
+
 import "./shared.css";
 
 const COPY_FEEDBACK_MS = 1500;
@@ -55,8 +57,8 @@ interface ExternalLinkRowProps {
   label?: string;
   // Whether to offer copying the link as a hyperlink (default true).
   copyButton?: boolean;
-  // The copy button's accessible name (default "copy-link"); the rows for the
-  // same site share one, e.g. "copy-imdb-link", so tests can tell them apart.
+  // The copy button's accessible name (default "Copy link"); the rows for the
+  // same site share one, e.g. "Copy IMDB link", so tests can tell them apart.
   copyAriaLabel?: string;
   // Data from the external site shown ahead of the link (e.g. the IMDB rating
   // and rank)
@@ -77,6 +79,9 @@ function ExternalLinkRow({
     "idle",
   );
   const copyTimeoutRef = useRef<number | undefined>(undefined);
+  // The URL arrives as data, and anything in it but a web address (see
+  // isWebUrl) is treated like no URL at all
+  const linkUrl = isWebUrl(url) ? url : "";
 
   useEffect(() => {
     return () => {
@@ -87,7 +92,7 @@ function ExternalLinkRow({
   async function handleCopy() {
     window.clearTimeout(copyTimeoutRef.current);
     try {
-      await copyLink(url);
+      await copyLink(linkUrl);
       setCopyStatus("copied");
     } catch {
       setCopyStatus("failed");
@@ -97,18 +102,27 @@ function ExternalLinkRow({
     }, COPY_FEEDBACK_MS);
   }
 
-  if (url === "" && searchUrl === undefined && children == null) return null;
+  if (linkUrl === "" && searchUrl === undefined && children == null) {
+    return null;
+  }
+
+  const copyFeedback =
+    copyStatus === "copied"
+      ? "Copied!"
+      : copyStatus === "failed"
+        ? "Failed"
+        : "";
 
   return (
     <p className="external-link-row">
       <span>
         {label && <span className="external-link-row-label">{label}</span>}
         {children}
-        {url !== "" ? (
+        {linkUrl !== "" ? (
           // The separator and the link stay together on a line (see the CSS)
           <span className="external-link-row-link">
             {children != null && <ExternalLinkRowSeparator />}
-            <a href={url} target="_blank" rel="noopener">
+            <a href={linkUrl} target="_blank" rel="noopener">
               Link
             </a>
           </span>
@@ -121,19 +135,22 @@ function ExternalLinkRow({
           </>
         ) : null}
       </span>
-      {copyButton && url !== "" && (
-        <button
-          type="button"
-          aria-label={copyAriaLabel}
-          className="copy-button"
-          onClick={handleCopy}
-        >
-          {copyStatus === "copied"
-            ? "Copied!"
-            : copyStatus === "failed"
-              ? "Failed"
-              : "Copy"}
-        </button>
+      {copyButton && linkUrl !== "" && (
+        <>
+          <button
+            type="button"
+            aria-label={copyAriaLabel}
+            className="copy-button"
+            onClick={handleCopy}
+          >
+            {copyFeedback || "Copy"}
+          </button>
+          {/* The button's name stays what it is whatever it shows, so a
+              screen reader hears how the copy went from here instead */}
+          <span className="visually-hidden" role="status">
+            {copyFeedback}
+          </span>
+        </>
       )}
     </p>
   );

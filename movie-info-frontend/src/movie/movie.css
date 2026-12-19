@@ -37,6 +37,21 @@
   line-height: 1.5;
 }
 
+/* On a phone the dropdowns and the reset button are sized for a finger, and
+   the dropdowns' text is 16px, below which iOS zooms the page in when one of
+   them is opened. */
+@media (max-width: 640px) {
+  .inflation-money select {
+    min-height: 2rem;
+    font-size: 16px;
+  }
+
+  .inflation-reset-button {
+    min-width: 2rem;
+    min-height: 2rem;
+  }
+}
+
 /* Never split across lines, nor from its new-tab arrow */
 .inflation-adjustment-label {
   font-size: 0.8rem;

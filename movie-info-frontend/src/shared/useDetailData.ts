@@ -6,6 +6,7 @@ import type { Person } from "../person/personTypes";
 import type { TvEpisode } from "../tvepisode/tvEpisodeTypes";
 import type { TvSeason } from "../tvseason/tvSeasonTypes";
 import type { TvSeries } from "../tvseries/tvSeriesTypes";
+import { fetchApi } from "../user/session";
 import {
   describeFailedLoad,
   describeFailedRequest,
@@ -99,7 +100,7 @@ export function useDetailData<K extends keyof DetailKinds>(
 
     async function load() {
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await fetchApi(url, { signal: controller.signal });
         if (!response.ok) {
           setState({
             url,

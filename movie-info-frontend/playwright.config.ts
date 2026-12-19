@@ -1,7 +1,4 @@
 import { defineConfig, devices } from "@playwright/test";
-// NOTE: This is only used for testing dev docker image locally
-//import dotenv from "dotenv";
-//dotenv.config({ path: "../../movie-info-secrets/dev.env" });
 
 /**
  * See https://playwright.dev/docs/test-configuration.

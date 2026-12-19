@@ -437,9 +437,7 @@ describe("MoviePanel", () => {
           within(plot).getByRole("button", { name: "Wikipedia" }),
         );
         expect(
-          within(plot).getByText(
-            "Wikipedia plot data from Wikipedia not available",
-          ),
+          within(plot).getByText("Plot data from Wikipedia not available"),
         ).toBeInTheDocument();
         expect(plot.querySelector(".detail-prose")).toBeNull();
       },
@@ -680,6 +678,18 @@ describe("MoviePanel", () => {
           .getAllByTestId("watch-provider-card")
           .map((c) => c.textContent),
       ).toEqual(["Example Buy Store"]);
+    });
+
+    it("Should credit JustWatch for the watch providers, as TMDB's terms ask", async () => {
+      await searchAndSelectExampleMovie();
+      const panel = await screen.findByTestId("movie-panel");
+
+      const credit = panel.querySelector(".watch-provider-credit");
+      expect(credit?.textContent).toBe("Watch provider data by JustWatch");
+      expect(credit?.querySelector("a")).toHaveAttribute(
+        "href",
+        "https://www.justwatch.com/",
+      );
     });
 
     it("Should leave out the Where to Watch section when there are no providers", async () => {
@@ -1184,7 +1194,7 @@ describe("MoviePanel", () => {
     it("Should not expand into a movie panel", async () => {
       renderApp();
       fireEvent.change(
-        screen.getByRole("textbox", {
+        screen.getByRole("searchbox", {
           name: "Search movies, people, and TV shows",
         }),
         { target: { value: "2" } },

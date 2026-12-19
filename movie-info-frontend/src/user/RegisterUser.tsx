@@ -8,13 +8,6 @@ import {
   isJsonObject,
 } from "../utilities/utilities";
 
-export interface RegisterResponse {
-  type: string;
-  title: string;
-  status: number;
-  errors: { error: string[] };
-}
-
 function RegisterUser() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

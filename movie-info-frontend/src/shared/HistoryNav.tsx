@@ -1,27 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { useSession } from "../user/session";
+import { canGoBack, subscribeToHistory } from "../utilities/historyEntries";
+
 import "./history-nav.css";
-
-// The part of the browser's Navigation API used here (not yet in
-// TypeScript's own DOM types). Browsers without it have no way to tell
-// whether there is anywhere to go back to.
-interface HistoryEntries extends EventTarget {
-  canGoBack: boolean;
-}
-const historyEntries = (window as { navigation?: HistoryEntries }).navigation;
-
-function subscribeToHistory(onChange: () => void) {
-  historyEntries?.addEventListener("currententrychange", onChange);
-  return () => {
-    historyEntries?.removeEventListener("currententrychange", onChange);
-  };
-}
-
-// Going back counts as possible when the browser can't tell.
-function canGoBack() {
-  return historyEntries?.canGoBack ?? true;
-}
 
 // How far the page has to be scrolled one way before the button reacts, so
 // that a wobbling finger doesn't make it flicker.
@@ -98,15 +81,14 @@ function useTuckedAway(routeKey: string) {
 // A back button floating over the top left corner of the page. Only the app
 // opened from a phone's Home Screen shows it (see history-nav.css): there the
 // browser's own back button is missing. Logged out, there is nowhere worth
-// going back to, so the login and register pages have none.
+// going back to, so the pages seen then (login and register) have none.
 function HistoryNav() {
   const navigate = useNavigate();
   const location = useLocation();
+  const session = useSession();
   const backIsPossible = useSyncExternalStore(subscribeToHistory, canGoBack);
   const tuckedAway = useTuckedAway(location.key);
-  const onAuthPage =
-    location.pathname === "/login" || location.pathname === "/register";
-  if (onAuthPage) {
+  if (session !== "loggedIn") {
     return null;
   }
 

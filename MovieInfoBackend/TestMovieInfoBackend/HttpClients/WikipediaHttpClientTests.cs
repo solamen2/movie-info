@@ -179,26 +179,35 @@ public class WikipediaHttpClientTests
     }
 
     [Fact]
-    public async Task GetMovieLink_FallbackSearchFails_ReturnsNull()
+    public async Task GetMovieLink_FallbackSearchFails_ThrowsHttpRequestException()
     {
         // Arrange
         List<Uri?> requestUris = [];
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.OK, emptyResponse), (HttpStatusCode.InternalServerError, "Internal Server Error")], requestUris);
 
-        // Act
-        string? link = await wikipediaHttpClient.GetMovieLink("Cruel Intentions", 1999);
-
-        // Assert
-        Assert.Null(link);
+        // Act & Assert
+        await Assert.ThrowsAsync<HttpRequestException>(() => wikipediaHttpClient.GetMovieLink("Cruel Intentions", 1999));
         Assert.Equal(2, requestUris.Count);
     }
 
     [Fact]
-    public async Task GetMovieLink_FirstSearchFails_ReturnsNullWithoutFallingBack()
+    public async Task GetMovieLink_FirstSearchFails_ThrowsHttpRequestExceptionWithoutFallingBack()
     {
         // Arrange
         List<Uri?> requestUris = [];
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.InternalServerError, "Internal Server Error")], requestUris);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<HttpRequestException>(() => wikipediaHttpClient.GetMovieLink("Cruel Intentions", 1999));
+        Assert.Single(requestUris);
+    }
+
+    [Fact]
+    public async Task GetMovieLink_FirstSearchNotFound_ReturnsNullWithoutFallingBack()
+    {
+        // Arrange
+        List<Uri?> requestUris = [];
+        WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient([(HttpStatusCode.NotFound, "Not Found")], requestUris);
 
         // Act
         string? link = await wikipediaHttpClient.GetMovieLink("Cruel Intentions", 1999);
@@ -263,10 +272,22 @@ public class WikipediaHttpClientTests
     [InlineData(HttpStatusCode.BadRequest, "Invalid response")]
     [InlineData(HttpStatusCode.InternalServerError, "Internal Server Error")]
     [InlineData(HttpStatusCode.TooManyRequests, "Rate limited")]
-    public async Task GetLinks_HttpClientErrors_ReturnNull(HttpStatusCode statusCode, string content)
+    public async Task GetLinks_HttpClientErrors_ThrowHttpRequestException(HttpStatusCode statusCode, string content)
     {
         // Arrange
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient(statusCode, content);
+
+        // Act & Assert
+        Assert.Equal(statusCode, (await Assert.ThrowsAsync<HttpRequestException>(() => wikipediaHttpClient.GetMovieLink("The Shawshank Redemption", 1994))).StatusCode);
+        Assert.Equal(statusCode, (await Assert.ThrowsAsync<HttpRequestException>(() => wikipediaHttpClient.GetPersonLink("Katharine Hepburn"))).StatusCode);
+        Assert.Equal(statusCode, (await Assert.ThrowsAsync<HttpRequestException>(() => wikipediaHttpClient.GetTvSeriesLink("Buffy the Vampire Slayer"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task GetLinks_NotFound_ReturnNull()
+    {
+        // Arrange
+        WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient(HttpStatusCode.NotFound, "Not Found");
 
         // Act
         string? movieLink = await wikipediaHttpClient.GetMovieLink("The Shawshank Redemption", 1994);
@@ -397,10 +418,21 @@ public class WikipediaHttpClientTests
     [InlineData(HttpStatusCode.BadRequest, "Invalid response")]
     [InlineData(HttpStatusCode.InternalServerError, "Internal Server Error")]
     [InlineData(HttpStatusCode.TooManyRequests, "Rate limited")]
-    public async Task GetPageText_HttpClientErrors_ReturnNull(HttpStatusCode statusCode, string content)
+    public async Task GetPageText_HttpClientErrors_ThrowHttpRequestException(HttpStatusCode statusCode, string content)
     {
         // Arrange
         WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient(statusCode, content);
+
+        // Act & Assert
+        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(() => wikipediaHttpClient.GetPageText("Heat (1995 film)"));
+        Assert.Equal(statusCode, exception.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetPageText_NotFound_ReturnsNull()
+    {
+        // Arrange
+        WikipediaHttpClient wikipediaHttpClient = GetWikipediaHttpClient(HttpStatusCode.NotFound, "Not Found");
 
         // Act
         string? pageText = await wikipediaHttpClient.GetPageText("Heat (1995 film)");

@@ -14,3 +14,7 @@ riderModule.iml
 # Test output and macOS folder metadata
 TestResults/
 .DS_Store
+
+# Editor and tool settings that belong to one machine
+.idea/
+**/.claude/settings.local.json

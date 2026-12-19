@@ -1,8 +1,8 @@
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Moq.Protected;
 using MovieInfoBackend.DataModels;
+using MovieInfoBackend.Helpers;
 using MovieInfoBackend.ViewModels;
 using System.Net;
 
@@ -20,8 +20,14 @@ public class OscarsHttpClientTests
         oscarsResponseRowCount = oscarsResponse.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
     }
 
+    // What the app has one of: the dataset that every client loads into (and a clock, for the tests that move it)
+    private static SharedDataset<OscarsViewModel> NewDataset(TimeProvider? timeProvider = null)
+    {
+        return new SharedDataset<OscarsViewModel>(timeProvider ?? TimeProvider.System);
+    }
+
     // A client whose every request gets the given response; recordRequest is called once per request made
-    private static OscarsHttpClient GetOscarsHttpClient(HttpStatusCode statusCode, string content, IMemoryCache cache, Action<Uri?>? recordRequest = null)
+    private static OscarsHttpClient GetOscarsHttpClient(HttpStatusCode statusCode, string content, SharedDataset<OscarsViewModel> dataset, Action<Uri?>? recordRequest = null)
     {
         Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
@@ -38,7 +44,7 @@ public class OscarsHttpClientTests
             });
 
         HttpClient httpClient = new(httpMessageHandlerMock.Object);
-        return new OscarsHttpClient(httpClient, cache);
+        return new OscarsHttpClient(httpClient, dataset);
     }
 
     private static OscarsRowDataModel FindRow(OscarsResponseDataModel model, int ceremony, string canonicalCategory, string nominee)
@@ -226,7 +232,7 @@ public class OscarsHttpClientTests
     {
         // Arrange
         Uri? requestUri = null;
-        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, MockHttp.Cache(), uri => requestUri = uri);
+        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, NewDataset(), uri => requestUri = uri);
         int ceremonies = OscarsHttpClient.GetModelFromResponse(oscarsResponse)!.Rows.Select(row => row.Ceremony).Distinct().Count();
 
         // Act
@@ -244,23 +250,21 @@ public class OscarsHttpClientTests
     {
         // Arrange
         int requests = 0;
-        IMemoryCache cache = MockHttp.Cache();
-        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, cache, _ => requests++);
+        SharedDataset<OscarsViewModel> dataset = NewDataset();
+        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, dataset, _ => requests++);
 
         // Act
         OscarsViewModel? first = await oscarsHttpClient.GetOscars();
         OscarsViewModel? second = await oscarsHttpClient.GetOscars();
-        // The app's HttpClients are transient, so another instance (with the same cache) must share the download too
-        OscarsViewModel? third = await GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, cache, _ => requests++).GetOscars();
+        // The app's HttpClients are transient, so another instance (with the same dataset) must share the download too
+        OscarsViewModel? third = await GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, dataset, _ => requests++).GetOscars();
 
         // Assert
         Assert.NotNull(first);
         Assert.Same(first, second);
         Assert.Same(first, third);
         Assert.Equal(1, requests);
-        Assert.True(cache.TryGetValue(OscarsHttpClient.CacheKey, out OscarsViewModel? cached));
-        Assert.Same(first, cached);
-        Assert.Equal(TimeSpan.FromDays(7), oscarsHttpClient.AbsoluteExpirationTime);
+        Assert.Equal(TimeSpan.FromDays(7), oscarsHttpClient.ReloadTime);
     }
 
     [Fact]
@@ -268,7 +272,7 @@ public class OscarsHttpClientTests
     {
         // Arrange
         int requests = 0;
-        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, MockHttp.Cache(), _ => Interlocked.Increment(ref requests));
+        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, oscarsResponse, NewDataset(), _ => Interlocked.Increment(ref requests));
 
         // Act
         OscarsViewModel?[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => oscarsHttpClient.GetOscars()));
@@ -280,22 +284,24 @@ public class OscarsHttpClientTests
     }
 
     [Fact]
-    public async Task GetOscars_UnparseableResponse_ReturnsNullWithoutCaching()
+    public async Task GetOscars_UnparseableResponse_ReturnsNullAndIsNotDownloadedAgainForAMinute()
     {
         // Arrange
         int requests = 0;
-        IMemoryCache cache = MockHttp.Cache();
-        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, "<html>Not the dataset</html>", cache, _ => requests++);
+        TestTimeProvider timeProvider = new();
+        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(HttpStatusCode.OK, "<html>Not the dataset</html>", NewDataset(timeProvider), _ => requests++);
 
         // Act
         OscarsViewModel? first = await oscarsHttpClient.GetOscars();
         OscarsViewModel? second = await oscarsHttpClient.GetOscars();
+        timeProvider.Now += SharedDataset<OscarsViewModel>.RetryAfterFailure;
+        OscarsViewModel? third = await oscarsHttpClient.GetOscars();
 
         // Assert
         Assert.Null(first);
         Assert.Null(second);
-        Assert.Equal(2, requests);  // Tried again, since a failure isn't cached
-        Assert.False(cache.TryGetValue(OscarsHttpClient.CacheKey, out OscarsViewModel? _));
+        Assert.Null(third);
+        Assert.Equal(2, requests);  // The second call came too soon after the failure to try again
     }
 
     [Theory]
@@ -305,14 +311,22 @@ public class OscarsHttpClientTests
     public async Task GetOscars_NotOk_ReturnsNull(HttpStatusCode statusCode)
     {
         // Arrange
-        IMemoryCache cache = MockHttp.Cache();
-        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(statusCode, "Not Found", cache);
+        OscarsHttpClient oscarsHttpClient = GetOscarsHttpClient(statusCode, "Not Found", NewDataset());
 
         // Act
         OscarsViewModel? oscarsViewModel = await oscarsHttpClient.GetOscars();
 
         // Assert
         Assert.Null(oscarsViewModel);
-        Assert.False(cache.TryGetValue(OscarsHttpClient.CacheKey, out OscarsViewModel? _));
+    }
+
+    [Fact]
+    public async Task GetOscars_NoAnswer_ReturnsNull()
+    {
+        // Arrange
+        OscarsHttpClient oscarsHttpClient = new(MockHttp.ThrowingClient(new TaskCanceledException("Request timed out")), NewDataset());
+
+        // Act & Assert
+        Assert.Null(await oscarsHttpClient.GetOscars());
     }
 }

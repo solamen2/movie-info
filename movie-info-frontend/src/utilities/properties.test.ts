@@ -20,7 +20,9 @@ import {
 import { fuzzyMatches } from "../shared/fuzzyMatch";
 import {
   getIntParam,
+  getReturnPath,
   isWebUrl,
+  loginPath,
   searchPath,
   withQueryParams,
 } from "./utilities";
@@ -200,6 +202,38 @@ describe("clampYearMonth", () => {
         expect(compareYearMonths(clamped, earliest)).toBeGreaterThanOrEqual(0);
         expect(compareYearMonths(clamped, latest)).toBeLessThanOrEqual(0);
       }),
+    );
+  });
+});
+
+describe("getReturnPath", () => {
+  it("Should only ever return a path on this site, whatever the login page is asked to return to", () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.string(), fc.webUrl()), (returnTo) => {
+        // What a browser makes of the path, were it followed as a link from
+        // the login page (without one, the login goes on to the search)
+        const path = getReturnPath(returnTo) ?? "/search";
+        expect(new URL(path, "https://movieinfo.dev/login").origin).toBe(
+          "https://movieinfo.dev",
+        );
+      }),
+    );
+  });
+
+  it("Should give back the page that the login page was opened for", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom("/search", "/movie/tt0111161", "/oscars", "/nonsense"),
+        fc.string(),
+        (pathname, query) => {
+          const page = searchPath(query).replace("/search", pathname);
+          const returnTo = new URL(
+            loginPath(page),
+            "https://movieinfo.dev",
+          ).searchParams.get("returnTo");
+          expect(getReturnPath(returnTo)).toBe(page);
+        },
+      ),
     );
   });
 });

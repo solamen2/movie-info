@@ -9,7 +9,9 @@ import {
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { type ReplaceMode, useCardSelection } from "../shared/useCardSelection";
+import { fetchApi } from "../user/session";
 import { MediaTypes, SEARCH_AUTO_SUBMIT_MS } from "../utilities/constants";
+import { canGoBack } from "../utilities/historyEntries";
 import { APP_TITLE, usePageTitle } from "../utilities/pageTitle";
 import {
   describeFailedLoad,
@@ -155,7 +157,12 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
   // changes" in the React docs).
   if (query !== syncedQuery) {
     setSyncedQuery(query);
-    setSearchQuery(query);
+    // The box keeps what was typed where that is the query but for the
+    // spaces around it (see onTypingPaused): the space after a word must not
+    // vanish under the fingers of someone about to type the next one.
+    if (searchQuery.trim() !== query) {
+      setSearchQuery(query);
+    }
     setResults(null);
     setError("");
   }
@@ -166,13 +173,18 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
 
     async function runSearch() {
       try {
-        const response = await fetch(
+        const response = await fetchApi(
           `/api/search?searchQuery=${encodeURIComponent(query)}`,
           { signal: controller.signal },
         );
 
         if (!response.ok) {
-          setError(await describeFailedLoad("Search", response));
+          const message = await describeFailedLoad("Search", response);
+          // A search that has been replaced by a newer one has nothing to
+          // say any more, least of all over the newer one's results
+          if (!controller.signal.aborted) {
+            setError(message);
+          }
           return;
         }
 
@@ -189,6 +201,7 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
           throw new UnexpectedAnswerError("a list of search results");
         }
         setResults(data);
+        setError("");
       } catch (searchError) {
         if (!controller.signal.aborted) {
           setError(describeFailedRequest("Search", searchError));
@@ -203,16 +216,24 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- searchAttempt re-runs a search whose query is unchanged (see handleSearch)
   }, [query, searchAttempt]);
 
-  // Typing a query and then pausing submits it, exactly like the Search
-  // button. Every keystroke restarts the wait, and so does anything else that
-  // changes the URL's query (e.g. submitting by hand), since the box is then
-  // in sync with the URL again.
+  // Typing a query and then pausing submits it, like the Search button. Every
+  // keystroke restarts the wait, and so does anything else that changes the
+  // URL's query (e.g. submitting by hand), since the box is then in sync with
+  // the URL again. Unlike the Search button, a pause while refining the query
+  // of the results on show replaces that query in the history instead of
+  // adding to it: otherwise typing a title with a few pauses leaves as many
+  // entries behind, each of which the back button then has to step through.
+  // The first query on an empty search page, and one typed over an open
+  // panel, do get an entry of their own, for the back button to return from.
   const onTypingPaused = useEffectEvent(() => {
-    void navigate(searchPath(searchQuery));
+    void navigate(searchPath(searchQuery.trim()), {
+      replace: query !== "" && !targetItemId,
+    });
   });
 
+  const typedQuery = searchQuery.trim();
   useEffect(() => {
-    if (searchQuery === query || searchQuery.trim() === "") {
+    if (typedQuery === query || typedQuery === "") {
       return undefined;
     }
     const timeoutId = window.setTimeout(() => {
@@ -221,16 +242,35 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [searchQuery, query]);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- searchQuery restarts the wait on every keystroke, spaces included
+  }, [searchQuery, typedQuery, query]);
 
-  // ESC does exactly what the browser's back button does, everywhere.
-  const onEscape = useEffectEvent(() => {
-    void navigate(-1);
-  });
+  // Undoes the navigation that led here, exactly like the browser's back
+  // button, as long as that stays within the app. A page opened directly (a
+  // shared link, a bookmark) has nothing of the app before it, and going back
+  // would leave the app altogether; what is open is closed instead, by going
+  // to the search behind it.
+  function goBack() {
+    if (canGoBack()) {
+      void navigate(-1);
+    } else {
+      void navigate(searchPath(query), { replace: true });
+    }
+  }
+
+  // ESC does what the browser's back button does, everywhere on the page but
+  // in a form control, where the key belongs to the control (the search box
+  // empties on it, a dropdown closes), and unless something else on the page
+  // has already acted on it.
+  const onEscape = useEffectEvent(goBack);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const inFormControl =
+        e.target instanceof Element &&
+        e.target.closest("input, select, textarea, [contenteditable]") !== null;
+      if (!inFormControl) {
         onEscape();
       }
     }
@@ -242,10 +282,13 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
 
   function handleSearch(e: SubmitEvent) {
     e.preventDefault();
-    if (searchQuery !== query || targetItemId) {
-      void navigate(searchPath(searchQuery));
+    // Spaces around the query are not part of it
+    const submittedQuery = searchQuery.trim();
+    setSearchQuery(submittedQuery);
+    if (submittedQuery !== query || targetItemId) {
+      void navigate(searchPath(submittedQuery));
     }
-    if (searchQuery === query) {
+    if (submittedQuery === query) {
       // Same query as the URL, so the sync above won't fire; reset and
       // re-fetch here instead.
       setResults(null);
@@ -257,9 +300,9 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
   function handleCardClick(item: Suggestion) {
     const clickedItemId = item.itemID;
     if (targetItemId === clickedItemId) {
-      // Clicking the selected card again undoes the navigation that selected
-      // it, exactly like the browser's back button.
-      void navigate(-1);
+      // A second click on the selected card undoes the navigation that
+      // selected the card (see goBack).
+      goBack();
       return;
     }
     const itemPanelKind = panelKindOf(item);
@@ -281,7 +324,8 @@ function SuggestionSearch({ panelKind }: SuggestionSearchProps) {
             <input
               ref={searchInputRef}
               aria-label={SEARCH_HINT}
-              type="text"
+              type="search"
+              enterKeyHint="search"
               placeholder={narrowScreen ? SHORT_SEARCH_HINT : SEARCH_HINT}
               value={searchQuery}
               onChange={(e) => {

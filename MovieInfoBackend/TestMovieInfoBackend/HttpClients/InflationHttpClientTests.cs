@@ -1,8 +1,8 @@
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Moq.Protected;
 using MovieInfoBackend.DataModels;
+using MovieInfoBackend.Helpers;
 using System.Net;
 
 namespace TestMovieInfoBackend.HttpClients;
@@ -16,7 +16,13 @@ public class InflationHttpClientTests
     private const string NotSeasonallyAdjustedUri = "https://data.bls.gov/timeseries/CUUR0000SA0?years_option=all_years";
 
     // A client whose requests get the response for the series they ask for (by URI); recordRequest is called once per request made
-    private static InflationHttpClient GetInflationHttpClient(Dictionary<string, (HttpStatusCode statusCode, string content)> responsesByUri, IMemoryCache cache, Action<Uri?>? recordRequest = null)
+    // What the app has one of: the dataset that every client loads into (and a clock, for the tests that move it)
+    private static SharedDataset<InflationDataModel> NewDataset(TimeProvider? timeProvider = null)
+    {
+        return new SharedDataset<InflationDataModel>(timeProvider ?? TimeProvider.System);
+    }
+
+    private static InflationHttpClient GetInflationHttpClient(Dictionary<string, (HttpStatusCode statusCode, string content)> responsesByUri, SharedDataset<InflationDataModel> dataset, Action<Uri?>? recordRequest = null)
     {
         Mock<HttpMessageHandler> httpMessageHandlerMock = new();
         httpMessageHandlerMock
@@ -39,17 +45,17 @@ public class InflationHttpClientTests
             });
 
         HttpClient httpClient = new(httpMessageHandlerMock.Object);
-        return new InflationHttpClient(httpClient, cache);
+        return new InflationHttpClient(httpClient, dataset);
     }
 
     // A client that answers both series' requests with their pages
-    private InflationHttpClient GetInflationHttpClient(IMemoryCache cache, Action<Uri?>? recordRequest = null)
+    private InflationHttpClient GetInflationHttpClient(SharedDataset<InflationDataModel> dataset, Action<Uri?>? recordRequest = null)
     {
         return GetInflationHttpClient(new Dictionary<string, (HttpStatusCode, string)>
         {
             [SeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedResponse),
             [NotSeasonallyAdjustedUri] = (HttpStatusCode.OK, notSeasonallyAdjustedResponse),
-        }, cache, recordRequest);
+        }, dataset, recordRequest);
     }
 
     private static BlsTimeSeriesRowDataModel FindRow(BlsTimeSeriesResponseDataModel model, int year)
@@ -245,7 +251,7 @@ public class InflationHttpClientTests
     {
         // Arrange
         List<Uri?> requestUris = [];
-        InflationHttpClient inflationHttpClient = GetInflationHttpClient(MockHttp.Cache(), uri => { lock (requestUris) { requestUris.Add(uri); } });
+        InflationHttpClient inflationHttpClient = GetInflationHttpClient(NewDataset(), uri => { lock (requestUris) { requestUris.Add(uri); } });
 
         // Act
         InflationDataModel? inflationDataModel = await inflationHttpClient.GetInflation();
@@ -268,23 +274,21 @@ public class InflationHttpClientTests
     {
         // Arrange
         int requests = 0;
-        IMemoryCache cache = MockHttp.Cache();
-        InflationHttpClient inflationHttpClient = GetInflationHttpClient(cache, _ => Interlocked.Increment(ref requests));
+        SharedDataset<InflationDataModel> dataset = NewDataset();
+        InflationHttpClient inflationHttpClient = GetInflationHttpClient(dataset, _ => Interlocked.Increment(ref requests));
 
         // Act
         InflationDataModel? first = await inflationHttpClient.GetInflation();
         InflationDataModel? second = await inflationHttpClient.GetInflation();
-        // The app's HttpClients are transient, so another instance (with the same cache) must share the download too
-        InflationDataModel? third = await GetInflationHttpClient(cache, _ => Interlocked.Increment(ref requests)).GetInflation();
+        // The app's HttpClients are transient, so another instance (with the same dataset) must share the download too
+        InflationDataModel? third = await GetInflationHttpClient(dataset, _ => Interlocked.Increment(ref requests)).GetInflation();
 
         // Assert
         Assert.NotNull(first);
         Assert.Same(first, second);
         Assert.Same(first, third);
         Assert.Equal(2, requests);  // One per series
-        Assert.True(cache.TryGetValue(InflationHttpClient.CacheKey, out InflationDataModel? cached));
-        Assert.Same(first, cached);
-        Assert.Equal(TimeSpan.FromDays(7), inflationHttpClient.AbsoluteExpirationTime);
+        Assert.Equal(TimeSpan.FromDays(7), inflationHttpClient.ReloadTime);
     }
 
     [Fact]
@@ -292,7 +296,7 @@ public class InflationHttpClientTests
     {
         // Arrange
         int requests = 0;
-        InflationHttpClient inflationHttpClient = GetInflationHttpClient(MockHttp.Cache(), _ => Interlocked.Increment(ref requests));
+        InflationHttpClient inflationHttpClient = GetInflationHttpClient(NewDataset(), _ => Interlocked.Increment(ref requests));
 
         // Act
         InflationDataModel?[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => inflationHttpClient.GetInflation()));
@@ -306,45 +310,45 @@ public class InflationHttpClientTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task GetInflation_OneSeriesUnparseable_ReturnsNullWithoutCaching(bool seasonallyAdjustedFails)
+    public async Task GetInflation_OneSeriesUnparseable_ReturnsNullAndIsNotDownloadedAgainForAMinute(bool seasonallyAdjustedFails)
     {
         // Arrange
         int requests = 0;
-        IMemoryCache cache = MockHttp.Cache();
+        TestTimeProvider timeProvider = new();
         InflationHttpClient inflationHttpClient = GetInflationHttpClient(new Dictionary<string, (HttpStatusCode, string)>
         {
             [SeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedFails ? "<html>Not the series</html>" : seasonallyAdjustedResponse),
             [NotSeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedFails ? notSeasonallyAdjustedResponse : "<html>Not the series</html>"),
-        }, cache, _ => Interlocked.Increment(ref requests));
+        }, NewDataset(timeProvider), _ => Interlocked.Increment(ref requests));
 
         // Act
         InflationDataModel? first = await inflationHttpClient.GetInflation();
         InflationDataModel? second = await inflationHttpClient.GetInflation();
+        timeProvider.Now += SharedDataset<InflationDataModel>.RetryAfterFailure;
+        InflationDataModel? third = await inflationHttpClient.GetInflation();
 
         // Assert
         Assert.Null(first);
         Assert.Null(second);
-        Assert.Equal(4, requests);  // Tried again, since a failure isn't cached
-        Assert.False(cache.TryGetValue(InflationHttpClient.CacheKey, out InflationDataModel? _));
+        Assert.Null(third);
+        Assert.Equal(4, requests);  // Two per try: the second call came too soon after the failure to try again
     }
 
     [Fact]
     public async Task GetInflation_PageForAnotherSeries_ReturnsNull()
     {
         // Arrange (the seasonally adjusted page served for both series)
-        IMemoryCache cache = MockHttp.Cache();
         InflationHttpClient inflationHttpClient = GetInflationHttpClient(new Dictionary<string, (HttpStatusCode, string)>
         {
             [SeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedResponse),
             [NotSeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedResponse),
-        }, cache);
+        }, NewDataset());
 
         // Act
         InflationDataModel? inflationDataModel = await inflationHttpClient.GetInflation();
 
         // Assert
         Assert.Null(inflationDataModel);
-        Assert.False(cache.TryGetValue(InflationHttpClient.CacheKey, out InflationDataModel? _));
     }
 
     [Theory]
@@ -355,18 +359,16 @@ public class InflationHttpClientTests
     public async Task GetInflation_OneSeriesNotOk_ReturnsNull(HttpStatusCode statusCode)
     {
         // Arrange
-        IMemoryCache cache = MockHttp.Cache();
         InflationHttpClient inflationHttpClient = GetInflationHttpClient(new Dictionary<string, (HttpStatusCode, string)>
         {
             [SeasonallyAdjustedUri] = (HttpStatusCode.OK, seasonallyAdjustedResponse),
             [NotSeasonallyAdjustedUri] = (statusCode, "Not Found"),
-        }, cache);
+        }, NewDataset());
 
         // Act
         InflationDataModel? inflationDataModel = await inflationHttpClient.GetInflation();
 
         // Assert
         Assert.Null(inflationDataModel);
-        Assert.False(cache.TryGetValue(InflationHttpClient.CacheKey, out InflationDataModel? _));
     }
 }

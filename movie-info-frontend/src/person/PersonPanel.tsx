@@ -30,7 +30,12 @@ import {
   TV_SERIES_CREW_FILTERS,
 } from "./crewFilters";
 import MovieCreditCard from "./MovieCreditCard";
-import { imdbNameUrl, sortByDateDescending } from "./personTypes";
+import {
+  firstCreditAirDate,
+  groupByTitle,
+  imdbNameUrl,
+  sortByDateDescending,
+} from "./personTypes";
 import ProfileImagesList from "./ProfileImagesList";
 
 import "../shared/shared.css";
@@ -44,19 +49,20 @@ const GENDER_LABELS: Record<TmdbGender, string> = {
   NonBinary: "Non-binary",
 };
 
-// Whether a crew credit's card is shown under the section's filter. The URL's
-// own card is shown whatever the filter says, so a card opened from elsewhere
-// in the panel (see DetailLink) is always there to be flown and highlighted.
+// Whether a title's crew credits card is shown under the section's filter. The
+// URL's own card is shown whatever the filter says, so a card opened from
+// elsewhere in the panel (see DetailLink) is always there to be flown and
+// highlighted.
 function isShown(
   filter: string,
-  credit: { department: string; job: string },
+  credits: { department: string; job: string }[],
   cardProps: PanelCardProps,
 ): boolean {
   return (
     cardProps.selected ||
     cardProps.deselecting ||
     cardProps.highlighted ||
-    matchesCrewFilter(filter, credit)
+    matchesCrewFilter(filter, credits)
   );
 }
 
@@ -65,7 +71,9 @@ interface PersonPanelProps {
   itemId: string;
 }
 
-// Shows a person. Their movie and TV series credit cards open the movie's /
+// Shows a person. Each movie and TV series they are credited in has one card
+// per credits section, whatever the number of their credits in it (see
+// groupByTitle). The cards open the movie's /
 // TV series' own panel in place of this one (see usePanelCards). Each crew
 // credits section can be narrowed down to one role (see crewFilters); the
 // choice lasts as long as the panel stays mounted and is not part of the URL.
@@ -92,20 +100,20 @@ function PersonPanel({ itemId }: PersonPanelProps) {
   }
 
   const movieCastCredits = sortByDateDescending(
-    person.movieCastCredits,
-    (c) => c.releaseDate,
+    groupByTitle(person.movieCastCredits),
+    ([c]) => c.releaseDate,
   );
   const movieCrewCredits = sortByDateDescending(
-    person.movieCrewCredits,
-    (c) => c.releaseDate,
+    groupByTitle(person.movieCrewCredits),
+    ([c]) => c.releaseDate,
   );
   const tvSeriesCastCredits = sortByDateDescending(
-    person.tvSeriesCastCredits,
-    (c) => c.firstCreditAirDate ?? c.firstAirDate,
+    groupByTitle(person.tvSeriesCastCredits),
+    (credits) => firstCreditAirDate(credits) ?? credits[0].firstAirDate,
   );
   const tvSeriesCrewCredits = sortByDateDescending(
-    person.tvSeriesCrewCredits,
-    (c) => c.firstCreditAirDate ?? c.firstAirDate,
+    groupByTitle(person.tvSeriesCrewCredits),
+    (credits) => firstCreditAirDate(credits) ?? credits[0].firstAirDate,
   );
   const movieCastSelected = cards.isSelectedIn("movie-cast-credits");
   const movieCrewSelected = cards.isSelectedIn("movie-crew-credits");
@@ -118,28 +126,28 @@ function PersonPanel({ itemId }: PersonPanelProps) {
     knownForCreditFact(
       person.knownForMovies,
       [
-        ...movieCastCredits.map((c) => ({
+        ...movieCastCredits.map(([c]) => ({
           cardType: "movie-cast-credits",
           panelKind: "movie" as const,
           tmdbId: c.tmdbId,
           title: c.title,
           date: c.releaseDate,
         })),
-        ...movieCrewCredits.map((c) => ({
+        ...movieCrewCredits.map(([c]) => ({
           cardType: "movie-crew-credits",
           panelKind: "movie" as const,
           tmdbId: c.tmdbId,
           title: c.title,
           date: c.releaseDate,
         })),
-        ...tvSeriesCastCredits.map((c) => ({
+        ...tvSeriesCastCredits.map(([c]) => ({
           cardType: "tv-series-cast-credits",
           panelKind: "tvseries" as const,
           tmdbId: c.tmdbId,
           title: c.name,
           date: c.firstAirDate,
         })),
-        ...tvSeriesCrewCredits.map((c) => ({
+        ...tvSeriesCrewCredits.map(([c]) => ({
           cardType: "tv-series-crew-credits",
           panelKind: "tvseries" as const,
           tmdbId: c.tmdbId,
@@ -204,12 +212,16 @@ function PersonPanel({ itemId }: PersonPanelProps) {
           {...cards.sectionProps("movie-cast-credits")}
         >
           <HorizontalList hasSelection={movieCastSelected}>
-            {movieCastCredits.map((c) => (
+            {movieCastCredits.map((credits) => (
               <MovieCreditCard
-                key={c.id}
+                key={credits[0].id}
                 testId="movie-cast-card"
-                credit={c}
-                {...cards.cardProps("movie-cast-credits", "movie", c.tmdbId)}
+                credits={credits}
+                {...cards.cardProps(
+                  "movie-cast-credits",
+                  "movie",
+                  credits[0].tmdbId,
+                )}
               />
             ))}
           </HorizontalList>
@@ -227,18 +239,18 @@ function PersonPanel({ itemId }: PersonPanelProps) {
             onSelect={setMovieCrewFilter}
           />
           <HorizontalList hasSelection={movieCrewSelected}>
-            {movieCrewCredits.flatMap((c) => {
+            {movieCrewCredits.flatMap((credits) => {
               const cardProps = cards.cardProps(
                 "movie-crew-credits",
                 "movie",
-                c.tmdbId,
+                credits[0].tmdbId,
               );
-              return isShown(movieCrewFilter, c, cardProps)
+              return isShown(movieCrewFilter, credits, cardProps)
                 ? [
                     <MovieCreditCard
-                      key={c.id}
+                      key={credits[0].id}
                       testId="movie-crew-card"
-                      credit={c}
+                      credits={credits}
                       {...cardProps}
                     />,
                   ]
@@ -252,15 +264,15 @@ function PersonPanel({ itemId }: PersonPanelProps) {
           {...cards.sectionProps("tv-series-cast-credits")}
         >
           <HorizontalList hasSelection={tvSeriesCastSelected}>
-            {tvSeriesCastCredits.map((c) => (
+            {tvSeriesCastCredits.map((credits) => (
               <TvSeriesCreditCard
-                key={c.id}
+                key={credits[0].id}
                 testId="tv-series-cast-card"
-                credit={c}
+                credits={credits}
                 {...cards.cardProps(
                   "tv-series-cast-credits",
                   "tvseries",
-                  c.tmdbId,
+                  credits[0].tmdbId,
                 )}
               />
             ))}
@@ -279,18 +291,18 @@ function PersonPanel({ itemId }: PersonPanelProps) {
             onSelect={setTvSeriesCrewFilter}
           />
           <HorizontalList hasSelection={tvSeriesCrewSelected}>
-            {tvSeriesCrewCredits.flatMap((c) => {
+            {tvSeriesCrewCredits.flatMap((credits) => {
               const cardProps = cards.cardProps(
                 "tv-series-crew-credits",
                 "tvseries",
-                c.tmdbId,
+                credits[0].tmdbId,
               );
-              return isShown(tvSeriesCrewFilter, c, cardProps)
+              return isShown(tvSeriesCrewFilter, credits, cardProps)
                 ? [
                     <TvSeriesCreditCard
-                      key={c.id}
+                      key={credits[0].id}
                       testId="tv-series-crew-card"
-                      credit={c}
+                      credits={credits}
                       {...cardProps}
                     />,
                   ]

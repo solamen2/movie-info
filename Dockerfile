@@ -19,6 +19,14 @@ RUN apt-get update -yq && apt-get upgrade -yq \
     && apt-get install -yq --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/*
 
+# The project is built in the same place, relative to the files above it, as in the repository: MSBuild looks in
+# the folders above a project for Directory.Build.props (warnings as errors, the analyzers) and .editorconfig (the
+# rules' settings, which name the generated migrations by their path). That way the image is built under the same
+# rules as a build on a developer's machine or in CI.
+COPY --link ./.editorconfig ./
+COPY --link ./MovieInfoBackend/Directory.Build.props ./MovieInfoBackend/
+WORKDIR /source/MovieInfoBackend/MovieInfoBackend
+
 # Copy project file and restore as distinct layers
 # "locked-mode": exactly the packages in packages.lock.json, each checked against the hash recorded there. The
 # restore covers both platforms the image is built for (RuntimeIdentifiers in the project file), since the lock
@@ -42,7 +50,7 @@ RUN apt-get update -yq && apt-get upgrade -yq --no-install-recommends \
 # directly (see ENTRYPOINT). It is a Go program that no package owns, so "apt-get upgrade" never updates it, and
 # vulnerabilities in the Go version it was built with stay until the base image is rebuilt.
 RUN rm /usr/bin/pebble
-ENV ASPNETCORE_HTTP_PORT=8080
+ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 WORKDIR /app
 COPY --link --from=publish /app .

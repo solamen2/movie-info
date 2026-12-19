@@ -377,7 +377,7 @@ describe("OscarsByYear", () => {
     renderApp("/oscars");
 
     expect((await screen.findByText(/Loading Oscars failed/)).textContent).toBe(
-      "Loading Oscars failed with status 503: The Academy Awards data could not be loaded. Please try again.",
+      "Loading Oscars failed because a data source it needs is unavailable. Please try again in a moment.",
     );
     expect(screen.queryByTestId("oscar-year")).toBeNull();
   });

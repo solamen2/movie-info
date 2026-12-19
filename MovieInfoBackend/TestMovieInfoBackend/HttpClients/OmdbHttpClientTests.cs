@@ -20,10 +20,10 @@ public class OmdbHttpClientTests
     }
 
     [Fact]
-    public async Task GetMedia_InvalidImdbId_ReturnsNullMediaResponse()
+    public async Task GetMedia_NotFound_ReturnsNullMediaResponse()
     {
         // Arrange
-        HttpClient httpClient = MockHttp.Client(HttpStatusCode.BadRequest, "Invalid response");
+        HttpClient httpClient = MockHttp.Client(HttpStatusCode.NotFound, "Not Found");
         OmdbHttpClient omdbHttpClient = new(httpClient);
 
         // Act
@@ -33,18 +33,19 @@ public class OmdbHttpClientTests
         Assert.Null(mediaResponse);
     }
 
-    [Fact]
-    public async Task GetMedia_HttpClientInternalServerError_ReturnsNull()
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]  // what the OMDB answers without a valid API key, and when the key's daily limit is used up
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task GetMedia_HttpError_ThrowsHttpRequestException(HttpStatusCode statusCode)
     {
         // Arrange
-        HttpClient httpClient = MockHttp.Client(HttpStatusCode.InternalServerError, "Internal Server Error");
+        HttpClient httpClient = MockHttp.Client(statusCode, "Not a usable response");
         OmdbHttpClient omdbHttpClient = new(httpClient);
 
-        // Act
-        OmdbResponseDataModel? result = await omdbHttpClient.GetMedia("test query");
-
-        // Assert
-        Assert.Null(result);
+        // Act & Assert
+        HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(() => omdbHttpClient.GetMedia("test query"));
+        Assert.Equal(statusCode, exception.StatusCode);
+        Assert.DoesNotContain("apikey", exception.Message);  // The message is logged, and the key is in the query string
     }
 
     [Fact]

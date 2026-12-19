@@ -22,7 +22,7 @@ describe("TvSeriesCreditCard", () => {
     render(
       <TvSeriesCreditCard
         testId="tv-series-crew-card"
-        credit={credit}
+        credits={[credit]}
         selected={false}
         deselecting={false}
         highlighted={false}
@@ -38,7 +38,7 @@ describe("TvSeriesCreditCard", () => {
     render(
       <TvSeriesCreditCard
         testId="tv-series-crew-card"
-        credit={{ ...credit, firstCreditAirDate: null }}
+        credits={[{ ...credit, firstCreditAirDate: null }]}
         selected={false}
         deselecting={false}
         highlighted={false}
@@ -47,6 +47,33 @@ describe("TvSeriesCreditCard", () => {
     );
     expect(screen.getByTestId("tv-series-crew-card").textContent).toContain(
       "22 episodesFirst air date:Mar 10, 1997",
+    );
+  });
+
+  it("Should show several credits in the same series as one card: every job, the most episodes of any, and the earliest first appearance", () => {
+    render(
+      <TvSeriesCreditCard
+        testId="tv-series-crew-card"
+        credits={[
+          credit,
+          {
+            ...credit,
+            id: "c2",
+            department: "Directing",
+            job: "Director",
+            episodeCount: 3,
+            firstCreditAirDate: "1999-05-18",
+          },
+          { ...credit, id: "c3", episodeCount: null, firstCreditAirDate: null },
+        ]}
+        selected={false}
+        deselecting={false}
+        highlighted={false}
+        onClick={() => undefined}
+      />,
+    );
+    expect(screen.getByTestId("tv-series-crew-card").textContent).toBe(
+      "No imageExample ShowDirector, Executive Producer22 episodesFirst appearance:May 18, 1999",
     );
   });
 });

@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   findResultCards,
@@ -181,7 +181,7 @@ describe("SuggestionSearch routing", () => {
     it("Should run the search and fill in the input", async () => {
       renderApp("/search?q=1");
       expect(
-        screen.getByRole("textbox", {
+        screen.getByRole("searchbox", {
           name: "Search movies, people, and TV shows",
         }),
       ).toHaveValue("1");
@@ -192,7 +192,7 @@ describe("SuggestionSearch routing", () => {
     it("Should show an empty search page without a query", () => {
       renderApp("/search");
       expect(
-        screen.getByRole("textbox", {
+        screen.getByRole("searchbox", {
           name: "Search movies, people, and TV shows",
         }),
       ).toHaveValue("");
@@ -277,7 +277,7 @@ describe("SuggestionSearch routing", () => {
         container.querySelectorAll('[data-testid="search-card"]'),
       ).toHaveLength(1);
       expect(
-        screen.getByRole("textbox", {
+        screen.getByRole("searchbox", {
           name: "Search movies, people, and TV shows",
         }),
       ).toHaveValue("");
@@ -291,10 +291,102 @@ describe("SuggestionSearch routing", () => {
   });
 
   describe("When an unknown URL is loaded", () => {
-    it("Should redirect to the login page", () => {
+    it("Should say that there is no such page, with a link to the search and the footer", () => {
       const { currentUrl } = renderApp("/nonsense");
-      expect(currentUrl()).toBe("/login");
-      expect(screen.getByRole("button", { name: "Login" })).toBeInTheDocument();
+
+      expect(currentUrl()).toBe("/nonsense");
+      expect(
+        screen.getByRole("heading", { name: "Page not found" }),
+      ).toBeInTheDocument();
+      expect(document.title).toBe("Page not found – Movie Info");
+      expect(document.querySelector("footer")).not.toBeNull();
+
+      fireEvent.click(
+        within(screen.getByTestId("not-found-page")).getByRole("link", {
+          name: "Search",
+        }),
+      );
+      expect(currentUrl()).toBe("/search");
+    });
+  });
+
+  describe("When ESC is pressed in the search box", () => {
+    it("Should leave the open panel alone", async () => {
+      const { currentUrl } = renderApp("/movie/tt0000001?q=1");
+      await screen.findByTestId("movie-panel");
+
+      fireEvent.keyDown(
+        screen.getByRole("searchbox", {
+          name: "Search movies, people, and TV shows",
+        }),
+        { key: "Escape" },
+      );
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+      expect(currentUrl()).toBe("/movie/tt0000001?q=1");
+      expect(screen.getByTestId("movie-panel")).toBeInTheDocument();
+    });
+  });
+
+  describe("When ESC has already been acted on by something else", () => {
+    it("Should leave the open panel alone", async () => {
+      const { currentUrl } = renderApp("/movie/tt0000001?q=1");
+      await screen.findByTestId("movie-panel");
+      const event = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      event.preventDefault();
+
+      act(() => {
+        document.body.dispatchEvent(event);
+      });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+      expect(currentUrl()).toBe("/movie/tt0000001?q=1");
+    });
+  });
+
+  describe("When a panel was opened directly, with nothing of the app to go back to", () => {
+    // What the browser says of a page opened from a link or a bookmark (see
+    // historyEntries)
+    beforeEach(() => {
+      Object.defineProperty(window, "navigation", {
+        value: Object.assign(new EventTarget(), { canGoBack: false }),
+        configurable: true,
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(window, "navigation");
+    });
+
+    it("Should close the panel on ESC by going to the search behind it, in place of the panel's history entry", async () => {
+      const { currentUrl, router } = renderApp("/movie/tt0000001?q=1");
+      await screen.findByTestId("movie-panel");
+
+      fireEvent.keyDown(window, { key: "Escape" });
+
+      await waitFor(() => {
+        expect(currentUrl()).toBe("/search?q=1");
+      });
+      expect(router.state.historyAction).toBe("REPLACE");
+      await findResultCards(8);
+      expect(screen.queryByTestId("movie-panel")).not.toBeInTheDocument();
+    });
+
+    it("Should deselect a card without a panel on a second click the same way", async () => {
+      const { currentUrl, router } = renderApp(
+        "/search?q=2&selected=tt0100008",
+      );
+      const card = await findSearchCard("Example Video Game");
+      expect(card.classList.contains("selected")).toBe(true);
+
+      fireEvent.click(card);
+
+      expect(currentUrl()).toBe("/search?q=2");
+      expect(router.state.historyAction).toBe("REPLACE");
+      expect(card.classList.contains("selected")).toBe(false);
     });
   });
 });

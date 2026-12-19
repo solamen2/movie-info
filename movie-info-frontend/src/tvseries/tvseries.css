@@ -116,7 +116,12 @@
   display: none;
 }
 
+/* The label takes a click or tap a little above and below its text as well:
+   the padding makes it taller for a finger, and the margin gives the room
+   back, so that nothing moves. */
 .collapsible-option label {
+  margin: -0.35rem 0;
+  padding: 0.35rem 0;
   cursor: pointer;
   user-select: none;
 }
@@ -170,6 +175,12 @@
 }
 
 @media (max-width: 640px) {
+  /* A bigger box to tap on a phone */
+  .collapsible-option input {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
   .season-card {
     width: 260px;
   }

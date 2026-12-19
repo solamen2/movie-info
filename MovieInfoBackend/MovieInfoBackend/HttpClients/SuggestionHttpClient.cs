@@ -23,9 +23,9 @@ public class SuggestionHttpClient
             "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36");
     }
 
-    public async Task<SuggestionsResponseDataModel?> GetSuggestions(string searchQuery)
+    public async Task<SuggestionsResponseDataModel?> GetSuggestions(string searchQuery, CancellationToken cancellationToken = default)
     {
-        string? responseJsonString = await _httpClient.GetStringOrNull($"suggestion/a/{Uri.EscapeDataString(searchQuery)}.json");
+        string? responseJsonString = await _httpClient.GetStringOrNull($"suggestion/a/{Uri.EscapeDataString(searchQuery)}.json", cancellationToken);
 
         return responseJsonString == null ? null : GetModelFromResponse(responseJsonString);
     }

@@ -1,6 +1,5 @@
 using MovieInfoBackend.DataModels;
 using System.Net;
-using System.Text.Json.Nodes;
 
 namespace TestMovieInfoBackend.HttpClients;
 
@@ -54,15 +53,28 @@ public class TmdbHttpClientTests
 
     [Theory]
     [MemberData(nameof(CallNames))]
-    public async Task Call_AnswerIsNotOk_ReturnsNull(string call)
+    public async Task Call_NotFound_ReturnsNull(string call)
     {
-        foreach (HttpStatusCode statusCode in new[] { HttpStatusCode.BadRequest, HttpStatusCode.NotFound, HttpStatusCode.InternalServerError })
+        // Arrange
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.NotFound, "Not a usable response"), MockHttp.Cache());
+
+        // Act & Assert
+        Assert.Null(await Calls[call](tmdbHttpClient));
+    }
+
+    // The TMDB failing must not look like the TMDB not knowing an ID (which the endpoints answer with a 404)
+    [Theory]
+    [MemberData(nameof(CallNames))]
+    public async Task Call_AnswerIsAnError_ThrowsHttpRequestException(string call)
+    {
+        foreach (HttpStatusCode statusCode in new[] { HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests, HttpStatusCode.InternalServerError })
         {
             // Arrange
             TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(statusCode, "Not a usable response"), MockHttp.Cache());
 
             // Act & Assert
-            Assert.Null(await Calls[call](tmdbHttpClient));
+            HttpRequestException exception = await Assert.ThrowsAsync<HttpRequestException>(() => Calls[call](tmdbHttpClient));
+            Assert.Equal(statusCode, exception.StatusCode);
         }
     }
 
@@ -99,26 +111,11 @@ public class TmdbHttpClientTests
         Assert.Empty(result.TvSeasonResults);
     }
 
-    // A details response as the TMDB sends it when asked to append others to it: each of those under its name, without
-    // the "id" it has as a response of its own
-    private static string WithAppended(string detailsFile, params (string Name, string File)[] parts)
-    {
-        JsonObject details = JsonNode.Parse(TestFiles.Read(detailsFile))?.AsObject() ?? throw new ArgumentException($"{detailsFile} is not a JSON object.");
-        foreach ((string name, string file) in parts)
-        {
-            JsonObject part = JsonNode.Parse(TestFiles.Read(file))?.AsObject() ?? throw new ArgumentException($"{file} is not a JSON object.");
-            part.Remove("id");
-            details[name] = part;
-        }
-
-        return details.ToJsonString();
-    }
-
     [Fact]
     public async Task GetMovie_AnswerWithAppendedParts_ReturnsThemWithTheMovie()
     {
         // Arrange
-        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientMovieResponse.json",
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, TestFiles.ReadWithAppended("TmdbHttpClientMovieResponse.json",
             ("credits", "TmdbHttpClientMovieCreditsResponse.json"), ("watch/providers", "TmdbHttpClientMovieWatchProvidersResponse.json"))), MockHttp.Cache());
 
         // Act
@@ -137,7 +134,7 @@ public class TmdbHttpClientTests
     public async Task GetPerson_AnswerWithAppendedParts_ReturnsThemWithThePerson()
     {
         // Arrange
-        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientPersonResponse.json",
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, TestFiles.ReadWithAppended("TmdbHttpClientPersonResponse.json",
             ("movie_credits", "TmdbHttpClientPersonMovieCreditsResponse.json"), ("tv_credits", "TmdbHttpClientPersonTvSeriesCreditsResponse.json"),
             ("images", "TmdbHttpClientPersonImagesResponse.json"))), MockHttp.Cache());
 
@@ -159,7 +156,7 @@ public class TmdbHttpClientTests
     public async Task GetTvSeries_AnswerWithAppendedParts_ReturnsThemWithTheSeries()
     {
         // Arrange
-        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientTvSeriesResponse.json",
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, TestFiles.ReadWithAppended("TmdbHttpClientTvSeriesResponse.json",
             ("aggregate_credits", "TmdbHttpClientTvSeriesAggregateCreditsResponse.json"), ("watch/providers", "TmdbHttpClientTvSeriesWatchProvidersResponse.json"))), MockHttp.Cache());
 
         // Act
@@ -178,7 +175,7 @@ public class TmdbHttpClientTests
     public async Task GetTvSeason_AnswerWithAppendedParts_ReturnsThemWithTheSeason()
     {
         // Arrange
-        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientTvSeasonResponse.json",
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, TestFiles.ReadWithAppended("TmdbHttpClientTvSeasonResponse.json",
             ("watch/providers", "TmdbHttpClientTvSeasonWatchProvidersResponse.json"))), MockHttp.Cache());
 
         // Act
@@ -195,7 +192,7 @@ public class TmdbHttpClientTests
     public async Task GetTvEpisode_AnswerWithAppendedParts_ReturnsThemWithTheEpisode()
     {
         // Arrange
-        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, WithAppended("TmdbHttpClientTvEpisodeResponse.json",
+        TmdbHttpClient tmdbHttpClient = new(MockHttp.Client(HttpStatusCode.OK, TestFiles.ReadWithAppended("TmdbHttpClientTvEpisodeResponse.json",
             ("credits", "TmdbHttpClientTvEpisodeCreditsResponse.json"), ("external_ids", "TmdbHttpClientTvEpisodeExternalIdsResponse.json"))), MockHttp.Cache());
 
         // Act

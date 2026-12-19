@@ -10,13 +10,20 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { expect } from "vitest";
 
 import AppRoutes from "../src/AppRoutes";
+import { type Session, setSession } from "../src/user/session";
 
 export type AppRouter = ReturnType<typeof createMemoryRouter>;
 
 // Mounts the real app routes in an in-memory router so component tests can
 // start at any URL, read the URL the app navigated to, and drive the history
-// like the browser's back / forward buttons.
-export function renderApp(initialEntry = "/search") {
+// like the browser's back / forward buttons. The user is logged in, as nearly
+// every test needs, unless the test says otherwise: "unknown" is what the app
+// itself starts with, and has it ask /api/session.
+export function renderApp(
+  initialEntry = "/search",
+  session: Session = "loggedIn",
+) {
+  setSession(session);
   const router = createMemoryRouter([{ path: "*", element: <AppRoutes /> }], {
     initialEntries: [initialEntry],
   });
@@ -47,7 +54,7 @@ export async function findResultCards(count: number): Promise<Element[]> {
 // Types a query into the search box and submits it with the Search button.
 // Returns the search box.
 export function submitSearch(text: string): HTMLElement {
-  const searchQueryInput = screen.getByRole("textbox", {
+  const searchQueryInput = screen.getByRole("searchbox", {
     name: "Search movies, people, and TV shows",
   });
   fireEvent.change(searchQueryInput, { target: { value: text } });

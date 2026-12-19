@@ -2,13 +2,19 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, test } from "vitest";
 
+import { type Session, setSession } from "../user/session";
 import HistoryNav from "./HistoryNav";
 
 function CurrentPath() {
   return <p>{useLocation().pathname}</p>;
 }
 
-function renderAt(entries: string[], index: number) {
+function renderAt(
+  entries: string[],
+  index: number,
+  session: Session = "loggedIn",
+) {
+  setSession(session);
   render(
     <MemoryRouter initialEntries={entries} initialIndex={index}>
       <HistoryNav />
@@ -69,8 +75,8 @@ test("Scrolling done by the app, not by a dragging finger, leaves the back butto
   expect(button).toHaveClass("is-tucked-away");
 });
 
-test("The login page has no back button", () => {
-  renderAt(["/login"], 0);
+test("The pages seen while logged out have no back button", () => {
+  renderAt(["/login"], 0, "notLoggedIn");
 
   expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
 });

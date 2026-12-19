@@ -4,10 +4,12 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- Two rules that don't suit tests:
+    <!-- Three rules that don't suit tests:
          CA1707 (no underscores in names): test names here are Method_Scenario_Expectation, the usual xUnit style
-         CA1861 (constant arrays as arguments should be static fields): the expected values read best next to the assert -->
-    <NoWarn>$(NoWarn);CA1707;CA1861</NoWarn>
+         CA1861 (constant arrays as arguments should be static fields): the expected values read best next to the assert
+         xUnit1051 (pass the test's cancellation token to whatever takes one): the calls here are answered at once, by
+         mocks or by the app running in memory, so there is nothing for a cancelled test run to wait for -->
+    <NoWarn>$(NoWarn);CA1707;CA1861;xUnit1051</NoWarn>
     <IsPackable>false</IsPackable>
     <!-- xUnit v3 test projects are programs that run their own tests -->
     <OutputType>Exe</OutputType>
@@ -15,6 +17,10 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.MTP" Version="10.1.1" />
+    <!-- For the tests of the app as a whole (the Endpoints folder): the app is run in memory, with SQLite, also in
+         memory, in place of its SQL Server database -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="Moq" Version="4.21.0" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />

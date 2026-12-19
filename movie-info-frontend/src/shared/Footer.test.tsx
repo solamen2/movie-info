@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { server } from "../../tests/mocks/node.ts";
 import { renderApp } from "../../tests/renderApp";
+import { setSession } from "../user/session";
 
 function footer() {
   const element = document.querySelector("footer");
@@ -60,7 +61,7 @@ describe("Footer", () => {
   it("Should list its links in order, all inside the app", () => {
     renderApp();
 
-    const links = [...footer().querySelectorAll("a")];
+    const links = [...footer().querySelectorAll("nav a")];
     expect(links.map((link) => link.textContent)).toEqual([
       "Search",
       "Oscars",
@@ -76,7 +77,7 @@ describe("Footer", () => {
   });
 
   it("Should not show at all on the login and register pages, which are seen while logged out", async () => {
-    const { router } = renderApp("/login");
+    const { router } = renderApp("/login", "notLoggedIn");
 
     expect(document.querySelector("footer")).toBeNull();
     expect(screen.queryByRole("link", { name: "Oscars" })).toBeNull();
@@ -86,7 +87,11 @@ describe("Footer", () => {
     await act(() => router.navigate("/register"));
     expect(document.querySelector("footer")).toBeNull();
 
-    await act(() => router.navigate("/search"));
+    // Once logged in, the login page gives way to the search
+    act(() => {
+      setSession("loggedIn");
+    });
+    await act(() => router.navigate("/login"));
     expect(document.querySelector("footer")).not.toBeNull();
   });
 
@@ -100,7 +105,7 @@ describe("Footer", () => {
     fireEvent.click(screen.getByRole("link", { name: "Search" }));
     expect(currentUrl()).toBe("/search");
     expect(
-      screen.getByRole("textbox", {
+      screen.getByRole("searchbox", {
         name: "Search movies, people, and TV shows",
       }),
     ).toBeInTheDocument();
@@ -114,18 +119,48 @@ describe("Footer", () => {
     await waitFor(() => {
       expect(currentUrl()).toBe("/login");
     });
+    expect(screen.getByRole("button", { name: "Login" })).toBeInTheDocument();
+    expect(document.querySelector("footer")).toBeNull();
   });
 
-  it("Should say when logging out failed", async () => {
+  it("Should count a login that had already expired as logged out", async () => {
     server.use(
-      http.post("/api/logout", () => new HttpResponse(null, { status: 500 })),
+      http.post("/api/logout", () => new HttpResponse(null, { status: 401 })),
     );
-    renderApp();
+    const { currentUrl } = renderApp("/oscars");
 
     fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
-    expect((await screen.findByText(/Logout failed/)).textContent).toBe(
-      "Logout failed. Redirecting to login page...",
+    await waitFor(() => {
+      expect(currentUrl()).toBe("/login");
+    });
+  });
+
+  it("Should say when logging out failed, and stay where it is, still logged in", async () => {
+    server.use(
+      http.post("/api/logout", () => new HttpResponse(null, { status: 500 })),
+    );
+    const { currentUrl } = renderApp();
+
+    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Logout failed with status 500. You are still logged in. Please try again.",
+    );
+    expect(currentUrl()).toBe("/search");
+    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
+  });
+
+  it("Should credit TMDB and JustWatch in small print, as they ask", () => {
+    renderApp();
+
+    const credits = footer().querySelector(".app-footer-credits");
+    expect(credits?.textContent).toBe(
+      "This product uses the TMDB API but is not endorsed or certified by TMDB. Watch provider data by JustWatch",
+    );
+    expect(credits?.querySelector("a")).toHaveAttribute(
+      "href",
+      "https://www.justwatch.com/",
     );
   });
 
