@@ -167,9 +167,8 @@ public static class EndpointHelper
                     return Results.StatusCode(StatusCodes.Status499ClientClosedRequest);
                 }
 
-                // The query string is as the browser sent it, so still encoded: a line break in it can't break up the log entry
                 AppLog.Here().Warning(e, "The {What} request '{QueryString}' failed: a source it needs could not be reached or gave an unusable answer.",
-                    what, context.HttpContext.Request.QueryString.Value);
+                    what, AppLog.OnOneLine(context.HttpContext.Request.QueryString.Value));
                 return Results.Problem(
                     detail: $"The {what} could not be loaded, because one of the sites its data comes from is not available. Please try again later.",
                     statusCode: StatusCodes.Status502BadGateway);

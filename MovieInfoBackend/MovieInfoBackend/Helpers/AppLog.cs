@@ -32,4 +32,11 @@ public static class AppLog
 
         return hasOwnName ? $"{className}.{memberName}" : className;
     }
+
+    // A value that came with a request (or was put together from one), as it may be logged: without line breaks, so
+    // that it can't pass for the start of another log entry
+    public static string? OnOneLine(string? value)
+    {
+        return value?.Replace("\r", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal);
+    }
 }

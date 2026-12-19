@@ -22,4 +22,14 @@ public class AppLogTests
         // Only checks that the call compiles without arguments and gives a logger; what it logs as is GetCaller's job
         Assert.NotNull(AppLog.Here());
     }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", "")]
+    [InlineData("?imdbId=tt1", "?imdbId=tt1")]
+    [InlineData("a\r\nb\nc\rd", "abcd")]
+    public void OnOneLine_RemovesLineBreaks(string? value, string? expected)
+    {
+        Assert.Equal(expected, AppLog.OnOneLine(value));
+    }
 }
