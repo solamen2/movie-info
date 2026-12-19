@@ -165,22 +165,22 @@ const expectedMovie = useMockHttpCalls
       imdbUrl: "https://www.imdb.com/title/tt0000001",
       wikipediaUrl: "https://en.wikipedia.org/wiki/Example_Movie",
       facts: [
-        "Original TitleExample Movie Original",
         "Release DateSep 23, 2016",
         "Runtime2h 22m",
-        "RatedPG-13",
-        "Aspect Ratio2.39:1 - Scope ⓘ",
         "DirectorExample Director",
         "WriterExample Writer",
         "Known ForExample Jones, Example Brown",
         "GenresMystery, Thriller, Drama, Science Fiction, Horror",
         "Budget$25,000,000",
         "Revenue$58,000,000",
-        "Homepagehttps://example.com/example-movie",
+        "RatedPG-13",
+        "Aspect Ratio2.39:1 - Scope ⓘ",
         "Origin CountriesUnited States of America",
         "Production CountriesUnited States of America",
         "Origin LanguageEnglish",
         "Spoken LanguagesEnglish, Spanish",
+        "Original TitleExample Movie Original",
+        "Homepagehttps://example.com/example-movie",
       ],
       sections: [
         ["Cast", "Example Jones"],
@@ -211,16 +211,16 @@ const expectedMovie = useMockHttpCalls
       // The page Wikidata names for the movie's IMDB ID
       wikipediaUrl: "https://en.wikipedia.org/wiki/The_Shawshank_Redemption",
       facts: [
-        "Original TitleThe Shawshank Redemption",
+        // (No Original Title: it is the same as the title)
         "Release DateSep 23, 1994",
         "Runtime2h 22m",
-        "RatedR",
-        "Aspect Ratio", // the value comes from Wikidata, which anyone can edit
         "DirectorFrank Darabont",
         "Stephen King", // one of the writers
         "Known ForTim Robbins, Morgan Freeman",
         "GenresDrama, Crime",
         "Budget$25,000,000",
+        "RatedR",
+        "Aspect Ratio", // the value comes from Wikidata, which anyone can edit
         "Origin CountriesUnited States",
         "Production CountriesUnited States",
         "Origin LanguageEnglish",
@@ -454,10 +454,10 @@ const expectedPerson = useMockHttpCalls
       facts: [
         "Known ForActress, Example Film",
         "Known For DepartmentActing",
-        "Also Known AsExample Smithee, Betsy Smith",
         "BirthdayApr 14, 1977",
         "Place of BirthNew York City, New York, USA",
         "GenderFemale",
+        "Also Known AsExample Smithee, Betsy Smith",
         "Homepagehttps://example.com/example-smith",
       ],
       sections: [
@@ -638,24 +638,24 @@ const expectedTvSeries = useMockHttpCalls
       imdbUrl: "https://www.imdb.com/title/tt10000002",
       wikipediaUrl: "https://en.wikipedia.org/wiki/Example_TV_Series",
       facts: [
-        "Original NameExample TV Series Original",
         "Years2001-2003",
         "First Air DateMar 10, 2001",
         "Last Air DateMay 20, 2003",
-        "Average Runtime44m42m, 44m",
-        "RatedTV-14",
-        "Aspect Ratios4:3 / 1.33 - Fullscreen ⓘ, 16:9 / 1.78 - Widescreen ⓘ",
-        "TypeScripted",
         "Number of Seasons2",
         "Number of Episodes37",
         "CreatorExample Creator",
         "Known ForJohn Smith, James Johnson",
+        "TypeScripted",
         "GenresComedy, Drama, Sci-Fi & Fantasy, Action, Adventure",
-        "Homepagehttps://example.com/example-tv-series",
+        "Average Runtime44m42m, 44m",
+        "RatedTV-14",
+        "Aspect Ratios4:3 / 1.33 - Fullscreen ⓘ, 16:9 / 1.78 - Widescreen ⓘ",
+        "Original NameExample TV Series Original",
         "Origin CountriesUnited States of America, Japan",
         "Production CountriesUnited States of America, Japan",
         "Origin LanguageEnglish",
         "Spoken LanguagesEnglish, Japanese",
+        "Homepagehttps://example.com/example-tv-series",
       ],
       sections: [
         ["Seasons", "Season 1"],
@@ -685,16 +685,16 @@ const expectedTvSeries = useMockHttpCalls
       // only a redirect to it)
       wikipediaUrl: "https://en.wikipedia.org/wiki/Buffy_the_Vampire_Slayer",
       facts: [
-        "Original NameBuffy the Vampire Slayer",
         "Years1997-2003",
         "First Air DateMar 10, 1997",
         "Last Air DateMay 20, 2003",
-        "RatedTV-14",
-        "Aspect Ratio", // the value comes from Wikidata, which anyone can edit
-        "TypeScripted",
         "Number of Seasons7",
         "Number of Episodes144",
         "CreatorJoss Whedon",
+        "TypeScripted",
+        "RatedTV-14",
+        "Aspect Ratio", // the value comes from Wikidata, which anyone can edit
+        // (No Original Name: it is the same as the name)
         "Origin CountriesUnited States",
         "Origin LanguageEnglish",
       ],
@@ -911,12 +911,12 @@ const expectedTvSeason: ExpectedTvSeason = useMockHttpCalls
         facts: [
           "Air DateMar 10, 2001",
           "Runtime44m43m",
-          "RatedTV-14",
-          "TypeStandard",
           "DirectorExample Director",
           "WriterExample Writer",
+          "TypeStandard",
           "Known ForExample Jones, Example Brown",
           "GenresAction, Drama, Science Fiction",
+          "RatedTV-14",
         ],
         sections: [
           ["Cast", "Example Jones"],
@@ -949,10 +949,10 @@ const expectedTvSeason: ExpectedTvSeason = useMockHttpCalls
           "Air DateNov 6, 2001",
           // The musical episode runs long (OMDB runtime, then TMDB's)
           "Runtime50m50m",
-          "Rated13+",
-          "TypeStandard",
           "DirectorJoss Whedon",
           "WriterJoss Whedon",
+          "TypeStandard",
+          "Rated13+",
         ],
         sections: [
           ["Cast", ["Sarah Michelle Gellar", "James Marsters"]],

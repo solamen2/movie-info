@@ -115,7 +115,8 @@ describe("TvSeriesPanel", () => {
         "Original NameExample TV Series Original",
         "Years2001-2003",
         "First Air DateMar 10, 2001",
-        "Last Air DateMay 20, 2003Average Runtime44m42m, 44m",
+        "Last Air DateMay 20, 2003Number of Seasons2",
+        "Average Runtime44m42m, 44m",
         "RatedTV-14",
         "Aspect Ratios4:3 / 1.33 - Fullscreen ⓘ, 16:9 / 1.78 - Widescreen ⓘ",
         "TypeScripted",
@@ -391,7 +392,7 @@ describe("TvSeriesPanel", () => {
         const panel = await screen.findByTestId("tv-series-panel");
 
         expect(panel.textContent).toContain(
-          "Example TV SeriesAn example TV series tagline.IMDB: 8.3 (172,659)LinkCopyRank: 4444Original Name",
+          "Example TV SeriesAn example TV series tagline.IMDB: 8.3 (172,659)LinkCopyRank: 4444Years",
         );
         expect(panel.textContent).not.toContain("Wikipedia");
         expect(screen.getAllByRole("link", { name: "Link" })).toHaveLength(1);
@@ -523,6 +524,30 @@ describe("TvSeriesPanel", () => {
     });
   });
 
+  describe("When the TV series' original name is the same as its name", () => {
+    it("Should leave out the original name", async () => {
+      server.use(
+        http.get("/api/tvseries", () =>
+          HttpResponse.json({
+            ...tvSeriesDataJson1,
+            originalName: tvSeriesDataJson1.name,
+          }),
+        ),
+      );
+
+      render(
+        <MemoryRouter>
+          <TvSeriesPanel itemId="tt10000002" />
+        </MemoryRouter>,
+      );
+      const panel = await screen.findByTestId("tv-series-panel");
+
+      const facts = panel.querySelector(".detail-facts")?.textContent;
+      expect(facts).toContain("Widescreen ⓘOrigin Countries");
+      expect(facts).not.toContain("Original Name");
+    });
+  });
+
   describe("When the TV series has missing data", () => {
     it("Should leave out the missing values, and the sections with nothing in them", async () => {
       server.use(
@@ -563,8 +588,7 @@ describe("TvSeriesPanel", () => {
       const text = panel.textContent;
 
       for (const expected of [
-        "No imageExample TV SeriesIMDB:LinkCopyOriginal Name",
-        "Next Air DateJan 2, 2030",
+        "No imageExample TV SeriesIMDB:LinkCopyNext Air DateJan 2, 2030",
       ]) {
         expect(text).toContain(expected);
       }

@@ -227,7 +227,7 @@ describe("TvEpisodePanel", () => {
       const panel = await screen.findByTestId("tv-episode-panel");
 
       expect(panel.textContent).toContain(
-        "DirectorExample DirectorWriterExample WriterKnown ForExample Jones, Example Brown",
+        "DirectorExample DirectorWriterExample WriterTypeStandardKnown ForExample Jones, Example Brown",
       );
       // The directors and writers are facts, not sections
       expect(within(panel).queryByText("Directors")).toBeNull();
