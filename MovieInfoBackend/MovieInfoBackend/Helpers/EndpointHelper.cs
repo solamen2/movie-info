@@ -142,7 +142,8 @@ public static class EndpointHelper
         }
         catch (Exception e) when (IsSourceFailure(e) && !cancellationToken.IsCancellationRequested)
         {
-            AppLog.Here(filePath, memberName).Warning(e, $"{what} failed.");
+            // `what` can name what a request asked for (an ID, a search), hence OnOneLine
+            AppLog.Here(filePath, memberName).Warning(e, "{What:l} failed.", AppLog.OnOneLine(what));
             return default;
         }
     }
@@ -183,7 +184,8 @@ public static class EndpointHelper
     public static IResult SourceDataUnavailable(string what, string sources, string request, params (object? Value, string Name)[] parts)
     {
         string missing = string.Join(", ", parts.Where(part => part.Value == null).Select(part => part.Name));
-        AppLog.Here().Warning($"The /{what.Replace(" ", "").ToLowerInvariant()} request '{request}' failed: {sources} did not return everything needed (missing: {missing}).");
+        AppLog.Here().Warning("The /{Endpoint:l} request '{Request:l}' failed: {Sources:l} did not return everything needed (missing: {Missing:l}).",
+            what.Replace(" ", "", StringComparison.Ordinal).ToLowerInvariant(), AppLog.OnOneLine(request), sources, missing);
 
         return Results.Problem(
             detail: $"The {what} was found, but some of its details could not be loaded from {sources}.",
