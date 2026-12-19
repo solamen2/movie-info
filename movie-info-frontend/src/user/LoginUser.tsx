@@ -45,8 +45,13 @@ function LoginUser() {
           ? "Login failed because of too many failed attempts. Please wait a few minutes and try again."
           : "Login failed. Please check your credentials and try again.";
       }
+      if (response.status === 429) {
+        // Too many logins in a short time: the description says so, and
+        // what to do, by itself
+        return await describeFailedResponse("Login", response);
+      }
       // Not about the credentials: the backend is down (a proxy in front of
-      // it answers 502 or 503), failing (500), or is turning requests away
+      // it answers 502 or 503) or failing (500)
       return `${await describeFailedResponse("Login", response)} Login failed due to a server error, not the credentials. Please try again later.`;
     } catch (loginError) {
       return describeFailedRequest("Login", loginError);

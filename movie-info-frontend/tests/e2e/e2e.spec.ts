@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./e2ebase.ts";
 
-// Fills in the login form on show and submits it.
+// Fills in the login form on show, submits it, and waits to be logged in.
 async function logIn(page: Page) {
   const email = page.getByLabel("Email");
   const emailText = process.env.CI
@@ -29,6 +29,12 @@ async function logIn(page: Page) {
   }, passwordText ?? "");
   const loginButton = page.getByRole("button", { name: "Login" });
   await loginButton.click();
+  // Wait for the login to have gone through (the footer, with its Logout
+  // button, is only shown to a logged-in user): a test that goes on before the
+  // backend has answered, by opening another tab, say, is not logged in there.
+  await expect(page.getByRole("button", { name: "Logout" })).toBeVisible({
+    timeout: 15_000,
+  });
 }
 
 test.beforeEach(async ({ page }) => {
