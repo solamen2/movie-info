@@ -19,7 +19,8 @@ public static class HttpClientExtensions
     {
         using HttpResponseMessage response = await httpClient.GetAsync(requestUri, cancellationToken);
 
-        string source = $"{httpClient.BaseAddress?.Host}/{requestUri.Split('?')[0]}";
+        // The path can hold what a request asked for (an ID, a search), hence OnOneLine
+        string source = AppLog.OnOneLine($"{httpClient.BaseAddress?.Host}/{requestUri.Split('?')[0]}")!;
         if (response.StatusCode != HttpStatusCode.OK)
         {
             if (response.StatusCode == HttpStatusCode.NotFound)
