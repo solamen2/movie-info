@@ -83,9 +83,18 @@ function MoviePanel({ itemId }: MoviePanelProps) {
     );
 
   const facts: DetailFact[] = [
-    ["Original Title", displayText(movie.originalTitle)],
     ["Release Date", displayDate(movie.releaseDate)],
     ["Runtime", displayRuntime(movie.runtime)],
+    peopleFact("Director", movie.directors),
+    peopleFact("Writer", movie.writers),
+    knownForActorsFact(
+      movie.knownForActors,
+      [{ cardType: "cast", people: movie.cast }],
+      cards,
+    ),
+    ["Genres", displayGenres(movie.tmdbGenres, movie.omdbGenres)],
+    ["Budget", moneyFact(movie.budget, "budget")],
+    ["Revenue", moneyFact(movie.revenue, "revenue")],
     ["Rated", displayText(movie.rated)],
     [
       aspectRatiosLabel(movie.aspectRatios),
@@ -98,21 +107,18 @@ function MoviePanel({ itemId }: MoviePanelProps) {
         )}
       />,
     ],
-    peopleFact("Director", movie.directors),
-    peopleFact("Writer", movie.writers),
-    knownForActorsFact(
-      movie.knownForActors,
-      [{ cardType: "cast", people: movie.cast }],
-      cards,
-    ),
-    ["Genres", displayGenres(movie.tmdbGenres, movie.omdbGenres)],
-    ["Budget", moneyFact(movie.budget, "budget")],
-    ["Revenue", moneyFact(movie.revenue, "revenue")],
-    ["Homepage", homepageFact(movie.homepage)],
     ["Origin Countries", displayText(movie.originCountries)],
     ["Production Countries", displayText(movie.productionCountries)],
     ["Origin Language", displayText(movie.originLanguage)],
     ["Spoken Languages", displayText(movie.spokenLanguages)],
+    // Only when it differs from the title, which is the heading
+    [
+      "Original Title",
+      movie.originalTitle === movie.title
+        ? "—"
+        : displayText(movie.originalTitle),
+    ],
+    ["Homepage", homepageFact(movie.homepage)],
   ];
 
   return (
